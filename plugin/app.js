@@ -30,6 +30,7 @@ import {
 import {
   PLATFORM,
   IS_MAC,
+  IS_WINDOWS,
   CAPABILITIES,
   unsupportedAutomation
 } from "./lib/platform.js";
@@ -203,7 +204,9 @@ try {
 
 log(
   `platform ${PLATFORM}/${process.arch} | ` +
-  `automation ${CAPABILITIES.browserAutomation ? "on" : "off"}`
+  `speed=${CAPABILITIES.speedControl ? "on" : "off"} ` +
+  `fullscreen=${CAPABILITIES.fullscreen ? "on" : "off"} ` +
+  `dom=${CAPABILITIES.domAutomation ? "on" : "off"}`
 );
 
 fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -5038,6 +5041,75 @@ const FULLSCREEN_DELAY_MS = 2600;
 const SPEED_KEY_DELAY_MS = 4000;
 const AUTO_LIKE_DELAY_MS = 4600;
 
+/*
+ * Windows key injection. Uses user32 keybd_event
+ * for Shift+Period / Shift+Comma, which is the
+ * YouTube speed shortcut. No third-party tools.
+ */
+function sendWindowsSpeedKeys(count, faster) {
+  const vk = faster ? "0xBE" : "0xBC";
+  const script = `
+$src = @"
+using System;
+using System.Runtime.InteropServices;
+public class YtFlowKeys {
+  [DllImport("user32.dll")]
+  public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+}
+"@
+Add-Type $src
+for ($i = 0; $i -lt ${count}; $i++) {
+  [YtFlowKeys]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero)
+  [YtFlowKeys]::keybd_event(${vk}, 0, 0, [UIntPtr]::Zero)
+  [YtFlowKeys]::keybd_event(${vk}, 0, 2, [UIntPtr]::Zero)
+  [YtFlowKeys]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 200
+}
+`;
+
+  execFile(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-Command", script],
+    { timeout: 15000, windowsHide: true },
+    (error) => {
+      if (error) {
+        log(
+          `playback speed hotkeys failed: ${error.message}`,
+          "error"
+        );
+        return;
+      }
+
+      log(
+        `playback speed: sent "${faster ? ">" : "<"}" x${count} (Windows)`
+      );
+    }
+  );
+}
+
+function sendWindowsFullscreen() {
+  const script =
+    "Add-Type -AssemblyName System.Windows.Forms; " +
+    "[System.Windows.Forms.SendKeys]::SendWait('f')";
+
+  execFile(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-Command", script],
+    { timeout: 5000, windowsHide: true },
+    (error) => {
+      if (error) {
+        log(
+          `fullscreen hotkey failed: ${error.message}`,
+          "error"
+        );
+        return;
+      }
+
+      log("fullscreen: sent f (Windows)");
+    }
+  );
+}
+
 function applyPlaybackSpeed(rec) {
   const presses = Math.round(
     ((rec.playbackSpeed || 1) - 1) / 0.25
@@ -5047,7 +5119,7 @@ function applyPlaybackSpeed(rec) {
     return;
   }
 
-  if (!CAPABILITIES.browserAutomation) {
+  if (!CAPABILITIES.speedControl) {
     log(
       unsupportedAutomation(
         "playback speed automation"
@@ -5061,6 +5133,11 @@ function applyPlaybackSpeed(rec) {
   const count = Math.abs(presses);
 
   setTimeout(() => {
+    if (IS_WINDOWS) {
+      sendWindowsSpeedKeys(count, presses > 0);
+      return;
+    }
+
     const script =
       'tell application "System Events" to ' +
       `repeat ${count} times
@@ -5195,7 +5272,7 @@ function applyAutoLike(rec, url) {
     return;
   }
 
-  if (!CAPABILITIES.browserAutomation) {
+  if (!CAPABILITIES.domAutomation) {
     log(
       unsupportedAutomation("auto like"),
       "error"
@@ -5446,7 +5523,7 @@ function applyVideoQuality(rec, url) {
     return;
   }
 
-  if (!CAPABILITIES.browserAutomation) {
+  if (!CAPABILITIES.domAutomation) {
     log(
       unsupportedAutomation("video quality automation"),
       "error"
@@ -5468,7 +5545,7 @@ function applyFullscreen(rec) {
     return;
   }
 
-  if (!CAPABILITIES.browserAutomation) {
+  if (!CAPABILITIES.fullscreen) {
     log(
       unsupportedAutomation("fullscreen automation"),
       "error"
@@ -5477,6 +5554,11 @@ function applyFullscreen(rec) {
   }
 
   setTimeout(() => {
+    if (IS_WINDOWS) {
+      sendWindowsFullscreen();
+      return;
+    }
+
     const script =
       'tell application "System Events" to keystroke "f"';
 
@@ -5505,31 +5587,27 @@ const BROWSER_APPS = {
   edge: { mac: "Microsoft Edge", win: "msedge" }
 };
 
-/*
- * macOS default browser detection. Safari
- * needs special handling because `open -a
- * Safari` targets the last created window
- * instead of the active one.
- */
-let macDefaultBrowserCache = {
+const MAC_BUNDLE_BROWSERS = {
+  "com.apple.safari": "safari",
+  "com.google.chrome": "chrome",
+  "org.mozilla.firefox": "firefox",
+  "com.brave.browser": "brave",
+  "com.microsoft.edgemac": "edge"
+};
+
+const WINDOWS_PROGID_BROWSERS = {
+  ChromeHTML: "chrome",
+  MSEdgeHTM: "edge",
+  BraveHTML: "brave"
+};
+
+let defaultBrowserCache = {
   at: 0,
-  bundle: null
+  browser: null
 };
 
 function detectMacDefaultBrowser() {
   return new Promise((resolve) => {
-    if (!CAPABILITIES.defaultBrowserDetection) {
-      resolve(null);
-      return;
-    }
-
-    const now = Date.now();
-
-    if (now - macDefaultBrowserCache.at < 60000) {
-      resolve(macDefaultBrowserCache.bundle);
-      return;
-    }
-
     const plist = path.join(
       os.homedir(),
       "Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist"
@@ -5540,7 +5618,7 @@ function detectMacDefaultBrowser() {
       ["-convert", "json", "-o", "-", plist],
       { timeout: 3000 },
       (error, stdout) => {
-        let bundle = null;
+        let browser = null;
 
         if (!error) {
           try {
@@ -5552,21 +5630,81 @@ function detectMacDefaultBrowser() {
                 item.LSHandlerURLScheme === "http"
             );
 
-            bundle =
+            const bundle = String(
               (handler &&
                 handler.LSHandlerRoleAll) ||
-              null;
+                ""
+            ).toLowerCase();
+
+            browser =
+              MAC_BUNDLE_BROWSERS[bundle] || null;
           } catch (_) {}
         }
 
-        macDefaultBrowserCache = {
-          at: Date.now(),
-          bundle
-        };
-
-        resolve(bundle);
+        resolve(browser);
       }
     );
+  });
+}
+
+function detectWindowsDefaultBrowser() {
+  return new Promise((resolve) => {
+    const key =
+      "HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice";
+
+    execFile(
+      "reg.exe",
+      ["query", key, "/v", "ProgId"],
+      { timeout: 3000, windowsHide: true },
+      (error, stdout) => {
+        let browser = null;
+
+        if (!error) {
+          const match = String(stdout).match(
+            /ProgId\s+REG_SZ\s+(\S+)/i
+          );
+          const progId = match ? match[1] : "";
+
+          if (/^FirefoxURL/i.test(progId)) {
+            browser = "firefox";
+          } else {
+            browser =
+              WINDOWS_PROGID_BROWSERS[progId] || null;
+          }
+        }
+
+        resolve(browser);
+      }
+    );
+  });
+}
+
+function detectDefaultBrowser() {
+  return new Promise((resolve) => {
+    if (!CAPABILITIES.defaultBrowserDetection) {
+      resolve(null);
+      return;
+    }
+
+    const now = Date.now();
+
+    if (now - defaultBrowserCache.at < 60000) {
+      resolve(defaultBrowserCache.browser);
+      return;
+    }
+
+    const pending = IS_MAC
+      ? detectMacDefaultBrowser()
+      : detectWindowsDefaultBrowser();
+
+    pending.then((browser) => {
+      defaultBrowserCache = {
+        at: Date.now(),
+        browser
+      };
+
+      resolve(browser);
+    });
   });
 }
 
@@ -5675,8 +5813,8 @@ async function openUrlSmart(rec, url) {
       (!browser || browser === "system")
     ) {
       safari =
-        (await detectMacDefaultBrowser()) ===
-        "com.apple.safari";
+        (await detectDefaultBrowser()) ===
+        "safari";
     }
 
     if (safari) {
@@ -5707,19 +5845,37 @@ async function openUrlSmart(rec, url) {
   }
 
   try {
+    let child = null;
+
     if (IS_MAC) {
-      spawn(
+      child = spawn(
         "open",
         ["-a", app.mac, url],
         { detached: true, stdio: "ignore" }
-      ).unref();
-    } else {
-      spawn(
+      );
+    } else if (IS_WINDOWS) {
+      child = spawn(
         "cmd",
         ["/c", "start", "", app.win, url],
-        { detached: true, stdio: "ignore" }
-      ).unref();
+        {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true
+        }
+      );
+    } else {
+      await $UD.openUrl(url);
+      return;
     }
+
+    child.on("error", (error) => {
+      log(
+        `failed to open ${browser}: ${error.message}`,
+        "error"
+      );
+    });
+
+    child.unref();
 
     log(`opened in ${browser}: ${url}`);
   } catch (error) {

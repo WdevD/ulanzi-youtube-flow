@@ -11,17 +11,28 @@ export const IS_LINUX = PLATFORM === "linux";
 
 export const CAPABILITIES = Object.freeze({
   /*
-   * AppleScript: playback speed, quality,
-   * auto-like, fullscreen and Safari window
-   * targeting.
+   * Playback speed and fullscreen use
+   * synthetic key presses: AppleScript on
+   * macOS, PowerShell/keybd_event on Windows.
    */
-  browserAutomation: IS_MAC,
+  speedControl: IS_MAC || IS_WINDOWS,
+  fullscreen: IS_MAC || IS_WINDOWS,
 
   /*
-   * LaunchServices default-browser lookup
-   * (plutil on macOS).
+   * DOM automation (auto-like, video
+   * quality) needs AppleScript/JavaScript
+   * from Apple Events today. Windows
+   * equivalents require CDP or UI
+   * automation and are not implemented yet.
    */
-  defaultBrowserDetection: IS_MAC,
+  domAutomation: IS_MAC,
+
+  /*
+   * Default-browser lookup: LaunchServices
+   * on macOS, the UserChoice registry key on
+   * Windows.
+   */
+  defaultBrowserDetection: IS_MAC || IS_WINDOWS,
 
   /*
    * The SDK opens URLs on every platform;

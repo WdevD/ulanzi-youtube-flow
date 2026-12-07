@@ -139,7 +139,9 @@ diagnostics can be added with B5/B3.
 of throwing or silently doing nothing.
 
 **Status:** audit + platform abstraction implemented (`plugin/lib/platform.js`, `docs/COMPATIBILITY.md`,
-manifest description/OS minimums). Real device and Windows validation still pending hardware.
+manifest description/OS minimums). Windows phase 1 (speed, fullscreen, default-browser detection)
+implemented but unvalidated; Windows quality/auto-like remain macOS-only. Real device and Windows
+validation still pending hardware.
 
 **Open questions:** which devices are in scope first? Is Windows the next priority? Is macOS Intel
 still relevant? Ulanzi Studio does not officially ship for Linux.

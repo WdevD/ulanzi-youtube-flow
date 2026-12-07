@@ -36,10 +36,12 @@ only.
 
 ## OS assumptions
 
-- **macOS-only:** playback speed, video quality, auto-like, fullscreen and Safari window targeting.
-  These use AppleScript; on other platforms they log a clear "macOS-only" message and do nothing.
-- **macOS-only:** default-browser detection for Safari (LaunchServices/plutil). Other platforms fall
-  back to the SDK's system URL opener.
+- **Playback speed and fullscreen:** macOS uses AppleScript; Windows uses PowerShell
+  `SendKeys`/`keybd_event`. Both paths are implemented; the Windows path is not yet validated.
+- **macOS-only:** video quality, auto-like and Safari window targeting. These use page JavaScript
+  or AppleScript; other platforms log a clear "macOS-only" message and do nothing.
+- **Default-browser detection:** macOS uses LaunchServices (`plutil`), Windows uses the
+  `UserChoice` registry key. Other platforms fall back to the SDK's system URL opener.
 - **All platforms:** opening URLs through the SDK or an explicitly selected browser. Safari is only
   available on macOS.
 - The live action fetches the public YouTube watch page directly; this is platform-independent but
@@ -48,7 +50,8 @@ only.
 ## Known gaps
 
 - Only the D200X on macOS arm64 has been exercised end-to-end.
-- Windows URL opening is implemented but not validated on a real device.
+- Windows speed/fullscreen and URL opening are implemented but not validated on a real device.
+- Windows quality/auto-like are not implemented (macOS-only today).
 - macOS Intel should work but has not been validated.
 - Encoder rotation events are assumed to be consistent across Ulanzi devices; this needs
   confirmation per device.
@@ -66,7 +69,8 @@ For each new device/OS combination:
 5. Add a **live** action: thumbnail refresh, offline word, press opens the stream.
 6. Verify `setTitle`/image support does not throw on devices without those capabilities.
 7. On Windows/macOS, verify URL opening with system default and explicit browsers.
-8. On macOS, verify automation permissions and the Safari active-window setting.
+8. On Windows, verify playback speed and fullscreen with the browser focused.
+9. On macOS, verify automation permissions and the Safari active-window setting.
 9. Record the result in the table above and note any device-specific quirks.
 
 ## Reporting

@@ -121,9 +121,19 @@ macOS default browser.
 
 ---
 
-## macOS automation
+## macOS and Windows automation
 
-Playback speed, video quality, auto-like and fullscreen use AppleScript and require:
+Playback **speed** and **fullscreen** are supported on macOS and Windows:
+
+- **macOS:** AppleScript (`System Events`), requiring Accessibility permission for Ulanzi Studio.
+- **Windows:** PowerShell `System.Windows.Forms.SendKeys` and `keybd_event`; no extra permission.
+  The browser must remain focused. This path is implemented but not yet validated on real hardware.
+
+**Video quality** and **auto-like** still use page JavaScript and are **macOS-only**. On Windows
+they log a clear "macOS-only" message and do nothing; a future release may add a CDP/UI-automation
+implementation.
+
+macOS one-time setup:
 
 - **System Settings → Privacy & Security → Accessibility:** enable Ulanzi Studio.
 - **System Settings → Privacy & Security → Automation:** allow Ulanzi Studio to control
@@ -131,8 +141,6 @@ Playback speed, video quality, auto-like and fullscreen use AppleScript and requ
 - **Chrome:** View → Developer → Allow JavaScript from Apple Events.
 - **Safari:** Settings → Advanced → Show Develop menu, then Develop → Allow JavaScript from
   Apple Events.
-
-These features are macOS-only. On other operating systems they are skipped.
 
 ---
 

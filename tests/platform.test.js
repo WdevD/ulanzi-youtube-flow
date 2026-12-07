@@ -13,7 +13,12 @@ test("platform flags match the current runtime", () => {
   assert.equal(IS_MAC, process.platform === "darwin");
   assert.equal(IS_WINDOWS, process.platform === "win32");
   assert.equal(
-    CAPABILITIES.browserAutomation,
-    process.platform === "darwin"
+    CAPABILITIES.speedControl,
+    IS_MAC || IS_WINDOWS
   );
+  assert.equal(
+    CAPABILITIES.fullscreen,
+    IS_MAC || IS_WINDOWS
+  );
+  assert.equal(CAPABILITIES.domAutomation, IS_MAC);
 });
