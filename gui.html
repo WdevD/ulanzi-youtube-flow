@@ -1931,7 +1931,13 @@
         p.className = 'muted';
         p.textContent =
           (ch.channelName || ch.channelId || ch.key) +
-          ': ' + ch.meta.lastError;
+          ': ' + ch.meta.lastError +
+          (ch.meta.failCount
+            ? ' (attempt ' + ch.meta.failCount + ')'
+            : '') +
+          (ch.meta.lastFetch
+            ? ' — ' + fmtTime(ch.meta.lastFetch)
+            : '');
         pane.appendChild(p);
       });
     }
@@ -1946,7 +1952,10 @@
         p.className = 'muted';
         p.textContent =
           (lv.videoTitle || lv.liveUrl || lv.key) +
-          ': ' + lv.meta.lastError;
+          ': ' + lv.meta.lastError +
+          (lv.meta.lastFetch
+            ? ' — ' + fmtTime(lv.meta.lastFetch)
+            : '');
         pane.appendChild(p);
       });
     }
@@ -1971,6 +1980,7 @@
             channelId: ch.channelId,
             channelName: ch.channelName,
             lastError: ch.meta.lastError,
+            failCount: ch.meta.failCount || 0,
             lastFetch: ch.meta.lastFetch
           };
         }),

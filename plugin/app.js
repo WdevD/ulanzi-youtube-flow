@@ -3038,6 +3038,33 @@ async function fetchWithTimeout(url) {
     return await fetch(url, {
       signal: controller.signal
     });
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(
+        `request timed out after ${FETCH_TIMEOUT_MS}ms`
+      );
+    }
+
+    /*
+     * Node's fetch reports only "fetch
+     * failed"; the useful DNS/TLS/connection
+     * reason is in error.cause.
+     */
+    const cause = error.cause;
+    const detail = cause
+      ? [cause.code, cause.message]
+          .filter(Boolean)
+          .join(" ")
+      : "";
+
+    const wrapped = new Error(
+      detail
+        ? `fetch failed: ${detail}`
+        : error.message
+    );
+
+    wrapped.cause = error;
+    throw wrapped;
   } finally {
     clearTimeout(timer);
   }
@@ -7590,6 +7617,7 @@ function guiState() {
           videosCount: rec.videos.length,
           lastFetch: rec.lastFetch,
           lastError: rec.lastError,
+          failCount: rec.failCount || 0,
           learned: learnedSummary(rec),
           confidence: rec.learnConfidence,
           historyImported: rec.historyImported,
