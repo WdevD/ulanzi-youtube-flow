@@ -57,7 +57,7 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 - [x] Add `README.md`, `LICENSE`, repository initialization and a clean `.gitignore`.
   MIT license, initial git commit, runtime data ignored.
 - [x] Add tests for pure logic.
-  `node --test` covers `parseHours`, `parseDays`, channel normalization and channel URLs.
+  15 tests: `parseHours`, `parseDays`, channel normalization and channel URLs.
 - [x] Decide the API-key onboarding flow and document quota/restriction recommendations.
   Documented Google Cloud setup, local storage, quota limits and the no-key limitation.
 
@@ -68,6 +68,7 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 - [ ] Add ESLint/formatter configuration and a normal print width.
 - [ ] Add CI: syntax check, tests, package build.
 - [ ] Remove dead/duplicated Property Inspector fields and the stale `resources/gui.html` copy.
+- [ ] Add tests for learned publish windows and watched-history pruning.
 - [ ] Complete Hub/Live localization coverage in `pt_PT.json` (currently missing).
 
 ---
