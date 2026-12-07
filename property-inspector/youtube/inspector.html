@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <link
+        rel="stylesheet"
+        href="../../libs/css/uspi.css"
+    >
+
+    <script src="../../libs/js/constants.js"></script>
+    <script src="../../libs/js/eventEmitter.js"></script>
+    <script src="../../libs/js/timers.js"></script>
+    <script src="../../libs/js/utils.js"></script>
+    <script src="../../libs/js/ulanziApi.js"></script>
+</head>
+
+<body>
+
+<!-- YTFLOW-PI 2026-10-06-v2: shorts-duration + keywords -->
+
+
+<div class="uspi-wrapper">
+
+    <form id="property-inspector">
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Channel
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="channelId"
+                placeholder="@handle, UC... or channel URL"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    YouTube channel to monitor: @handle, channel ID (UC...) or the full channel URL copied from the browser.
+                </div>
+            </details>
+
+        <!-- ===== GLOBAL ===== -->
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global API Key
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="password"
+                name="globalApiKey"
+                placeholder="AIza..."
+                autocomplete="off"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    YouTube Data API v3 key shared by all actions. An action with an empty key uses this one. Changing it here updates every action.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Browser
+            </div>
+
+            <select class="uspi-item-value" name="globalBrowser">
+                <option value="system">System default</option>
+                <option value="safari">Safari</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="firefox">Firefox</option>
+                <option value="brave">Brave</option>
+                <option value="edge">Microsoft Edge</option>
+            </select>
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Safari window (macOS)
+            </div>
+
+            <select class="uspi-item-value" name="globalSafariWindow">
+                <option value="active">Active window</option>
+                <option value="last">Last opened window</option>
+                <option value="new">New window</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default browser for opening links. Each action can override it.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Active Hours
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="globalHours"
+                placeholder="e.g. 06:00-10:00, 18:00-22:00"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Hours of day the API may be called: hour list (6,7,8), single hour (06:00) or ranges (06:00-10:00). Empty = 24h.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Active Days
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="globalDays"
+                placeholder="e.g. mon-fri, sat"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Days of week the API may be called: names (mon-fri, sat,sun) or numbers (0=Sun..6=Sat). Ranges can wrap: sat-sun. Empty = every day.
+                </div>
+            </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Videos
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="globalVideoCount"
+                value="10"
+                min="1"
+                max="50"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Default number of videos fetched, shared by all channels. A channel with an empty "Videos" field uses this value; a filled channel field overrides it.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Unwatched (days)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="globalWatchedDays"
+                value="7"
+                min="0"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Default unwatched window in days, shared by all channels (0 = videos of any age). A channel with an empty "Unwatched (days)" field uses this value; a filled channel field overrides it.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Avatar refresh (days)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="globalAvatarDays"
+                value="7"
+                min="1"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                How often (in days) channel metadata (avatar, name, uploads playlist) is re-fetched. Between intervals the plugin skips that API call, saving 1 quota unit per cycle per channel. Default 7.
+            </div>
+        </details>
+
+        <!-- ===== ACTION ===== -->
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                API Key
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="password"
+                name="apiKey"
+                placeholder="empty = use global"
+                autocomplete="off"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Optional. Overrides the global API key for this action only. Leave empty to use the global key.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Refresh (min)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="refreshMinutes"
+                value="60"
+                min="1"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Minutes between API checks while inside an active day/hour window. Outside the windows no API calls are made.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Active hours
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="activeHours"
+                placeholder="e.g. 6,7,8 or 06:00-10:00"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Hours of day for THIS action. Empty + learned windows: the learned dynamic windows govern (global not applied). Empty without learned windows: follow the global setting. Filled: becomes the manual gate.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Active days
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="activeDays"
+                placeholder="e.g. mon-fri or 1-5"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Days of week for THIS action. Empty + learned windows: the learned dynamic windows govern (global not applied). Empty without learned windows: follow the global setting. Filled: becomes the manual gate.
+                </div>
+            </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Dynamic windows
+            </div>
+
+            <select class="uspi-item-value" name="dynamicWindows">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Yes (default): the plugin learns the channel's publish pattern from history and opens fast "hunt" windows around the expected times (every 15 min by default, until the new video appears). Outside the windows it uses the normal cycle; with high confidence it stretches the cycle automatically (see Refresh min). Irregular channels simply keep the normal cycle. Under 10 samples no windows; 25+ = high confidence.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Window interval (min)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="windowIntervalMin"
+                value="15"
+                min="1"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Cycle interval inside a learned dynamic window — how often the plugin checks for the new video while the window is open. Ends as soon as the video appears. Default 15.
+            </div>
+        </details>
+
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Videos
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="videoCount"
+                value=""
+                placeholder="empty = use global"
+                min="1"
+                max="50"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    How many recent videos are fetched (1-50). Used for the unwatched count, the default image and knob navigation.
+                </div>
+            </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Ignore Shorts
+            </div>
+
+            <select class="uspi-item-value" name="ignoreShorts">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Yes: Shorts (videos up to 3 minutes) are ignored — excluded from the image, the new count and knob navigation. Default is Yes, since Shorts are usually clips of already watched videos.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Ignore keywords
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="ignoreKeywords"
+                placeholder="e.g. teaser, promo, #shorts"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Comma-separated strings. Videos whose title OR description contains any of them are excluded from the image, the new count and knob navigation (like Shorts). Case-insensitive. Empty = disabled.
+            </div>
+        </details>        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Shorts max duration (min)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="shortsMaxMinutes"
+                value="3"
+                min="0"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Maximum duration (in minutes) for a video to be treated as a Short when "Ignore Shorts" is Yes. Default 3, the current YouTube Shorts definition. 0 disables the duration check.
+
+
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Unwatched (days)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="watchedDays"
+                value=""
+                placeholder="empty = use global"
+                min="0"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Only videos published within this many days count as new/unwatched. 0 = videos of any age.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Image
+            </div>
+
+            <select class="uspi-item-value" name="displayMode">
+                <option value="unwatched">
+                    Oldest unwatched video (else channel image)
+                </option>
+                <option value="latest">
+                    Latest published video
+                </option>
+                <option value="avatar">
+                    Channel image
+                </option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    What the key shows by default. When there is no unwatched video, falls back to the channel image.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                New count
+            </div>
+
+            <select class="uspi-item-value" name="showCount">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Footer shows N New with the number of unwatched videos. When it reaches 0, the Studio default title is shown again.
+                </div>
+            </details>
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Yes: the key flashes briefly when a new video is detected (not on the first load after registering or importing history).
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Idle title
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="idleTitle"
+                placeholder="empty = no title"
+                maxlength="16"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Footer text shown when there is nothing new (0 New). The Studio custom title cannot be restored by the plugin after it has shown the count — set this once to keep your label. Empty = no title.
+            </div>
+        </details>
+
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Detect LIVE
+            </div>
+
+            <select class="uspi-item-value" name="checkLive">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Checks every cycle whether the channel is streaming. Costs 1 quota unit per cycle; disable it to save quota. Required for the LIVE image and LIVE priority options.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                LIVE image
+            </div>
+
+            <select class="uspi-item-value" name="livePriorityImage">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Yes: while the channel is live, the live thumbnail is displayed regardless of the Image option — and it becomes item 1 of the knob list. When not live, nothing changes. Only applies when Detect LIVE is Yes.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                LIVE priority
+            </div>
+
+            <select class="uspi-item-value" name="livePriorityOpen">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Yes: while the channel is live, pressing the key always opens the live stream, regardless of the On press option. When not live, nothing changes. Only applies when Detect LIVE is Yes.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                On press
+            </div>
+
+            <select class="uspi-item-value" name="pressAction">
+                <option value="open-unwatched">
+                    Open oldest unwatched video
+                </option>
+                <option value="open-latest">
+                    Open latest published video
+                </option>
+                <option value="open-home">
+                    Open channel home
+                </option>
+                <option value="open-videos">
+                    Open channel Videos tab
+                </option>
+                <option value="open-live">
+                    Open channel Live tab
+                </option>
+                <option value="refresh">
+                    Only refresh data
+                </option>
+                <option value="smart">
+                    Smart: refresh if stale (outside window &amp; 15+ min), then open
+                </option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    What the key press does. Opening a video marks it as watched, decreasing the new count. With no unwatched videos, the channel home is opened instead.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Browser
+            </div>
+
+            <select class="uspi-item-value" name="browser">
+                <option value="system">Use global / default</option>
+                <option value="safari">Safari</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="firefox">Firefox</option>
+                <option value="brave">Brave</option>
+                <option value="edge">Microsoft Edge</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Browser used by THIS action to open links. Use global follows the global browser setting.
+                </div>
+            </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Speed
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="playbackSpeed"
+                value="1"
+                min="0.25"
+                max="4"
+                step="0.25"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Playback speed for videos opened by this action. 1 = normal speed (off). Steps of 0.25 up to 4x — after opening, the plugin sends the YouTube speed shortcut the number of times needed. macOS only; requires Accessibility permission for Ulanzi Studio and the browser must stay focused.
+            </div>
+        </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Quality
+            </div>
+
+            <select class="uspi-item-value" name="videoQuality">
+                <option value="2160">2160p (4K)</option>
+                <option value="1440">1440p (2K)</option>
+                <option value="1080" selected>1080p (Full HD)</option>
+                <option value="720">720p (HD)</option>
+                <option value="480">480p (SD)</option>
+                <option value="360">360p (Low)</option>
+                <option value="240">240p (Low)</option>
+                <option value="144">144p (Low)</option>
+                <option value="auto">Auto</option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Video quality applied when a video opened by this action starts playing. The closest available quality is used when the exact one does not exist for that video. Auto = let YouTube decide. macOS only; requires the same setup as Auto like (Accessibility permission for Ulanzi Studio, plus "Allow JavaScript from Apple Events" in Chrome/Safari).
+            </div>
+        </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Auto like
+            </div>
+
+            <select class="uspi-item-value" name="autoLike">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Yes: after opening a video, the plugin clicks the YouTube Like button automatically — only if not already liked. One-time setup: (1) macOS System Settings → Privacy &amp; Security → Accessibility: enable Ulanzi Studio (required by the speed keys); (2) same section → Automation: Ulanzi Studio must be allowed to control Google Chrome AND Safari — separate checkboxes per browser; if an entry was denied, re-enable it; if missing, delete the entry and relaunch the plugin to be prompted again; (3) Chrome: menu View → Developer → Allow JavaScript from Apple Events; (4) Safari: Settings → Advanced → Show Develop menu, then Develop → Allow JavaScript from Apple Events, then restart Safari; (5) be logged into YouTube in that browser. Notes: Safari private tabs do not work; the like lands on the front tab — the plugin opens the video frontmost and keeps retrying for about 15s if you switch away.
+            </div>
+        </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Fullscreen
+            </div>
+
+            <select class="uspi-item-value" name="autoFullscreen">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Yes: after opening a video, sends the YouTube "f" hotkey to enter fullscreen. Default is No — enable only for channels you always watch fullscreen. Same requirements as Speed: macOS only, Accessibility permission for Ulanzi Studio and the browser must stay focused. Combines with Speed and Auto like.
+            </div>
+        </details>
+
+        <div
+            id="connection-status"
+            style="
+                margin-top: 15px;
+                padding: 8px;
+                color: #aaa;
+            "
+        >
+        </div>
+
+    </form>
+
+</div>
+
+<script src="inspector.js"></script>
+
+</body>
+
+</html>

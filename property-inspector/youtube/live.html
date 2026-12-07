@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <link
+        rel="stylesheet"
+        href="../../libs/css/uspi.css"
+    >
+
+    <script src="../../libs/js/constants.js"></script>
+    <script src="../../libs/js/eventEmitter.js"></script>
+    <script src="../../libs/js/timers.js"></script>
+    <script src="../../libs/js/utils.js"></script>
+    <script src="../../libs/js/ulanziApi.js"></script>
+</head>
+
+<body>
+
+<div class="uspi-wrapper">
+
+    <form id="property-inspector">
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Live URL
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="liveUrl"
+                placeholder="https://www.youtube.com/watch?v=..."
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Fixed 24/7 live: the permanent watch?v= URL (or just the video ID). Pressing the key opens it and applies the automations below. This action never uses the YouTube API — the thumbnail comes straight from YouTube's image servers.
+                </div>
+            </details>
+
+        <!-- ===== GLOBAL ===== -->
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Browser
+            </div>
+
+            <select class="uspi-item-value" name="globalBrowser">
+                <option value="system">System default</option>
+                <option value="safari">Safari</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="firefox">Firefox</option>
+                <option value="brave">Brave</option>
+                <option value="edge">Microsoft Edge</option>
+            </select>
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Safari window (macOS)
+            </div>
+
+            <select class="uspi-item-value" name="globalSafariWindow">
+                <option value="active">Active window</option>
+                <option value="last">Last opened window</option>
+                <option value="new">New window</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default browser for opening links. The live action can override it below.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global live offline word
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="globalLiveOffline"
+                value="Offline"
+                maxlength="16"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Footer word shown while a fixed live is down (applies to every live action). Your title returns automatically when the live comes back.
+                </div>
+            </details>
+
+        <!-- ===== ACTION ===== -->
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Title
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="idleTitle"
+                placeholder="empty = no footer title"
+                maxlength="16"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Your label in the key footer (16 chars max) — e.g. LOFI RADIO. Leave empty for no title. While the live is down, the plugin writes the global offline word over it; your title returns automatically when it comes back.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Thumb refresh (min)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="thumbMinutes"
+                value="60"
+                min="1"
+            >
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Minutes between thumbnail refreshes. Each refresh also detects if the stream went down (then the key freezes the last thumbnail and shows the offline word) and if the owner restreamed under a new video ID. Costs no API quota.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Quality
+            </div>
+
+            <select class="uspi-item-value" name="videoQuality">
+                <option value="2160">2160p (4K)</option>
+                <option value="1440">1440p (2K)</option>
+                <option value="1080" selected>1080p (Full HD)</option>
+                <option value="720">720p (HD)</option>
+                <option value="480">480p (SD)</option>
+                <option value="360">360p (Low)</option>
+                <option value="240">240p (Low)</option>
+                <option value="144">144p (Low)</option>
+                <option value="auto">Auto</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Playback quality applied when the live starts playing. The closest available quality is used when the exact one does not exist. Auto = let YouTube decide. macOS only; requires the same setup as Auto like (Accessibility permission for Ulanzi Studio, plus "Allow JavaScript from Apple Events" in Chrome/Safari).
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Fullscreen
+            </div>
+
+            <select class="uspi-item-value" name="autoFullscreen">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Yes: after opening, sends the YouTube "f" hotkey to enter fullscreen. macOS only; the browser must stay focused.
+                </div>
+            </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Browser
+            </div>
+
+            <select class="uspi-item-value" name="browser">
+                <option value="system">Use global / default</option>
+                <option value="safari">Safari</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="firefox">Firefox</option>
+                <option value="brave">Brave</option>
+                <option value="edge">Microsoft Edge</option>
+            </select>
+
+        </div>
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Browser used by THIS action to open the live. Use global follows the global browser setting.
+                </div>
+            </details>
+
+        <div
+            id="connection-status"
+            style="
+                margin-top: 15px;
+                padding: 8px;
+                color: #aaa;
+            "
+        >
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    // Identifies this PI as the fixed-live action.
+    window.__ACTION_UUID__ =
+        'com.ulanzi.ulanzistudio.YouTubeFlow.live';
+</script>
+<script src="inspector.js"></script>
+
+</body>
+
+</html>

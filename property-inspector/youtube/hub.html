@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <link
+        rel="stylesheet"
+        href="../../libs/css/uspi.css"
+    >
+
+    <script src="../../libs/js/constants.js"></script>
+    <script src="../../libs/js/eventEmitter.js"></script>
+    <script src="../../libs/js/timers.js"></script>
+    <script src="../../libs/js/utils.js"></script>
+    <script src="../../libs/js/ulanziApi.js"></script>
+</head>
+
+<body>
+
+<div class="uspi-wrapper">
+
+    <form id="property-inspector">
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Hub channels
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="hubChannels"
+                placeholder="@channel1, @channel2, UC..."
+            >
+
+        </div>
+
+        <!-- ===== GLOBAL ===== -->
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global API Key
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="password"
+                name="globalApiKey"
+                placeholder="AIza..."
+                autocomplete="off"
+            >
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    YouTube Data API v3 key shared by all actions. An action with an empty key uses this one. Changing it here updates every action.
+                </div>
+            </details>
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Browser
+            </div>
+
+            <select class="uspi-item-value" name="globalBrowser">
+                <option value="system">System default</option>
+                <option value="safari">Safari</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="firefox">Firefox</option>
+                <option value="brave">Brave</option>
+                <option value="edge">Microsoft Edge</option>
+            </select>
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Safari window (macOS)
+            </div>
+
+            <select class="uspi-item-value" name="globalSafariWindow">
+                <option value="active">Active window</option>
+                <option value="last">Last opened window</option>
+                <option value="new">New window</option>
+            </select>
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Active Hours
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="globalHours"
+                placeholder="e.g. 06:00-10:00, 18:00-22:00"
+            >
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Active Days
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="globalDays"
+                placeholder="e.g. mon-fri, sat"
+            >
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Videos
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="globalVideoCount"
+                value="10"
+                min="1"
+                max="50"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Default number of videos fetched, shared by all channels. A channel with an empty "Videos" field uses this value; a filled channel field overrides it.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Global Unwatched (days)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="globalWatchedDays"
+                value="7"
+                min="0"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Default unwatched window in days, shared by all channels (0 = videos of any age). A channel with an empty "Unwatched (days)" field uses this value; a filled channel field overrides it.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Avatar refresh (days)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="globalAvatarDays"
+                value="7"
+                min="1"
+            >
+
+            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    How often (in days) channel metadata (avatar, name, uploads playlist) is re-fetched. Between intervals the plugin skips that API call, saving 1 quota unit per cycle per channel. Default 7.
+                </div>
+            </details>
+
+        </div>
+
+        <!-- ===== HUB ===== -->
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                On press (button)
+            </div>
+
+            <select class="uspi-item-value" name="hubPress">
+                <option value="oldest-all">
+                    Oldest new video (any channel)
+                </option>
+                <option value="oldest-priority">
+                    Oldest new video, channels in list order
+                </option>
+                <option value="newest-all">
+                    Newest new video (any channel)
+                </option>
+                <option value="newest-priority">
+                    Newest new video, channels in list order
+                </option>
+                <option value="smart">
+                    Smart: refresh stale channels first
+                </option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                What the hub BUTTON press opens. Oldest/Newest (any channel): the single oldest/newest unwatched video across all hub channels. Channels in list order: walks the channel list left to right — the first channel with news gives its oldest/newest video; for live, the highest-priority channel that is live wins. LIVE always beats recorded videos. With nothing new, pressing forces a refresh of all hub channels. On the KNOB, pressing plays the video on screen while browsing — in idle with nothing new, it also forces the refresh.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Default videos
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="defVideoCount"
+                value="10"
+                min="1"
+                max="50"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Defaults applied ONLY to channels this hub registers for the first time. Once a channel has a record (from this hub or from a channel action), its own settings are used and the hub only reads them.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Default unwatched (days)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="defWatchedDays"
+                value="7"
+                min="0"
+            >
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Default refresh (min)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="defRefreshMinutes"
+                value="60"
+                min="1"
+            >
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Default ignore Shorts
+            </div>
+
+            <select class="uspi-item-value" name="defIgnoreShorts">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Default detect LIVE
+            </div>
+
+            <select class="uspi-item-value" name="defCheckLive">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+            </select>
+
+        </div>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Button image
+            </div>
+
+            <select class="uspi-item-value" name="hubButtonImage">
+                <option value="list">
+                    First video of the list (On press order)
+                </option>
+                <option value="new">
+                    First new video (if any)
+                </option>
+                <option value="icon">
+                    Custom image
+                </option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Button only: what the key shows. First video: the first video of the navigation list, ordered by the On press rule (always something, even with 0 new). First new: the first unwatched video — with nothing new, the Custom image field is used. Custom image: always the Custom image field. Note: a Studio-defined key icon has absolute precedence — do NOT use the Studio icon; use the Custom image field instead.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Custom image
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="file"
+                name="hubIconFile"
+                accept="image/*"
+            >
+
+            <input
+                type="hidden"
+                name="hubIcon"
+            >
+
+            <div style="margin-top:4px;">
+                <img
+                    id="hubIconPreview"
+                    style="
+                        display:none;
+                        width:48px;
+                        height:48px;
+                        object-fit:cover;
+                        border-radius:4px;
+                        border:1px solid #444;
+                    "
+                >
+                <span
+                    id="hubIconClear"
+                    data-localize
+                    style="
+                        display:none;
+                        margin-left:8px;
+                        font-size:10px;
+                        color:#c66;
+                        cursor:pointer;
+                        text-decoration:underline;
+                    "
+                >clear</span>
+            </div>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Image stored with this hub's config (resized to 128px). Used by the "Custom image" option of Button image and Idle image (knob), and as the fallback of "First new video" when there is nothing new. Do NOT set an icon in the Studio — it has absolute precedence and would hide everything the plugin draws.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                On press (knob)
+            </div>
+
+            <select class="uspi-item-value" name="hubKnobPress">
+                <option value="screen">
+                    Play the video on screen
+                </option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Knob only: pressing always plays the video shown on the screen — while browsing, the video at the current position; in idle, the video the idle image option displays. In idle with nothing new, pressing instead forces a refresh of all hub channels.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Idle image (knob)
+            </div>
+
+            <select class="uspi-item-value" name="hubIdleImage">
+                <option value="video">
+                    First video of the list
+                </option>
+                <option value="last">
+                    Last browsed video (freeze list)
+                </option>
+                <option value="new">
+                    First new video (if any)
+                </option>
+                <option value="image">
+                    Custom image
+                </option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+Knob only: what the knob shows when idle (after the idle timeout). First video: the first video of the navigation list (On press order). Last browsed: keeps the video you stopped at — the list freezes there and rotating continues from it. First new: the first unwatched video — with nothing new, the Custom image field. Custom image: the Custom image field (works on the knob because it is sent by the plugin — do NOT set a Studio icon, it would take absolute precedence). On the knob, pressing always plays the video on screen.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Idle title
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="text"
+                name="hubIdleTitle"
+                placeholder="empty = Studio title"
+                maxlength="16"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Footer text shown when there is nothing new (0 New). Use it to label the hub on the knob. Leave empty to keep the Studio title. Note: once the plugin has shown a footer during browsing, an empty value cannot restore the Studio title on that key.
+            </div>
+        </details>
+
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Idle return (sec)
+            </div>
+
+            <input
+                class="uspi-item-value"
+                type="number"
+                name="idleSeconds"
+                value="30"
+                min="0"
+            >
+
+        </div>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Knob only: seconds after the last rotation before returning to the summary image. 0 = never returns. Channels grouped under this hub, comma-separated — same identifiers as the channel actions. The footer shows the total of unwatched videos of THESE channels only (LIVE badge when any is streaming). IMPORTANT: the hub does not call the API itself — each channel in the list must ALSO exist as a YouTube Flow (channel) action in the same profile (it can be hidden inside a folder or on another page); the hub aggregates those actions. On the knob: rotate to browse the videos of all hub channels (* = unwatched), press to open the one on screen.
+            </div>
+        </details>
+
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Yes: the hub flashes briefly when ANY of its channels detects a new video (not on the first load after importing history).
+            </div>
+        </details>
+
+        <div
+            id="connection-status"
+            style="
+                margin-top: 15px;
+                padding: 8px;
+                color: #aaa;
+            "
+        >
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    // Identifies this PI as the hub action.
+    window.__ACTION_UUID__ =
+        'com.ulanzi.ulanzistudio.YouTubeFlow.hub';
+</script>
+<script src="inspector.js"></script>
+
+</body>
+
+</html>

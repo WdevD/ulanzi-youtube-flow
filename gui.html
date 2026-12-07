@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube Flow Config</title>
+<style>
+  :root {
+    --bg: #1b1d21;
+    --panel: #23262b;
+    --panel2: #2a2e34;
+    --border: #3a3f46;
+    --text: #d7dae0;
+    --muted: #8a919c;
+    --accent: #3d7fe0;
+    --ok: #4caf7d;
+    --err: #e05c5c;
+    --warn: #e0a13d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { font-size: 16px; margin: 0; }
+  header .controls { display: flex; gap: 8px; }
+  nav {
+    display: flex;
+    gap: 4px;
+    padding: 8px 16px 0;
+    background: var(--panel);
+  }
+  nav button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 8px 14px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+  }
+  nav button.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  main { padding: 16px; }
+  button, select, input, textarea {
+    font-size: 13px;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 8px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 16px;
+  }
+  .list-pane {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    /* main padding (16) + margin (48) =
+       bar (48) + gap (16, same as the top
+       padding) */
+    max-height: calc(100vh - 190px);
+    margin-bottom: 48px;
+  }
+  #search {
+    margin: 10px;
+    width: calc(100% - 20px);
+  }
+  #filter-row {
+    display: flex;
+    gap: 6px;
+    padding: 0 10px 8px;
+    align-items: center;
+  }
+  #filter-field {
+    max-width: 42%;
+  }
+  #filter-value-wrap {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+  }
+  #filter-value-wrap > * {
+    width: 100%;
+    min-width: 0;
+  }
+  #filter-row button {
+    flex-shrink: 0;
+  }
+  #list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  #list-header label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  #ch-list { overflow-y: auto; flex: 1; }
+  #live-list { overflow-y: auto; flex: 1; }
+  .ch-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+  }
+  .ch-item:hover { background: var(--panel2); }
+  .ch-item.selected { background: #2d3a4f; }
+  .ch-item .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--muted);
+  }
+  .ch-item .dot.live { background: var(--err); }
+  .ch-item .dot.stale { background: var(--warn); }
+  .ch-item .dot.fresh { background: var(--ok); }
+  .ch-item .name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ch-item .count {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .detail-pane {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    max-height: calc(100vh - 190px);
+    margin-bottom: 48px;
+    overflow-y: auto;
+  }
+  /* tabs without the bulk bar use the
+     full height down to the page edge */
+  .detail-pane.tall {
+    max-height: calc(100vh - 130px);
+    margin-bottom: 16px;
+  }
+  .detail-pane h2 { margin-top: 0; font-size: 18px; }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+  fieldset {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 14px;
+    padding: 10px 14px 14px;
+  }
+  legend {
+    padding: 0 8px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .frow {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+  }
+  .frow label { color: var(--muted); }
+  .frow input, .frow select, .frow textarea { width: 100%; max-width: 380px; }
+  .frow .saved {
+    color: var(--ok);
+    font-size: 11px;
+    margin-left: 8px;
+  }
+  #bulkbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 48px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.35);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  #bulk-apply:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  #toast {
+    position: fixed;
+    bottom: 60px;
+    right: 16px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 16px;
+    display: none;
+    max-width: 400px;
+  }
+  .muted { color: var(--muted); }
+  .badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .list-pane { max-height: 300px; margin-bottom: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>YouTube Flow Config</h1>
+  <div class="controls">
+    <button id="btn-refresh" title="Refresh">&#8635;</button>
+    <select id="lang">
+      <option value="en">EN</option>
+      <option value="pt">PT</option>
+    </select>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="channels" class="active" data-i18n="tabChannels">Channels</button>
+  <button data-tab="lives" data-i18n="tabLives">Lives</button>
+  <button data-tab="hubs" data-i18n="tabHubs">Hubs</button>
+  <button data-tab="globals" data-i18n="tabGlobals">Globals</button>
+  <button data-tab="defaults" data-i18n="tabDefaults">Defaults</button>
+</nav>
+
+<main>
+  <section id="tab-channels">
+    <div class="layout">
+      <div class="list-pane">
+        <input id="search" data-i18n-ph="searchPh" placeholder="Search channels...">
+        <div id="filter-row">
+          <select id="filter-field"></select>
+          <span id="filter-value-wrap">
+            <input id="filter-value" data-i18n-ph="bulkValuePh" placeholder="value">
+          </span>
+          <button id="filter-clear" title="Clear filter">&#10005;</button>
+        </div>
+        <div id="list-header">
+          <label>
+            <input type="checkbox" id="sel-all">
+            <span data-i18n="selectAll">Select all (filtered)</span>
+          </label>
+          <button id="sel-clear" data-i18n="clearSel">Clear</button>
+        </div>
+        <div id="ch-list"></div>
+      </div>
+      <div class="detail-pane" id="detail">
+        <p class="muted" data-i18n="selectChannel">Select a channel on the left.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-hubs" hidden>
+    <div class="layout">
+      <div class="list-pane">
+        <div id="hub-list"></div>
+      </div>
+      <div class="detail-pane" id="hub-detail">
+        <p class="muted" data-i18n="selectHub">Select a hub on the left.</p>
+      </div>
+    </div>
+  </section>
+  <section id="tab-lives" hidden>
+    <div class="layout">
+      <div class="list-pane">
+        <div id="live-list"></div>
+      </div>
+      <div class="detail-pane" id="live-detail">
+        <p class="muted" data-i18n="selectLive">Select a live on the left.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-globals" hidden>
+    <div class="detail-pane tall" id="globals-pane"></div>
+  </section>
+
+  <section id="tab-defaults" hidden>
+    <div class="detail-pane tall" id="defaults-pane"></div>
+  </section>
+</main>
+
+<div id="bulkbar">
+  <strong data-i18n="bulkTitle">Bulk edit</strong>
+  <span id="bulk-count" class="badge">0</span>
+  <select id="bulk-field"></select>
+  <span id="bulk-value-wrap">
+    <input id="bulk-value" data-i18n-ph="bulkValuePh" placeholder="value">
+  </span>
+  <button id="bulk-apply" class="primary" disabled data-i18n="bulkApply">Apply to selected</button>
+  <span id="bulk-status" class="muted"></span>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------ */
+  /* i18n                                                          */
+  /* ------------------------------------------------------------ */
+
+  var T = {
+    en: {
+      tabChannels: 'Channels',
+      tabLives: 'Lives',
+      tabHubs: 'Hubs',
+      selectHub: 'Select a hub on the left.',
+      hubControllerKey: 'Keypad',
+      hubControllerDial: 'Encoder',
+      hubChannelsCount: 'channels',
+      hubIconLabel: 'Custom image',
+      hubIconClear: 'clear',
+      hubIconHint: 'Stored with the hub config (128px). Used by Button image = Custom image, Idle image = Custom image and as the fallback of First new video.',
+      noHubs: 'No hub actions visible. Add a YouTube Flow (hub) action to a key or knob in the Studio — only hubs on the current page appear here.',
+      selectLive: 'Select a live on the left.',
+      offline: 'offline',
+      tabGlobals: 'Globals',
+      searchPh: 'Search channels...',
+      selectChannel: 'Select a channel on the left.',
+      saved: 'saved',
+      error: 'error',
+      stale: 'stale',
+      live: 'LIVE',
+      lastFetch: 'Last fetch',
+      learned: 'Learned',
+      videos: 'videos',
+      unwatched: 'unwatched',
+      consumers: 'consumers',
+      managedBy: 'managed by',
+      never: 'never',
+      bulkTitle: 'Bulk edit',
+      bulkValuePh: 'value',
+      yes: 'Yes',
+      no: 'No',
+      buttons: 'buttons',
+      selectAll: 'Select all (filtered)',
+      clearSel: 'Clear',
+      deleteRecord: 'Delete record',
+      deleteConfirm: 'Delete this record from the database? If a key still references it, it re-registers on restart.',
+      deleteDone: 'Record deleted',
+      filterBinding: 'Key binding',
+      fbBound: 'Bound (any key)',
+      fbUnbound: 'Unbound',
+      fbSeen: 'Seen this session',
+      fbUnseen: 'Not seen this session',
+      filterNone: 'No config filter',
+      bulkApply: 'Apply to selected',
+      bulkDone: 'done',
+      bulkFail: 'failed',
+      sectionSchedule: 'Schedule',
+      sectionFilters: 'Filters',
+      sectionDisplay: 'Display',
+      sectionAutomation: 'Automation',
+      sectionBehavior: 'Press behavior',
+      tabDefaults: 'Defaults',
+      defaultsHint: 'Default values for NEW channels (actions / hubs). Existing channels are never changed by this tab.',
+      defaultsSaved: 'Defaults saved — new channels will use these values.',
+      globalsTitle: 'Global settings',
+      globalsHint: 'Changes apply to every channel that leaves the field empty (inheritance).',
+      refreshNow: 'Data refreshes live; use the button to reload.'
+    },
+    pt: {
+      tabChannels: 'Canais',
+      tabLives: 'Lives',
+      tabHubs: 'Hubs',
+      selectHub: 'Selecione um hub à esquerda.',
+      hubControllerKey: 'Botão',
+      hubControllerDial: 'Knob',
+      hubChannelsCount: 'canais',
+      hubIconLabel: 'Imagem personalizada',
+      hubIconClear: 'limpar',
+      hubIconHint: 'Gravada na config do hub (128px). Usada por Imagem do botão = Imagem personalizada, Imagem em idle = Imagem personalizada e como reserva de Primeiro vídeo novo.',
+      noHubs: 'Nenhuma ação hub visível. Adicione uma ação YouTube Flow (hub) a um botão ou knob no Studio — só aparecem os hubs da página atual.',
+      selectLive: 'Selecione uma live à esquerda.',
+      offline: 'fora do ar',
+      tabGlobals: 'Globais',
+      searchPh: 'Buscar canais...',
+      selectChannel: 'Selecione um canal à esquerda.',
+      saved: 'salvo',
+      error: 'erro',
+      stale: 'velho',
+      live: 'AO VIVO',
+      lastFetch: 'Último fetch',
+      learned: 'Aprendido',
+      videos: 'vídeos',
+      unwatched: 'não assistidos',
+      consumers: 'consumidores',
+      managedBy: 'gerido por',
+      never: 'nunca',
+      bulkTitle: 'Edição em massa',
+      bulkValuePh: 'valor',
+      yes: 'Sim',
+      no: 'Não',
+      buttons: 'botões',
+      selectAll: 'Selecionar todos (filtrados)',
+      clearSel: 'Limpar',
+      deleteRecord: 'Excluir registro',
+      deleteConfirm: 'Excluir este registro do banco de dados? Se alguma tecla ainda o referenciar, ele será recadastrado ao reiniciar.',
+      deleteDone: 'Registro excluído',
+      filterBinding: 'Vínculo com teclas',
+      fbBound: 'Vinculado (alguma tecla)',
+      fbUnbound: 'Desvinculado',
+      fbSeen: 'Visto nesta sessão',
+      fbUnseen: 'Não visto nesta sessão',
+      filterNone: 'Sem filtro de config',
+      bulkApply: 'Aplicar nos selecionados',
+      bulkDone: 'concluído',
+      bulkFail: 'falhou',
+      sectionSchedule: 'Agendamento',
+      sectionFilters: 'Filtros',
+      sectionDisplay: 'Exibição',
+      sectionAutomation: 'Automação',
+      sectionBehavior: 'Ação do pressionar',
+      tabDefaults: 'Padrões',
+      defaultsHint: 'Valores padrão para canais NOVOS (actions / hubs). Canais existentes nunca são alterados por esta aba.',
+      defaultsSaved: 'Padrões salvos — canais novos usarão estes valores.',
+      globalsTitle: 'Configurações globais',
+      globalsHint: 'Mudanças valem para todo canal que deixar o campo vazio (herança).',
+      refreshNow: 'Os dados atualizam ao vivo; use o botão para recarregar.'
+    }
+  };
+
+  var LANG = localStorage.getItem('ytflow-gui-lang') || 'en';
+
+  function t(key) {
+    return (T[LANG] && T[LANG][key]) || T.en[key] || key;
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Field schema (shared by detail, bulk edit and globals layout) */
+  /* ------------------------------------------------------------ */
+
+  function L(en, pt) { return { en: en, pt: pt }; }
+
+  var FIELDS = [
+    { key: 'refreshMinutes', type: 'number', section: 'Schedule',
+      label: L('Refresh (min)', 'Atualização (min)') },
+    { key: 'activeHours', type: 'text', section: 'Schedule',
+      label: L('Active hours', 'Horas ativas') },
+    { key: 'activeDays', type: 'text', section: 'Schedule',
+      label: L('Active days', 'Dias ativos') },
+    { key: 'dynamicWindows', type: 'bool', section: 'Schedule',
+      label: L('Dynamic windows', 'Janelas dinâmicas') },
+    { key: 'windowIntervalMin', type: 'number', section: 'Schedule',
+      label: L('Window interval (min)', 'Intervalo da janela (min)') },
+    { key: 'idleSeconds', type: 'number', section: 'Schedule',
+      label: L('Idle return (sec)', 'Retorno ocioso (seg)') },
+
+    { key: 'videoCount', type: 'number', section: 'Filters',
+      label: L('Videos (empty = global)', 'Vídeos (vazio = global)') },
+    { key: 'watchedDays', type: 'number', section: 'Filters',
+      label: L('Unwatched (days, empty = global)', 'Não assistidos (dias, vazio = global)') },
+    { key: 'ignoreShorts', type: 'bool', section: 'Filters',
+      label: L('Ignore Shorts', 'Ignorar Shorts') },
+    { key: 'shortsMaxMinutes', type: 'number', section: 'Filters',
+      label: L('Shorts max duration (min)', 'Duração máx. Short (min)') },
+    { key: 'ignoreKeywords', type: 'text', section: 'Filters',
+      label: L('Ignore keywords', 'Ignorar palavras-chave') },
+
+    { key: 'displayMode', type: 'select', section: 'Display',
+      label: L('Image', 'Imagem'),
+      options: [
+        ['unwatched', L('Oldest unwatched', 'Não assistido mais antigo')],
+        ['latest', L('Latest video', 'Último vídeo')],
+        ['avatar', L('Channel image', 'Imagem do canal')]
+      ] },
+    { key: 'showCount', type: 'bool', section: 'Display',
+      label: L('New count', 'Contagem de novos') },
+    { key: 'idleTitle', type: 'text', section: 'Display',
+      label: L('Idle title', 'Título em idle') },
+    { key: 'checkLive', type: 'bool', section: 'Display',
+      label: L('Detect LIVE', 'Detectar LIVE') },
+    { key: 'livePriorityImage', type: 'bool', section: 'Display',
+      label: L('LIVE image', 'Imagem LIVE') },
+    { key: 'livePriorityOpen', type: 'bool', section: 'Display',
+      label: L('LIVE priority', 'Prioridade LIVE') },
+
+    { key: 'playbackSpeed', type: 'number', section: 'Automation', step: '0.25',
+      label: L('Speed (1 = off)', 'Velocidade (1 = desligado)') },
+    { key: 'videoQuality', type: 'select', section: 'Automation',
+      label: L('Quality', 'Qualidade'),
+      options: [
+        ['2160', L('2160p (4K)', '2160p (4K)')],
+        ['1440', L('1440p (2K)', '1440p (2K)')],
+        ['1080', L('1080p (Full HD)', '1080p (Full HD)')],
+        ['720', L('720p (HD)', '720p (HD)')],
+        ['480', L('480p (SD)', '480p (SD)')],
+        ['360', L('360p (Low)', '360p (baixa)')],
+        ['240', L('240p (Low)', '240p (baixa)')],
+        ['144', L('144p (Low)', '144p (baixa)')],
+        ['auto', L('Auto', 'Automática')]
+      ] },
+    { key: 'autoLike', type: 'bool', section: 'Automation',
+      label: L('Auto like', 'Curtir automaticamente') },
+    { key: 'autoFullscreen', type: 'bool', section: 'Automation',
+      label: L('Fullscreen', 'Tela cheia') },
+    { key: 'browser', type: 'select', section: 'Automation',
+      label: L('Browser', 'Navegador'),
+      options: [
+        ['system', L('Use global / default', 'Usar global / padrão')],
+        ['safari', 'Safari'],
+        ['chrome', 'Google Chrome'],
+        ['firefox', 'Firefox'],
+        ['brave', 'Brave'],
+        ['edge', 'Microsoft Edge']
+      ] },
+
+    { key: 'pressAction', type: 'select', section: 'Behavior',
+      label: L('On press', 'Ao pressionar'),
+      options: [
+        ['open-unwatched', L('Open oldest unwatched', 'Abrir não assistido mais antigo')],
+        ['open-latest', L('Open latest video', 'Abrir último vídeo')],
+        ['open-home', L('Open channel home', 'Abrir home do canal')],
+        ['open-videos', L('Open Videos tab', 'Abrir aba Vídeos')],
+        ['open-live', L('Open Live tab', 'Abrir aba Ao Vivo')],
+        ['smart', L('Smart: refresh if stale (outside window & 15+ min), then open', 'Inteligente: atualiza se parado (fora de janela e 15+ min), depois abre')],
+        ['refresh', L('Only refresh data', 'Apenas atualizar dados')]
+      ] },
+    { key: 'navMode', type: 'select', section: 'Behavior',
+      label: L('Navigation (knob)', 'Navegação (knob)'),
+      options: [
+        ['new-then-latest', L('Unwatched first (*), then the rest', 'Não assistidos primeiro (*), depois o resto')],
+        ['new-only', L('Unwatched only', 'Somente não assistidos')]
+      ] },
+    { key: 'apiKey', type: 'password', section: 'Behavior',
+      label: L('API Key (empty = global)', 'API Key (vazio = global)') }
+  ];
+  var HUB_FIELDS = [
+    { key: 'hubChannels', type: 'textarea', section: 'Hub', full: true,
+      label: L('Hub channels', 'Canais do hub') },
+    { key: 'hubPress', type: 'select', section: 'Hub',
+      label: L('On press (button)', 'Ao pressionar (botão)'),
+      options: [
+        ['oldest-all', L('Oldest new video (any channel)', 'Vídeo novo mais antigo (qualquer canal)')],
+        ['oldest-priority', L('Oldest new video, channels in list order', 'Mais antigo, na ordem da lista')],
+        ['newest-all', L('Newest new video (any channel)', 'Vídeo novo mais recente (qualquer canal)')],
+        ['newest-priority', L('Newest new video, channels in list order', 'Mais recente, na ordem da lista')],
+        ['smart', L('Smart: refresh stale channels first', 'Inteligente: atualiza canais parados primeiro')]
+      ] },
+    { key: 'hubIdleTitle', type: 'text', section: 'Hub',
+      label: L('Idle title', 'Título em idle') },
+    { key: 'idleSeconds', type: 'number', section: 'Knob display',
+      label: L('Idle return (sec)', 'Retorno ocioso (seg)') },
+
+    { key: 'defVideoCount', type: 'number', section: 'Defaults',
+      label: L('Default videos', 'Vídeos padrão') },
+    { key: 'defWatchedDays', type: 'number', section: 'Defaults',
+      label: L('Default unwatched (days)', 'Não assistidos padrão (dias)') },
+    { key: 'defRefreshMinutes', type: 'number', section: 'Defaults',
+      label: L('Default refresh (min)', 'Atualização padrão (min)') },
+    { key: 'defIgnoreShorts', type: 'bool', section: 'Defaults',
+      label: L('Default ignore Shorts', 'Ignorar Shorts (padrão)') },
+    { key: 'defCheckLive', type: 'bool', section: 'Defaults',
+      label: L('Default detect LIVE', 'Detectar LIVE (padrão)') },
+
+    { key: 'hubButtonImage', type: 'select', section: 'Button display',
+      label: L('Button image', 'Imagem do botão'),
+      options: [
+        ['list', L('First video of the list (On press order)', 'Primeiro vídeo da lista (ordem do press)')],
+        ['new', L('First new video (if any)', 'Primeiro vídeo novo (se houver)')],
+        ['icon', L('Custom image', 'Imagem personalizada')]
+      ] },
+
+    { key: 'hubKnobPress', type: 'select', section: 'Knob display',
+      label: L('On press (knob)', 'Ao pressionar (knob)'),
+      options: [
+        ['screen', L('Play the video on screen', 'Reproduzir o vídeo na tela')]
+      ] },
+    { key: 'hubIdleImage', type: 'select', section: 'Knob display',
+      label: L('Idle image (knob)', 'Imagem em idle (knob)'),
+      options: [
+        ['video', L('First video of the list', 'Primeiro vídeo da lista')],
+        ['last', L('Last browsed video (freeze list)', 'Último vídeo navegado (congelar lista)')],
+        ['new', L('First new video (if any)', 'Primeiro vídeo novo (se houver)')],
+        ['image', L('Custom image', 'Imagem personalizada')]
+      ] }
+  ];
+
+  var HUB_SECTIONS = ['Hub', 'Defaults', 'Button display', 'Knob display'];
+
+  var HUB_SECTION_LABELS = {
+    'Hub': L('Hub', 'Hub'),
+    'Defaults': L('Defaults', 'Padrões'),
+    'Button display': L('Button display', 'Exibição do botão'),
+    'Knob display': L('Knob display', 'Exibição do knob')
+  };
+
+  var SECTIONS = ['Schedule', 'Filters', 'Display', 'Automation', 'Behavior'];
+
+  var GLOBAL_FIELDS = [
+    { key: 'apiKey', type: 'password',
+      label: L('Global API Key', 'API Key global') },
+    { key: 'browser', type: 'select',
+      label: L('Global Browser', 'Navegador global'),
+      options: [
+        ['system', L('System default', 'Padrão do sistema')],
+        ['safari', 'Safari'],
+        ['chrome', 'Google Chrome'],
+        ['firefox', 'Firefox'],
+        ['brave', 'Brave'],
+        ['edge', 'Microsoft Edge']
+      ] },
+    { key: 'safariWindow', type: 'select',
+      label: L('Safari window (macOS)', 'Janela do Safari (macOS)'),
+      options: [
+        ['active', L('Active window', 'Janela ativa')],
+        ['last', L('Last opened window', 'Última janela aberta')],
+        ['new', L('New window', 'Nova janela')]
+      ] },
+    { key: 'hours', type: 'text',
+      label: L('Global Active Hours', 'Horas ativas (global)') },
+    { key: 'days', type: 'text',
+      label: L('Global Active Days', 'Dias ativos (global)') },
+    { key: 'avatarDays', type: 'number',
+      label: L('Avatar refresh (days)', 'Atualização do avatar (dias)') },
+    { key: 'videoCount', type: 'number',
+      label: L('Global Videos', 'Vídeos (global)') },
+    { key: 'watchedDays', type: 'number',
+      label: L('Global Unwatched (days)', 'Não assistidos, dias (global)') },
+    { key: 'liveOffline', type: 'text',
+      label: L('Global live offline word (lives)', 'Palavra quando a live cair (lives)') }
+  ];
+
+  /* ------------------------------------------------------------ */
+  /* State + API                                                   */
+  /* ------------------------------------------------------------ */
+
+  var state = null;
+  var selectedKey = null;
+  var selectedSet = {};
+  var selectedHubContext = null;
+
+  function api(path, body) {
+    var opts = {
+      method: body ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json' }
+    };
+
+    if (body) {
+      opts.body = JSON.stringify(body);
+    }
+
+    return fetch(path, opts).then(function (r) {
+      return r.json();
+    });
+  }
+
+  function toast(msg, isError) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.borderColor = isError
+      ? 'var(--err)'
+      : 'var(--ok)';
+    el.style.display = 'block';
+
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () {
+      el.style.display = 'none';
+    }, 3000);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Rendering                                                     */
+  /* ------------------------------------------------------------ */
+
+  function optionLabel(value) {
+    if (typeof value === 'string') {
+      return value;
+    }
+
+    if (value && typeof value === 'object') {
+      return value[LANG] || value.en || '';
+    }
+
+    return '';
+  }
+
+  function fieldLabel(f) {
+    return optionLabel(f.label);
+  }
+
+  function fmtTime(ms) {
+    if (!ms) { return t('never'); }
+
+    var d = new Date(ms);
+
+    return d.toLocaleString(LANG === 'pt' ? 'pt-BR' : 'en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  /*
+   * Compact "time ago" (language-neutral):
+   * <1m, Nm, Nh, Nd.
+   */
+  function fmtAgo(ms) {
+    if (ms < 60 * 1000) { return '<1m'; }
+    if (ms < 60 * 60 * 1000) { return Math.floor(ms / 60000) + 'm'; }
+    if (ms < 24 * 60 * 60 * 1000) { return Math.floor(ms / 3600000) + 'h'; }
+    return Math.floor(ms / 86400000) + 'd';
+  }
+
+  /*
+   * Binding status dot: red = error,
+   * green = bound & seen this session,
+   * yellow = bound but NOT seen this
+   * session (key on another page/folder),
+   * muted (no class) = unbound.
+   */
+  function dotClass(ch) {
+    if (ch.meta.lastError) { return 'dot live'; }
+
+    var bs = ch.meta.bindings || [];
+
+    if (bs.some(function (b) { return b.seen; })) {
+      return 'dot fresh';
+    }
+
+    if (bs.length) { return 'dot stale'; }
+
+    return 'dot';
+  }
+
+  function bindingText(bs) {
+    if (!bs || !bs.length) { return '-'; }
+
+    return bs.map(function (b) {
+      return (
+        b.position +
+        ' (' +
+        b.controller +
+        (b.type === 'hub' ? ', hub' : '') +
+        (b.seen
+          ? ''
+          : ', ' + fmtAgo(Date.now() - b.lastSeenAt)) +
+        ')'
+      );
+    }).join(', ');
+  }
+
+  function chStatus(ch) {
+    if (ch.meta.lastError) { return 'err'; }
+
+    if (
+      ch.meta.lastFetch &&
+      Date.now() - ch.meta.lastFetch >
+        2 * 60 * 60 * 1000
+    ) {
+      return 'stale';
+    }
+
+    return 'fresh';
+  }
+
+  /*
+   * Config filter: keeps only channels whose
+   * config[field] matches the filter value.
+   * bool/select -> exact match; number ->
+   * numeric match (empty filter value means
+   * "field is empty", i.e. following the
+   * global default); text/password ->
+   * case-insensitive "contains".
+   */
+  function matchFilter(ch) {
+    var fieldKey = document
+      .getElementById('filter-field')
+      .value;
+
+    if (!fieldKey) { return true; }
+
+    /*
+     * Pseudo-field: key binding status.
+     * bound/unbound come from the PERSISTED
+     * bindings; seen/unseen are session-
+     * scoped (the host only adds visible
+     * keys, so a bound-but-unseen record
+     * lives on another page/folder). Runs
+     * BEFORE the FIELDS lookup (it is not
+     * a config field).
+     */
+    if (fieldKey === '__bound') {
+      var rawB = document
+        .getElementById('filter-value')
+        .value;
+
+      var bs = ch.meta.bindings || [];
+      var seenNow = bs.some(function (b) {
+        return b.seen;
+      });
+
+      if (rawB === 'bound') { return bs.length > 0; }
+      if (rawB === 'unbound') { return bs.length === 0; }
+      if (rawB === 'seen') { return seenNow; }
+      if (rawB === 'unseen') {
+        return bs.length > 0 && !seenNow;
+      }
+
+      return true;
+    }
+
+    var f = FIELDS.find(function (x) {
+      return x.key === fieldKey;
+    });
+
+    if (!f) { return true; }
+
+    var raw = document
+      .getElementById('filter-value')
+      .value;
+
+    var cur = ch.config[f.key];
+
+    if (f.type === 'bool') {
+      return cur === (raw === 'true');
+    }
+
+    if (raw === '') {
+      return (
+        cur === '' ||
+        cur === undefined ||
+        cur === null
+      );
+    }
+
+    if (f.type === 'number') {
+      return Number(cur) === Number(raw);
+    }
+
+    if (f.type === 'select') {
+      return String(cur) === raw;
+    }
+
+    return (
+      String(cur == null ? '' : cur)
+        .toLowerCase()
+        .indexOf(
+          String(raw).toLowerCase()
+        ) !== -1
+    );
+  }
+
+  function populateFilterField() {
+    var sel = document
+      .getElementById('filter-field');
+
+    var prev = sel.value;
+
+    sel.innerHTML = '';
+
+    var none = document.createElement('option');
+    none.value = '';
+    none.textContent = t('filterNone');
+    sel.appendChild(none);
+
+    FIELDS.forEach(function (f) {
+      var o = document.createElement('option');
+      o.value = f.key;
+      o.textContent = fieldLabel(f);
+      sel.appendChild(o);
+    });
+
+    var bnd = document.createElement('option');
+    bnd.value = '__bound';
+    bnd.textContent = t('filterBinding');
+    sel.appendChild(bnd);
+
+    sel.value = prev || '';
+
+    sel.onchange = function () {
+      renderFilterValue();
+      renderList();
+    };
+  }
+
+  /*
+   * The filter value control mirrors the
+   * selected field's type (same approach as
+   * the bulk bar): selects/bools get their
+   * real options, everything else a text box.
+   */
+  function renderFilterValue() {
+    var f = FIELDS.find(function (x) {
+      return (
+        x.key ===
+        document.getElementById('filter-field').value
+      );
+    });
+
+    var wrap = document
+      .getElementById('filter-value-wrap');
+
+    wrap.innerHTML = '';
+
+    var el;
+
+    if (
+      document.getElementById('filter-field')
+        .value === '__bound'
+    ) {
+      el = document.createElement('select');
+
+      [
+        ['bound', t('fbBound')],
+        ['unbound', t('fbUnbound')],
+        ['seen', t('fbSeen')],
+        ['unseen', t('fbUnseen')]
+      ].forEach(function (opt) {
+        var o = document.createElement('option');
+        o.value = opt[0];
+        o.textContent = opt[1];
+        el.appendChild(o);
+      });
+
+      el.onchange = renderList;
+    } else if (
+      f &&
+      (f.type === 'select' || f.type === 'bool')
+    ) {
+      el = document.createElement('select');
+
+      var opts =
+        f.type === 'bool'
+          ? [
+              ['true', t('yes')],
+              ['false', t('no')]
+            ]
+          : (f.options || []).map(function (o) {
+              return [
+                o[0],
+                optionLabel(o[1])
+              ];
+            });
+
+      opts.forEach(function (opt) {
+        var o = document.createElement('option');
+        o.value = opt[0];
+        o.textContent = opt[1];
+        el.appendChild(o);
+      });
+
+      el.onchange = renderList;
+    } else {
+      el = document.createElement('input');
+      el.type = 'text';
+      el.placeholder = t('bulkValuePh');
+      el.oninput = renderList;
+    }
+
+    el.id = 'filter-value';
+    wrap.appendChild(el);
+  }
+
+  function filteredChannels() {
+    var q = document
+      .getElementById('search')
+      .value
+      .toLowerCase();
+
+    return (state.channels || [])
+      .filter(function (ch) {
+        if (!matchFilter(ch)) { return false; }
+        if (!q) { return true; }
+
+        var name = (
+          ch.channelName ||
+          ch.channelId ||
+          ''
+        ).toLowerCase();
+
+        var id = (ch.channelId || '').toLowerCase();
+
+        return (
+          name.indexOf(q) !== -1 ||
+          id.indexOf(q) !== -1
+        );
+      })
+      .sort(function (a, b) {
+        return (a.channelName || a.channelId)
+          .localeCompare(
+            b.channelName || b.channelId
+          );
+      });
+  }
+
+  function renderList() {
+    var list = document.getElementById('ch-list');
+    list.innerHTML = '';
+
+    filteredChannels()
+      .forEach(function (ch) {
+        var div = document.createElement('div');
+        div.className =
+          'ch-item' +
+          (ch.key === selectedKey
+            ? ' selected'
+            : '');
+
+        var dot = document.createElement('span');
+        dot.className = dotClass(ch);
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!selectedSet[ch.key];
+        cb.onclick = function (ev) {
+          ev.stopPropagation();
+          selectedSet[ch.key] = cb.checked;
+
+          if (!cb.checked) {
+            delete selectedSet[ch.key];
+          }
+
+          updateBulkBar();
+        };
+
+        var name = document.createElement('span');
+        name.className = 'name';
+        name.textContent =
+          ch.channelName || ch.channelId;
+
+        var count = document.createElement('span');
+        count.className = 'count';
+        count.textContent =
+          ch.meta.unwatchedCount + ' New';
+
+        div.appendChild(cb);
+        div.appendChild(dot);
+        div.appendChild(name);
+        div.appendChild(count);
+
+        div.onclick = function () {
+          selectedKey = ch.key;
+          renderList();
+          renderDetail();
+        };
+
+        list.appendChild(div);
+      });
+  }
+
+  function makeFieldInput(f, value, onSave) {
+    var input;
+
+    if (f.type === 'select' || f.type === 'bool') {
+      input = document.createElement('select');
+
+      var opts = f.type === 'bool'
+        ? [
+            ['true', L('Yes', 'Sim')],
+            ['false', L('No', 'Não')]
+          ]
+        : (f.options || []);
+
+      opts.forEach(function (opt) {
+        var o = document.createElement('option');
+        o.value = opt[0];
+        o.textContent = optionLabel(opt[1]);
+        input.appendChild(o);
+      });
+
+      input.value = value == null ? '' : String(value);
+    } else if (f.type === 'textarea') {
+      input = document.createElement('textarea');
+      input.rows = 2;
+      input.wrap = 'soft';
+      input.style.resize = 'vertical';
+      input.value = value == null ? '' : String(value);
+
+      var grow = function () {
+        input.style.height = 'auto';
+        input.style.height =
+          Math.min(input.scrollHeight + 2, 240) + 'px';
+      };
+
+      input.oninput = grow;
+      setTimeout(grow, 0);
+    } else {
+      input = document.createElement('input');
+      input.type =
+        f.type === 'password'
+          ? 'password'
+          : f.type === 'number'
+            ? 'number'
+            : 'text';
+
+      if (f.step) { input.step = f.step; }
+
+      input.value = value == null ? '' : value;
+    }
+
+    input.onchange = function () {
+      var v = input.value;
+
+      if (f.type === 'number') {
+        v = v === '' ? '' : Number(v);
+      }
+
+      onSave(f.key, v);
+    };
+
+    return input;
+  }
+
+  function renderDetail() {
+    var pane = document.getElementById('detail');
+    pane.innerHTML = '';
+
+    var ch = (state.channels || []).find(
+      function (c) { return c.key === selectedKey; }
+    );
+
+    if (!ch) {
+      var p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = t('selectChannel');
+      pane.appendChild(p);
+      return;
+    }
+
+    var h2 = document.createElement('h2');
+    h2.textContent = ch.channelName || ch.channelId;
+    pane.appendChild(h2);
+
+    var sub = document.createElement('div');
+    sub.className = 'muted';
+    sub.style.marginBottom = '10px';
+    sub.textContent =
+      ch.channelId +
+      (ch.channelUC
+        ? '  ·  ' + ch.channelUC
+        : '');
+    pane.appendChild(sub);
+
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+
+    [
+      t('lastFetch') + ': ' + fmtTime(ch.meta.lastFetch),
+      ch.meta.videosCount + ' ' + t('videos'),
+      ch.meta.unwatchedCount + ' ' + t('unwatched'),
+      (ch.meta.bindings || []).length + ' ' + t('consumers'),
+      t('managedBy') + ': ' + ch.managedBy,
+      t('learned') + ': ' + (ch.meta.learned || '-'),
+      ch.meta.refreshAuto ? 'interval: auto' : 'interval: manual',
+      t('buttons') + ': ' + bindingText(ch.meta.bindings)
+    ].forEach(function (txt) {
+      var s = document.createElement('span');
+      s.textContent = txt;
+      meta.appendChild(s);
+    });
+
+    if (ch.meta.lastError) {
+      var e = document.createElement('span');
+      e.style.color = 'var(--err)';
+      e.textContent =
+        t('error') + ': ' + ch.meta.lastError;
+      meta.appendChild(e);
+    }
+
+    pane.appendChild(meta);
+
+    SECTIONS.forEach(function (sec) {
+      var fs = FIELDS.filter(function (f) {
+        return f.section === sec;
+      });
+
+      if (!fs.length) { return; }
+
+      var fieldset = document.createElement('fieldset');
+      var legend = document.createElement('legend');
+      legend.textContent = t('section' + sec);
+      fieldset.appendChild(legend);
+
+      fs.forEach(function (f) {
+        var row = document.createElement('div');
+        row.className = 'frow';
+
+        var label = document.createElement('label');
+        label.textContent = fieldLabel(f);
+        row.appendChild(label);
+
+        var wrap = document.createElement('div');
+
+        var saved = document.createElement('span');
+        saved.className = 'saved';
+        saved.style.display = 'none';
+
+        var input = makeFieldInput(
+          f,
+          ch.config[f.key],
+          function (key, value) {
+            saved.style.display = 'inline';
+            saved.textContent = '...';
+
+            var fields = {};
+            fields[key] = input.value;
+            ch.config[key] = input.value;
+
+            api('/api/channel', {
+              key: ch.key,
+              fields: fields
+            }).then(function (res) {
+              if (res.ok) {
+                saved.textContent = t('saved');
+              } else {
+                saved.textContent =
+                  t('error') + ': ' + (res.error || '');
+              }
+
+              setTimeout(function () {
+                saved.style.display = 'none';
+              }, 1500);
+            });
+          }
+        );
+
+        if (f.key === 'apiKey') {
+          input.placeholder = ch.config.apiKeySet
+            ? '•••••••• (set — leave blank to keep)'
+            : 'AIza... (empty = global)';
+        }
+
+        wrap.appendChild(input);
+        wrap.appendChild(saved);
+        row.appendChild(wrap);
+        fieldset.appendChild(row);
+      });
+
+      pane.appendChild(fieldset);
+    });
+
+    var del = document.createElement('button');
+    del.textContent = t('deleteRecord');
+    del.style.marginTop = '12px';
+    del.style.borderColor = 'var(--err)';
+    del.style.color = 'var(--err)';
+    del.onclick = function () {
+      if (!window.confirm(t('deleteConfirm'))) { return; }
+      api('/api/channel/delete', { key: ch.key }).then(function (res) {
+        if (res.ok) {
+          selectedKey = null;
+          toast(t('deleteDone'));
+          loadState();
+        } else {
+          toast(t('error') + ': ' + (res.error || ''), true);
+        }
+      });
+    };
+    pane.appendChild(del);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Lives tab                                                     */
+  /* ------------------------------------------------------------ */
+
+  var LIVE_FIELDS = [
+    { key: 'liveUrl', type: 'text',
+      label: L('Live URL (watch?v=)', 'URL da live (watch?v=)') },
+    { key: 'idleTitle', type: 'text',
+      label: L('Title (empty = none)', 'Título (vazio = nenhum)') },
+    { key: 'thumbMinutes', type: 'number',
+      label: L('Thumb refresh (min)', 'Atualização da thumb (min)') },
+    { key: 'videoQuality', type: 'select',
+      label: L('Quality', 'Qualidade'),
+      options: [
+        ['2160', L('2160p (4K)', '2160p (4K)')],
+        ['1440', L('1440p (2K)', '1440p (2K)')],
+        ['1080', L('1080p (Full HD)', '1080p (Full HD)')],
+        ['720', L('720p (HD)', '720p (HD)')],
+        ['480', L('480p (SD)', '480p (SD)')],
+        ['360', L('360p (Low)', '360p (baixa)')],
+        ['240', L('240p (Low)', '240p (baixa)')],
+        ['144', L('144p (Low)', '144p (baixa)')],
+        ['auto', L('Auto', 'Automática')]
+      ] },
+    { key: 'autoFullscreen', type: 'bool',
+      label: L('Fullscreen', 'Tela cheia') },
+    { key: 'browser', type: 'select',
+      label: L('Browser', 'Navegador'),
+      options: [
+        ['system', L('Use global / default', 'Usar global / padrão')],
+        ['safari', 'Safari'],
+        ['chrome', 'Google Chrome'],
+        ['firefox', 'Firefox'],
+        ['brave', 'Brave'],
+        ['edge', 'Microsoft Edge']
+      ] }
+  ];
+
+  var selectedLiveKey = null;
+
+  function renderLiveList() {
+    var list = document.getElementById('live-list');
+    list.innerHTML = '';
+
+    (state.lives || [])
+      .slice()
+      .sort(function (a, b) {
+        return (a.videoTitle || a.liveUrl)
+          .localeCompare(
+            b.videoTitle || b.liveUrl
+          );
+      })
+      .forEach(function (lv) {
+        var div = document.createElement('div');
+        div.className =
+          'ch-item' +
+          (lv.key === selectedLiveKey
+            ? ' selected'
+            : '');
+
+        var dot = document.createElement('span');
+        dot.className = (function () {
+          if (lv.meta.isOffline) { return 'dot live'; }
+
+          var bs = lv.meta.bindings || [];
+
+          if (bs.some(function (b) { return b.seen; })) {
+            return 'dot fresh';
+          }
+
+          return bs.length ? 'dot stale' : 'dot';
+        })();
+
+        var name = document.createElement('span');
+        name.className = 'name';
+        name.textContent =
+          lv.videoTitle ||
+          lv.liveUrl;
+
+        var count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = lv.meta.isOffline
+          ? t('offline')
+          : String(lv.videoId || '');
+
+        div.appendChild(dot);
+        div.appendChild(name);
+        div.appendChild(count);
+
+        div.onclick = function () {
+          selectedLiveKey = lv.key;
+          renderLiveList();
+          renderLiveDetail();
+        };
+
+        list.appendChild(div);
+      });
+  }
+
+  function renderLiveDetail() {
+    var pane = document.getElementById('live-detail');
+    pane.innerHTML = '';
+
+    var lv = (state.lives || []).find(function (l) {
+      return l.key === selectedLiveKey;
+    });
+
+    if (!lv) {
+      var p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = t('selectLive');
+      pane.appendChild(p);
+      return;
+    }
+
+    var h2 = document.createElement('h2');
+    h2.textContent =
+      lv.videoTitle ||
+      lv.videoId ||
+      lv.liveUrl;
+    pane.appendChild(h2);
+
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+
+    [
+      t('lastFetch') + ': ' + fmtTime(lv.meta.lastFetch),
+      'videoId: ' + (lv.videoId || '-'),
+      lv.meta.isOffline ? t('offline') : 'live',
+      t('buttons') + ': ' + bindingText(lv.meta.bindings)
+    ].forEach(function (txt) {
+      var s = document.createElement('span');
+      s.textContent = txt;
+      meta.appendChild(s);
+    });
+
+    if (lv.meta.lastError) {
+      var e = document.createElement('span');
+      e.style.color = 'var(--err)';
+      e.textContent = t('error') + ': ' + lv.meta.lastError;
+      meta.appendChild(e);
+    }
+
+    pane.appendChild(meta);
+
+    var fieldset = document.createElement('fieldset');
+    var legend = document.createElement('legend');
+    legend.textContent = t('tabLives');
+    fieldset.appendChild(legend);
+
+    LIVE_FIELDS.forEach(function (f) {
+      var row = document.createElement('div');
+      row.className = 'frow';
+
+      var label = document.createElement('label');
+      label.textContent = fieldLabel(f);
+      row.appendChild(label);
+
+      var wrap = document.createElement('div');
+
+      var saved = document.createElement('span');
+      saved.className = 'saved';
+      saved.style.display = 'none';
+
+      var input = makeFieldInput(
+        f,
+        lv.config[f.key],
+        function (key, value) {
+          saved.style.display = 'inline';
+          saved.textContent = '...';
+
+          var fields = {};
+          fields[key] = input.value;
+          lv.config[key] = input.value;
+
+          api('/api/live', {
+            key: lv.key,
+            fields: fields
+          }).then(function (res) {
+            if (res.ok) {
+              saved.textContent = t('saved');
+            } else {
+              saved.textContent =
+                t('error') + ': ' + (res.error || '');
+            }
+
+            setTimeout(function () {
+              saved.style.display = 'none';
+            }, 1500);
+          });
+        }
+      );
+
+      wrap.appendChild(input);
+      wrap.appendChild(saved);
+      row.appendChild(wrap);
+      fieldset.appendChild(row);
+    });
+
+    pane.appendChild(fieldset);
+
+    var del = document.createElement('button');
+    del.textContent = t('deleteRecord');
+    del.style.marginTop = '12px';
+    del.style.borderColor = 'var(--err)';
+    del.style.color = 'var(--err)';
+    del.onclick = function () {
+      if (!window.confirm(t('deleteConfirm'))) { return; }
+      api('/api/live/delete', { key: lv.key }).then(function (res) {
+        if (res.ok) {
+          selectedLiveKey = null;
+          toast(t('deleteDone'));
+          loadState();
+        } else {
+          toast(t('error') + ': ' + (res.error || ''), true);
+        }
+      });
+    };
+    pane.appendChild(del);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Hubs                                                          */
+  /* ------------------------------------------------------------ */
+
+  function currentHub() {
+    if (!state || !selectedHubContext) { return null; }
+    for (var i = 0; i < state.hubs.length; i++) {
+      if (state.hubs[i].context === selectedHubContext) {
+        return state.hubs[i];
+      }
+    }
+    return null;
+  }
+
+  function saveHubFields(fields) {
+    var hub = currentHub();
+    if (!hub) { return; }
+
+    return api('/api/hub', {
+      context: hub.context,
+      fields: fields
+    })
+      .then(function () {
+        Object.keys(fields).forEach(function (k) {
+          hub.settings[k] = fields[k];
+        });
+        toast(t('saved'));
+      })
+      .catch(function () {
+        toast(t('error'), true);
+      });
+  }
+
+  function renderHubList() {
+    var el = document.getElementById('hub-list');
+    el.innerHTML = '';
+
+    if (!state.hubs || state.hubs.length === 0) {
+      var p = document.createElement('p');
+      p.className = 'muted';
+      p.setAttribute('data-i18n', 'noHubs');
+      p.textContent = t('noHubs');
+      el.appendChild(p);
+      return;
+    }
+
+    state.hubs.forEach(function (h) {
+      var d = document.createElement('div');
+      d.style.padding = '8px 10px';
+      d.style.borderBottom = '1px solid #333';
+      d.style.cursor = 'pointer';
+
+      if (h.context === selectedHubContext) {
+        d.style.background = '#2a4a6a';
+      }
+
+      var hubName = h.settings.hubIdleTitle;
+
+      if (!hubName) {
+        var ids = String(
+          h.settings.hubChannels || ''
+        ).split(',');
+        hubName = (ids[0] || '').trim();
+      }
+
+      var title = document.createElement('div');
+      title.textContent =
+        (hubName ? hubName + ' · ' : '') +
+        (h.position ? h.position + ' · ' : '') +
+        (h.controller === 'dial'
+          ? t('hubControllerDial')
+          : t('hubControllerKey'));
+      d.appendChild(title);
+
+      var sub = document.createElement('div');
+      sub.className = 'muted';
+      sub.style.fontSize = '11px';
+      sub.textContent =
+        h.channels + ' ' + t('hubChannelsCount');
+      d.appendChild(sub);
+
+      d.onclick = function () {
+        selectedHubContext = h.context;
+        renderHubList();
+        renderHubDetail();
+      };
+
+      el.appendChild(d);
+    });
+  }
+
+  function hubIconRow(hub, container) {
+    var wrap = document.createElement('div');
+    wrap.style.margin = '4px 0 10px';
+
+    var file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+
+    var preview = document.createElement('img');
+    preview.style.cssText = 'display:none;width:48px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #444;margin-top:4px;';
+
+    var clear = document.createElement('span');
+    clear.style.cssText = 'display:none;margin-left:8px;font-size:10px;color:#c66;cursor:pointer;text-decoration:underline;';
+    clear.setAttribute('data-i18n', 'hubIconClear');
+    clear.textContent = t('hubIconClear');
+
+    function showIcon(url) {
+      if (url) {
+        preview.src = url;
+        preview.style.display = 'inline-block';
+        clear.style.display = 'inline';
+      } else {
+        preview.style.display = 'none';
+        clear.style.display = 'none';
+      }
+    }
+
+    showIcon(hub.settings.hubIcon);
+
+    file.onchange = function () {
+      var f = file.files && file.files[0];
+      if (!f) { return; }
+
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var size = 128;
+          var canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          canvas.getContext('2d').drawImage(img, 0, 0, size, size);
+          var url = canvas.toDataURL('image/jpeg', 0.85);
+          showIcon(url);
+          saveHubFields({ hubIcon: url });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    };
+
+    clear.onclick = function () {
+      showIcon('');
+      saveHubFields({ hubIcon: '' });
+    };
+
+    wrap.appendChild(file);
+    wrap.appendChild(document.createElement('br'));
+    wrap.appendChild(preview);
+    wrap.appendChild(clear);
+
+    var hint = document.createElement('div');
+    hint.className = 'muted';
+    hint.style.fontSize = '11px';
+    hint.setAttribute('data-i18n', 'hubIconHint');
+    hint.textContent = t('hubIconHint');
+    wrap.appendChild(hint);
+
+    container.appendChild(wrap);
+  }
+
+  function renderHubDetail() {
+    var pane = document.getElementById('hub-detail');
+    pane.innerHTML = '';
+
+    var hub = currentHub();
+
+    if (!hub) {
+      var p = document.createElement('p');
+      p.className = 'muted';
+      p.setAttribute('data-i18n', 'selectHub');
+      p.textContent = t('selectHub');
+      pane.appendChild(p);
+      return;
+    }
+
+    var s = hub.settings;
+
+    HUB_SECTIONS.forEach(function (sec) {
+      var h = document.createElement('h3');
+      h.textContent =
+        HUB_SECTION_LABELS[sec][LANG] ||
+        HUB_SECTION_LABELS[sec].en;
+      pane.appendChild(h);
+
+      HUB_FIELDS.forEach(function (f) {
+        if (f.section !== sec) { return; }
+
+        var row = document.createElement('div');
+        row.style.margin = '6px 0';
+
+        var lab = document.createElement('label');
+        lab.style.display = 'block';
+        lab.style.fontSize = '12px';
+        lab.style.marginBottom = '2px';
+        lab.textContent =
+          f.label[LANG] || f.label.en;
+        row.appendChild(lab);
+
+        var input = makeFieldInput(
+          f,
+          s[f.key],
+          function (key, v) {
+            var patch = {};
+            patch[key] = v;
+            saveHubFields(patch);
+          }
+        );
+
+        if (f.full) {
+          input.style.width = '100%';
+          input.style.boxSizing = 'border-box';
+        }
+
+        if (f.full) {
+          input.style.width = '100%';
+          input.style.maxWidth = 'none';
+          input.style.boxSizing = 'border-box';
+        }
+
+        row.appendChild(input);
+        pane.appendChild(row);
+      });
+    });
+
+    var iconLab = document.createElement('label');
+    iconLab.style.display = 'block';
+    iconLab.style.fontSize = '12px';
+    iconLab.style.margin = '10px 0 2px';
+    iconLab.setAttribute('data-i18n', 'hubIconLabel');
+    iconLab.textContent = t('hubIconLabel');
+    pane.appendChild(iconLab);
+
+    hubIconRow(hub, pane);
+  }
+  function renderGlobals() {
+    var pane = document.getElementById('globals-pane');
+    pane.innerHTML = '';
+
+    var h2 = document.createElement('h2');
+    h2.textContent = t('globalsTitle');
+    pane.appendChild(h2);
+
+    var hint = document.createElement('p');
+    hint.className = 'muted';
+    hint.textContent = t('globalsHint');
+    pane.appendChild(hint);
+
+    GLOBAL_FIELDS.forEach(function (f) {
+      var row = document.createElement('div');
+      row.className = 'frow';
+
+      var label = document.createElement('label');
+      label.textContent = fieldLabel(f);
+      row.appendChild(label);
+
+      var wrap = document.createElement('div');
+
+      var saved = document.createElement('span');
+      saved.className = 'saved';
+      saved.style.display = 'none';
+
+      var input = makeFieldInput(
+        f,
+        state.globals[f.key],
+        function (key, value) {
+          saved.style.display = 'inline';
+          saved.textContent = '...';
+
+          var fields = {};
+          fields[key] = value;
+
+          api('/api/global', { fields: fields })
+            .then(function (res) {
+              if (res.ok) {
+                saved.textContent = t('saved');
+              } else {
+                saved.textContent =
+                  t('error');
+              }
+
+              setTimeout(function () {
+                saved.style.display = 'none';
+              }, 1500);
+            });
+        }
+      );
+
+      if (f.key === 'apiKey') {
+        input.placeholder = state.globals.apiKeySet
+          ? '•••••••• (set — leave blank to keep)'
+          : 'AIza...';
+      }
+
+      wrap.appendChild(input);
+      wrap.appendChild(saved);
+      row.appendChild(wrap);
+      pane.appendChild(row);
+    });
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Bulk edit                                                     */
+  /* ------------------------------------------------------------ */
+
+  function updateBulkBar() {
+    var n = Object.keys(selectedSet).length;
+
+    document
+      .getElementById('bulk-count')
+      .textContent = n;
+
+    document
+      .getElementById('bulk-apply')
+      .disabled = n === 0;
+  }
+
+  function fillBulkField() {
+    var sel = document.getElementById('bulk-field');
+    sel.innerHTML = '';
+
+    FIELDS.forEach(function (f) {
+      var o = document.createElement('option');
+      o.value = f.key;
+      o.textContent = fieldLabel(f);
+      sel.appendChild(o);
+    });
+
+    sel.onchange = renderBulkValue;
+    renderBulkValue();
+  }
+
+  /*
+   * The bulk value control mirrors the
+   * selected field's type: selects/bools
+   * get their real options (no typos).
+   */
+  function renderBulkValue() {
+    var f = FIELDS.find(function (x) {
+      return (
+        x.key ===
+        document.getElementById('bulk-field').value
+      );
+    });
+
+    var wrap = document.getElementById(
+      'bulk-value-wrap'
+    );
+
+    wrap.innerHTML = '';
+
+    var el;
+
+    if (f && (f.type === 'select' || f.type === 'bool')) {
+      el = document.createElement('select');
+
+      var opts = f.type === 'bool'
+        ? [
+            ['true', t('yes')],
+            ['false', t('no')]
+          ]
+        : (f.options || []).map(function (o) {
+            return [o[0], optionLabel(o[1])];
+          });
+
+      opts.forEach(function (opt) {
+        var o = document.createElement('option');
+        o.value = opt[0];
+        o.textContent = opt[1];
+        el.appendChild(o);
+      });
+    } else {
+      el = document.createElement('input');
+      el.type = 'text';
+      el.placeholder = t('bulkValuePh');
+    }
+
+    el.id = 'bulk-value';
+    wrap.appendChild(el);
+  }
+
+  function applyBulk() {
+    var keys = Object.keys(selectedSet);
+    var fieldKey = document
+      .getElementById('bulk-field')
+      .value;
+    var raw = document
+      .getElementById('bulk-value')
+      .value;
+
+    var f = FIELDS.find(function (x) {
+      return x.key === fieldKey;
+    });
+
+    var value = raw;
+
+    if (f && f.type === 'number') {
+      value = raw === '' ? '' : Number(raw);
+    }
+
+    var status = document.getElementById('bulk-status');
+    var done = 0;
+    var failed = 0;
+
+    status.textContent = '0/' + keys.length;
+
+    var chain = Promise.resolve();
+
+    keys.forEach(function (key) {
+      chain = chain.then(function () {
+        var fields = {};
+        fields[fieldKey] = value;
+
+        return api('/api/channel', {
+          key: key,
+          fields: fields
+        }).then(function (res) {
+          if (res.ok) { done += 1; }
+          else { failed += 1; }
+
+          status.textContent =
+            (done + failed) +
+            '/' +
+            keys.length +
+            ' (' +
+            t('bulkDone') +
+            ': ' +
+            done +
+            (
+              failed
+                ? ', ' + t('bulkFail') + ': ' + failed
+                : ''
+            ) +
+            ')';
+        });
+      });
+    });
+
+    chain.then(function () {
+      toast(
+        done + ' ' + t('bulkDone') +
+        (failed ? ', ' + failed + ' ' + t('bulkFail') : '')
+      );
+
+      loadState();
+    });
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Boot                                                          */
+  /* ------------------------------------------------------------ */
+
+  function applyI18n() {
+    document
+      .querySelectorAll('[data-i18n]')
+      .forEach(function (el) {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+
+    document
+      .querySelectorAll('[data-i18n-ph]')
+      .forEach(function (el) {
+        el.placeholder =
+          t(el.getAttribute('data-i18n-ph'));
+      });
+
+    document.getElementById('lang').value = LANG;
+  }
+
+  var defaultsState = null;
+
+  function renderDefaults() {
+    var pane = document.getElementById(
+      'defaults-pane'
+    );
+
+    pane.innerHTML = '';
+
+    var h2 = document.createElement('h2');
+    h2.textContent = t('tabDefaults');
+    pane.appendChild(h2);
+
+    var hint = document.createElement('p');
+    hint.className = 'muted';
+    hint.textContent = t('defaultsHint');
+    pane.appendChild(hint);
+
+    SECTIONS.forEach(function (sec) {
+      var fs = FIELDS.filter(function (f) {
+        return f.section === sec;
+      });
+
+      if (!fs.length) { return; }
+
+      var fieldset = document.createElement('fieldset');
+      var legend = document.createElement('legend');
+      legend.textContent = t('section' + sec);
+      fieldset.appendChild(legend);
+
+      fs.forEach(function (f) {
+        var row = document.createElement('div');
+        row.className = 'frow';
+
+        var label = document.createElement('label');
+        label.textContent = fieldLabel(f);
+        row.appendChild(label);
+
+        var wrap = document.createElement('div');
+
+        var saved = document.createElement('span');
+        saved.className = 'saved';
+        saved.style.display = 'none';
+
+        var input = makeFieldInput(
+          f,
+          defaultsState ? defaultsState[f.key] : '',
+          function (key, value) {
+            saved.style.display = 'inline';
+            saved.textContent = '...';
+
+            /*
+             * Send the COMPLETE defaults set —
+             * the file is the single source of
+             * truth for new channels.
+             */
+            if (defaultsState) {
+              defaultsState[key] = input.value;
+            }
+
+            api('/api/defaults', {
+              fields: defaultsState || (
+                (function () {
+                  var o = {};
+                  o[key] = input.value;
+                  return o;
+                })()
+              )
+            })
+              .then(function (res) {
+                if (res.ok) {
+                  if (defaultsState) {
+                    defaultsState[key] = input.value;
+                  }
+
+                  saved.textContent = t('saved');
+                  toast(t('defaultsSaved'));
+                } else {
+                  saved.textContent = t('error');
+                  toast(
+                    t('error') + ': ' + (res.error || 'save failed'),
+                    true
+                  );
+                }
+
+                setTimeout(function () {
+                  saved.style.display = 'none';
+                }, 1500);
+              });
+          }
+        );
+
+        if (f.key === 'apiKey') {
+          input.placeholder =
+            defaultsState && defaultsState.apiKeySet
+              ? '•••••••• (set — leave blank to keep)'
+              : 'AIza...';
+        }
+
+        wrap.appendChild(input);
+        wrap.appendChild(saved);
+        row.appendChild(wrap);
+        fieldset.appendChild(row);
+      });
+
+      pane.appendChild(fieldset);
+    });
+  }
+
+  function loadDefaults() {
+    return api('/api/defaults').then(function (s) {
+      defaultsState = s.defaults;
+      renderDefaults();
+    });
+  }
+
+  function loadState() {
+    return api('/api/state').then(function (s) {
+      state = s;
+      renderList();
+
+      if (selectedKey) {
+        renderDetail();
+      }
+
+      renderLiveList();
+
+      if (selectedLiveKey) {
+        renderLiveDetail();
+      }
+      renderHubList();
+
+      if (selectedHubContext) {
+        renderHubDetail();
+      }
+
+      renderGlobals();
+    });
+  }
+
+  document
+    .getElementById('btn-refresh')
+    .onclick = loadState;
+
+  document
+    .getElementById('search')
+    .oninput = renderList;
+
+  document
+    .getElementById('filter-clear')
+    .onclick = function () {
+      document
+        .getElementById('filter-field')
+        .value = '';
+
+      renderFilterValue();
+      renderList();
+    };
+
+  document
+    .getElementById('lang')
+    .onchange = function (ev) {
+      LANG = ev.target.value;
+      localStorage.setItem('ytflow-gui-lang', LANG);
+      applyI18n();
+      fillBulkField();
+      populateFilterField();
+      renderFilterValue();
+      renderList();
+      renderDetail();
+      renderGlobals();
+    };
+
+  document
+    .querySelectorAll('nav button')
+    .forEach(function (btn) {
+      btn.onclick = function () {
+        document
+          .querySelectorAll('nav button')
+          .forEach(function (b) {
+            b.className = '';
+          });
+
+        btn.className = 'active';
+
+        var tab = btn.getAttribute('data-tab');
+
+        document
+          .getElementById('tab-channels')
+          .hidden = tab !== 'channels';
+
+        document
+          .getElementById('tab-lives')
+          .hidden = tab !== 'lives';
+        document
+          .getElementById('tab-hubs')
+          .hidden = tab !== 'hubs';
+
+        document
+          .getElementById('tab-globals')
+          .hidden = tab !== 'globals';
+
+        document
+          .getElementById('tab-defaults')
+          .hidden = tab !== 'defaults';
+
+        document
+          .getElementById('bulkbar')
+          .style.display =
+            tab === 'channels'
+              ? 'flex'
+              : 'none';
+      };
+    });
+
+  document
+    .getElementById('bulk-apply')
+    .onclick = applyBulk;
+
+  document
+    .getElementById('sel-all')
+    .onchange = function (ev) {
+      var checked = ev.target.checked;
+
+      filteredChannels().forEach(function (ch) {
+        if (checked) {
+          selectedSet[ch.key] = true;
+        } else {
+          delete selectedSet[ch.key];
+        }
+      });
+
+      renderList();
+      updateBulkBar();
+    };
+
+  document
+    .getElementById('sel-clear')
+    .onclick = function () {
+      selectedSet = {};
+      document.getElementById('sel-all').checked = false;
+      renderList();
+      updateBulkBar();
+    };
+
+  applyI18n();
+  fillBulkField();
+  populateFilterField();
+  renderFilterValue();
+  loadState();
+  loadDefaults();
+
+  /* Live data: refresh every 60s */
+  setInterval(loadState, 60000);
+})();
+</script>
+
+</body>
+</html>

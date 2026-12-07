@@ -1,0 +1,166 @@
+# YouTube Flow
+
+A YouTube monitoring plugin for **Ulanzi Studio** and the **Ulanzi D200X** deck.
+
+YouTube Flow keeps an eye on your channels and puts the useful information on your keys and
+knobs: unwatched videos, LIVE state, thumbnails, and quick access to the latest upload.
+
+> **Validation scope:** this version has only been validated on the **Ulanzi D200X** with
+> **macOS on Apple Silicon (arm64)**. Other Ulanzi devices and operating systems are not yet
+> validated — see the compatibility notes below.
+
+---
+
+## Features
+
+- Monitor one or more YouTube channels (handle, channel ID or URL).
+- Unwatched/new-video counter and thumbnails on keys.
+- LIVE detection with a dedicated live action and thumbnail refresh.
+- Knob navigation across the channel video list.
+- Hub action: one key/knob that cycles through several channels.
+- Configurable active hours/days, refresh interval and learned publish windows.
+- Shorts and keyword filtering.
+- Optional macOS automation: playback speed, video quality, auto-like and fullscreen.
+- Local web configuration GUI, opened directly from the Property Inspector.
+
+---
+
+## Requirements
+
+- Ulanzi Studio **3.3.9 or newer**.
+- A **YouTube Data API v3** key for channel/video monitoring (quota is consumed by API calls).
+- macOS automation features require additional permissions (see below).
+
+### Tested on
+
+| Component | Validated |
+|---|---|
+| Device | Ulanzi D200X |
+| OS | macOS (Apple Silicon / arm64) |
+| Ulanzi Studio | 3.4.16 |
+
+Windows and other Ulanzi devices are planned but **not validated** yet. Unsupported automation
+features are skipped with a log message instead of failing the whole action.
+
+---
+
+## Installation
+
+1. Copy the `com.ulanzi.YouTubeFlow.ulanziPlugin` folder into the Ulanzi Studio plugins folder, or
+   import the packaged plugin from the Community Store when available.
+2. Restart Ulanzi Studio.
+3. Add a **YouTube Flow** action to a key.
+4. Open its Property Inspector and click **Open configuration GUI**.
+
+The configuration GUI is served locally at `http://127.0.0.1:47123/` and protected by a local
+token. The Property Inspector button opens the authenticated URL for you; no terminal is needed.
+
+---
+
+## API key
+
+YouTube Flow does **not** ship with an API key.
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/).
+2. Create a project and enable **YouTube Data API v3**.
+3. Create an **API key** and restrict it to the YouTube Data API v3.
+4. Open the plugin configuration GUI (or any Property Inspector) and paste the key into
+   **Globals → Global API Key**.
+5. Save and refresh a channel.
+
+The key is stored locally in the plugin folder (`global.json`) and is never included in the
+published package. Treat it as a secret: do not share the file or commit it to a repository.
+
+### What works without a key?
+
+Channel metadata, video lists, unwatched detection and most monitoring features require the API
+key. The LIVE action fetches the public watch page directly and may work without a key in some
+cases, but this is not yet a formally supported mode. A future release will document the exact
+feature matrix.
+
+### Quota
+
+YouTube Data API v3 has a default quota of **10,000 units per day**. Channel refreshes use
+`channels.list` and `playlistItems.list` calls; the plugin throttles requests and backs off when
+the quota is exhausted. Configure active hours/days and refresh intervals to keep usage low.
+
+---
+
+## Configuration
+
+- **Channels:** API key, refresh interval, active hours/days, video count, unwatched window,
+  Shorts duration, keyword filters, display mode, press action.
+- **Live:** live URL, thumbnail refresh interval, quality, fullscreen, browser.
+- **Hub:** list of channels, press order, button/knob images, defaults.
+- **Globals:** API key, browser, Safari window strategy, active hours/days, avatar refresh,
+  video count, unwatched window.
+
+### Safari window strategy (macOS)
+
+Safari normally opens URLs in the last created window. YouTube Flow adds a global option:
+
+- **Active window** (default) — open in the window that was active before the action.
+- **Last opened window** — previous behaviour.
+- **New window** — create a new Safari window.
+
+Chrome already opens in the active window. Safari is also detected automatically when it is the
+macOS default browser.
+
+---
+
+## macOS automation
+
+Playback speed, video quality, auto-like and fullscreen use AppleScript and require:
+
+- **System Settings → Privacy & Security → Accessibility:** enable Ulanzi Studio.
+- **System Settings → Privacy & Security → Automation:** allow Ulanzi Studio to control
+  Google Chrome and Safari.
+- **Chrome:** View → Developer → Allow JavaScript from Apple Events.
+- **Safari:** Settings → Advanced → Show Develop menu, then Develop → Allow JavaScript from
+  Apple Events.
+
+These features are macOS-only. On other operating systems they are skipped.
+
+---
+
+## Development
+
+The repository is the source of truth; the installed plugin folder is a deployment target.
+
+```bash
+make check          # syntax checks
+make test           # unit tests (bundled Node)
+make deploy         # sync code/assets to the installed plugin folder
+make deploy-dry     # show what would change
+make deploy-restart # deploy and restart Ulanzi Studio
+make gui-url        # print the authenticated config-GUI URL
+make package        # build dist/com.ulanzi.YouTubeFlow.ulanziPlugin + zip
+```
+
+Runtime data is never deployed or packaged:
+
+- `db.json` — plugin database
+- `blobs/` — cached avatars and live thumbnails
+- `global.json` — global settings (including the API key)
+- `cache/` — legacy cache
+- `gui-token`, `gui-url.txt` — local GUI authentication
+
+---
+
+## Troubleshooting
+
+- **Plugin does not appear:** restart Ulanzi Studio and confirm the folder ends in
+  `.ulanziPlugin`.
+- **No data / “waiting for API key”:** configure the global API key and check quota.
+- **Config GUI does not open:** use `make gui-url` in a development checkout, or check the plugin
+  log for the authenticated URL. The token is stored in `gui-token`.
+- **Safari opens in the wrong window:** set **Globals → Safari window (macOS)** to
+  **Active window**, and verify Automation permissions.
+- **Stale “!” footer:** the last successful fetch is older than twice the refresh interval;
+  check quota/network/key.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

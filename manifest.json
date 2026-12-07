@@ -1,0 +1,110 @@
+{
+  "Author": "WD",
+  "Name": "YouTube Flow",
+  "Description": "A personalized YouTube experience for Ulanzi D200X",
+  "Icon": "resources/icon.png",
+  "Version": "0.9.14",
+  "Category": "YouTube",
+  "CategoryIcon": "resources/icon.png",
+  "CodePath": "plugin/app.js",
+  "Type": "JavaScript",
+  "UUID": "com.ulanzi.ulanzistudio.YouTubeFlow",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.11"
+    }
+  ],
+  "Software": {
+    "MinVersion": "3.3.9"
+  },
+  "Actions": [
+    {
+      "Name": "YouTube Flow",
+      "Icon": "resources/action.png",
+      "PropertyInspectorPath": "property-inspector/youtube/inspector.html",
+      "States": [
+        {
+          "Name": "Default",
+          "Image": "resources/action.png"
+        }
+      ],
+      "Tooltip": "Monitors a YouTube channel: unwatched, LIVE and latest videos",
+      "UUID": "com.ulanzi.ulanzistudio.YouTubeFlow.channel",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "YouTube Flow (Knob)",
+      "Icon": "resources/action.png",
+      "PropertyInspectorPath": "property-inspector/youtube/knob.html",
+      "States": [
+        {
+          "Name": "Default",
+          "Image": "resources/action.png"
+        }
+      ],
+      "Tooltip": "Knob: rotate to browse the channel videos, press to open",
+      "UUID": "com.ulanzi.ulanzistudio.YouTubeFlow.knob",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Encoder"
+      ],
+      "Devices": [],
+      "Encoder": {
+        "layout": "$UA1"
+      }
+    },
+    {
+      "Name": "YouTube Flow (Hub)",
+      "Icon": "resources/action.png",
+      "PropertyInspectorPath": "property-inspector/youtube/hub.html",
+      "States": [
+        {
+          "Name": "Default",
+          "Image": "resources/action.png"
+        }
+      ],
+      "Tooltip": "Summary of a group of channels: total of new videos of its channels in the footer",
+      "UUID": "com.ulanzi.ulanzistudio.YouTubeFlow.hub",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Keypad",
+        "Encoder"
+      ],
+      "Devices": [],
+      "Encoder": {
+        "layout": "$UA1"
+      }
+    },
+    {
+      "Name": "YouTube Flow (Live)",
+      "Icon": "resources/action.png",
+      "PropertyInspectorPath": "property-inspector/youtube/live.html",
+      "States": [
+        {
+          "Name": "Default",
+          "Image": "resources/action.png"
+        }
+      ],
+      "Tooltip": "Fixed 24/7 live: press to open with chat closed, quality and fullscreen; the key shows the refreshed thumbnail and your title",
+      "UUID": "com.ulanzi.ulanzistudio.YouTubeFlow.live",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    }
+  ]
+}

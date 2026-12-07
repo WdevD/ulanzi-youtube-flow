@@ -1,0 +1,15 @@
+{
+  "name": "youtube-flow",
+  "version": "0.9.14",
+  "description": "YouTube monitoring plugin for Ulanzi Studio (Ulanzi D200X)",
+  "author": "WD",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

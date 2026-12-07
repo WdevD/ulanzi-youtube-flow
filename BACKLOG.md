@@ -1,0 +1,236 @@
+# YouTube Flow — Backlog
+
+Living document for work that is discussed before implementation.
+Last updated: 2026-12-07.
+
+Legend: **P0** = release blocker, **P1** = before public release, **P2** = quality/maintenance,
+**B** = community-readiness items raised by the author. Priorities are provisional until discussed.
+
+> **Urgent:** B7 (Safari window targeting) is currently blocking the author's daily use. The fix is
+> implemented and awaiting real-world validation with multiple Safari windows.
+
+---
+
+## Guiding decisions
+
+1. **English-first.** Source code, comments, logs, documentation, store metadata and UI strings are
+   written in English. Real localization (pt_PT, pt_BR) happens after feature freeze, not during
+   development.
+2. **Claims must match reality.** Documentation must state exactly which devices, operating systems
+   and Studio versions were tested. No implied support.
+3. **Graceful degradation.** When an API key is missing, the plugin must explain what is unavailable
+   instead of failing silently.
+4. **No bundled API keys.** The plugin ships without credentials; each user provides their own key.
+5. **Discuss before build.** Items here are not commitments until scoped and accepted.
+
+---
+
+## Done
+
+- [x] P0 security hardening:
+  - API key removed from `/api/state`, defaults, channel snapshots and Property Inspector pushes.
+  - Per-channel keys masked behind `apiKeySet`; blank fields no longer erase stored keys.
+  - Config GUI protected by a persistent local token, HttpOnly/SameSite cookie, Host allowlist,
+    Origin check and JSON-only POST bodies.
+  - Raw Studio messages redacted before logging.
+  - `ws` vendored and included in deploys.
+  - Old API key rotated; new key verified against the YouTube Data API (HTTP 200).
+- [x] Persistent config-GUI URL (`gui-url.txt`) and an "Open configuration GUI" button in every PI.
+- [x] Deployment script with runtime-data preservation and one-time folder migration.
+
+---
+
+## Planned baseline (from the project review)
+
+### P1 — Before public release
+
+- [ ] Move database writes off the event loop and stop serializing 7+ MB on every debounce.
+- [ ] Stop storing avatar/live-thumbnail base64 inside `db.json`; use a blob/cache directory or SQLite.
+- [ ] Cap and prune stored history/thumbnails so the DB cannot grow without bound.
+- [ ] Fix `parseHours` for overnight ranges (e.g. `22:00-02:00` currently becomes `02:00-22:00`).
+- [ ] Build a real `.ulanziPlugin` package (manifest, code, dependencies, no runtime data,
+      no `gui-token`/`gui-url.txt`).
+- [ ] Add `README.md`, `LICENSE`, repository initialization and a clean `.gitignore`.
+- [ ] Add tests for pure logic (`parseHours`, channel normalization, window learning, watched pruning).
+- [ ] Decide the API-key onboarding flow and document quota/restriction recommendations.
+
+### P2 — Quality and maintainability
+
+- [ ] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
+      `platform`).
+- [ ] Add ESLint/formatter configuration and a normal print width.
+- [ ] Add CI: syntax check, tests, package build.
+- [ ] Remove dead/duplicated Property Inspector fields and the stale `resources/gui.html` copy.
+- [ ] Complete Hub/Live localization coverage in `pt_PT.json` (currently missing).
+
+---
+
+## Community-readiness backlog
+
+### B1 — Document what works without an API key
+
+**Why:** users must know before installing whether the plugin is useful to them without a Google
+Cloud project and API key.
+
+**Scope:**
+- Inventory every feature and mark it as: works without key / needs key / degraded without key.
+- Audit at least: channel refresh, unwatched detection, Shorts/keyword filtering, LIVE detection,
+  thumbnails/avatars, hub ordering, knob navigation, watch marking, open actions, playback
+  automation.
+- Add a requirements table to the README and store listing.
+- Show a clear empty state in the GUI/PI when no key is configured: what is disabled and how to fix.
+
+**Acceptance:** a new user can answer "do I need a key for X?" from the documentation alone, and the
+UI never fails silently because a key is missing.
+
+**Open questions:** does LIVE detection via page scraping still work without a key? Which features
+are quota-limited even with a key?
+
+---
+
+### B2 — State the validated platform scope explicitly
+
+**Why:** the plugin has only been validated by the author on one device and one OS/architecture.
+
+**Scope:**
+- Document: validated on **Ulanzi D200X** and **macOS on Apple Silicon (arm64)** only.
+- Record the Ulanzi Studio version(s) used for validation and the validation date.
+- Add a "Tested on" matrix to the README/store listing.
+- Surface platform/runtime details in diagnostics (OS, arch, Studio version, device model when
+  available).
+- Do not claim broader support until each combination is actually tested.
+
+**Acceptance:** no documentation or UI text implies support for untested devices/OSes.
+
+---
+
+### B3 — Compatibility with other Ulanzi devices and operating systems
+
+**Why:** the plugin should be usable beyond the D200X/macOS-arm64 combination.
+
+**Scope:**
+- Confirm the target device list (same category: keys, encoders, displays) and the official Ulanzi
+  Studio OS support matrix.
+- Audit device assumptions: encoder/dial events, key counts, image sizes, screen/LCD behaviour,
+  multi-action support, manifest `Controllers`.
+- Audit OS assumptions: the automation layer is currently macOS-only (`osascript`, Chrome/Safari
+  Apple Events); Windows has partial URL opening only.
+- Introduce a platform abstraction with explicit capability flags and graceful no-ops/logs.
+- Build a manual test matrix per device/OS and record results.
+
+**Acceptance:** a documented compatibility matrix; unsupported capabilities degrade cleanly instead
+of throwing or silently doing nothing.
+
+**Open questions:** which devices are in scope first? Is Windows the next priority? Is macOS Intel
+still relevant? Does Ulanzi Studio support Linux?
+
+---
+
+### B4 — English-first source and real localization (pt_PT, pt_BR)
+
+**Why:** the current UI mixes English and Portuguese inline, and `pt_PT.json` is incomplete.
+
+**Scope:**
+- Keep English as the single source language for code, comments, logs, docs, store metadata and UI.
+- Refactor UI strings to stable keys in external locale files; remove bilingual inline strings from
+  `gui.html`, Property Inspectors and manifests.
+- After feature freeze, produce complete `pt_PT` and `pt_BR` translations (plus any Studio-required
+  locale files).
+- Define terminology (e.g. "unwatched", "LIVE", "knob", "hub") and keep it consistent.
+- Localization QA: pluralization, dates/numbers, truncation in narrow PI fields.
+
+**Acceptance:** no hardcoded user-facing Portuguese in source; switching locale changes all strings;
+pt_PT/pt_BR are reviewed by native speakers.
+
+**Open questions:** do we also ship `en_GB`/`en_US` variants, or is a single English base enough?
+Who reviews pt_BR?
+
+---
+
+### B5 — Improve the configuration GUI
+
+**Why:** the GUI is functional but dense; it is the main configuration surface for the community.
+
+**Candidate improvements (to be prioritized together):**
+- Clearer information architecture: overview, channels, lives, hubs, globals, diagnostics.
+- Better first-run onboarding (API key, add first channel, place actions).
+- Consistent validation and inline error messages; prevent invalid combinations.
+- Search/filter improvements, bulk-edit previews and undo/confirmation for destructive actions.
+- Show data freshness, quota/backoff state and last error per channel.
+- Accessibility: keyboard navigation, focus states, contrast, larger hit targets.
+- Responsive layout for narrow windows; dark/light consistency with Studio.
+- Unsaved-changes indicator; safer save semantics.
+- Visual alignment with Ulanzi Studio and the plugin iconography.
+
+**Acceptance:** a new user can configure a channel and understand its state without consulting the
+source or logs.
+
+---
+
+### B6 — Improve the options exposed in Ulanzi Studio action settings
+
+**Why:** the Property Inspectors expose many fields at once, including advanced or mutually
+exclusive options; some fields are dead or duplicated.
+
+**Scope:**
+- Audit every field shown in the PI: purpose, default, dependencies, validation, platform support.
+- Group into Basic / Advanced; hide advanced options behind a disclosure.
+- Hide or disable fields that do not apply (e.g. automation on unsupported OS, live options when
+  LIVE detection is off).
+- Add units and examples to labels/placeholders; improve help text.
+- Remove dead fields found during review (`alertNewVideo`, `hubAlertNew`, duplicated `idleTitle`).
+- Review action names, tooltips, icons and multi-action support in `manifest.json`.
+- Consider presets ("simple channel", "LIVE monitor", "hub") to reduce first-run choices.
+
+**Acceptance:** the default PI shows only what a typical user needs; every visible option has a
+clear effect and validation.
+
+---
+
+### B7 — Safari: open videos in the chosen window (urgent, user-blocking)
+
+**Why:** with multiple Safari windows, videos open in the most recently opened window instead of the
+window that was active before the action. Chrome already follows the active window, so the behaviour
+is inconsistent and interferes with daily use.
+
+**Current behaviour (code):**
+- `openUrlSmart()` uses `open -a Safari <url>` for explicit browser choices, or Studio's
+  `$UD.openUrl()` for the system default. Safari then decides which window/tab receives the URL.
+- Safari automation (`auto like`, video quality, fullscreen) targets `front document`, so it follows
+  whatever window Safari brought to the front.
+- Safari is not currently offered in the browser list (`BROWSER_APPS` / GUI select only expose system,
+  Chrome, Firefox, Brave and Edge), even though the automation scripts support Safari.
+
+**Scope:**
+- Open the URL in Safari's front/active window with AppleScript, e.g.
+  `make new tab at end of tabs of front window with properties {URL:...}`, creating a window only
+  when none exists.
+- Add `Safari` as an explicit browser option and/or detect when Safari is the macOS default browser.
+- Add a window strategy setting: `active` (new default), `last` (current behaviour), `new window`;
+  consider choosing a specific window by title/index later.
+- Make auto-like/quality/fullscreen target the same tab/window that received the video.
+- Test with multiple Safari windows, tabs and Spaces; verify the window that was active stays the
+  target and automation does not leak into another window.
+
+**Acceptance:** with two Safari windows open, triggering a video uses the window that was active
+before the action (not the last created one), and all automation runs on that tab.
+
+**Priority:** urgent; resolve before or alongside P1.
+
+**Status:** implemented — `active` is the new default, `last`/`new` are selectable, Safari is an
+explicit browser option, and Safari is detected when it is the macOS default browser. Pending
+real-world validation with multiple Safari windows/Spaces.
+
+---
+
+## Cross-cutting open questions
+
+1. Exact device list and controller types to support first.
+2. OS priority order (Windows vs macOS Intel vs others) and how to test them.
+3. API-key onboarding: documentation only, or an in-GUI guided flow?
+4. Whether to keep the external-browser GUI or embed configuration in the PI/Studio where possible.
+5. Localization file format and review workflow for pt_PT/pt_BR.
+6. Store listing requirements: screenshots, naming ("YouTube" trademark use), categories, metadata.
+7. Backlog ordering after P1/P2: B1/B2 (documentation truth) likely before B3/B5/B6; B4 after freeze.
+8. Safari window strategy: always active window by default, or a configurable per-channel/global
+   choice between active, last used and a specific window?
