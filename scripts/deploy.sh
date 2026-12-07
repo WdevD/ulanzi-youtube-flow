@@ -105,6 +105,7 @@ EXCLUDES=(
   --exclude 'scripts/'
   --exclude 'tests/'
   --exclude 'dist/'
+  --exclude 'docs/'
   --exclude '.github/'
   --exclude '.editorconfig'
   --exclude '.prettierrc.json'

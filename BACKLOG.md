@@ -138,8 +138,11 @@ diagnostics can be added with B5/B3.
 **Acceptance:** a documented compatibility matrix; unsupported capabilities degrade cleanly instead
 of throwing or silently doing nothing.
 
+**Status:** audit + platform abstraction implemented (`plugin/lib/platform.js`, `docs/COMPATIBILITY.md`,
+manifest description/OS minimums). Real device and Windows validation still pending hardware.
+
 **Open questions:** which devices are in scope first? Is Windows the next priority? Is macOS Intel
-still relevant? Does Ulanzi Studio support Linux?
+still relevant? Ulanzi Studio does not officially ship for Linux.
 
 ---
 

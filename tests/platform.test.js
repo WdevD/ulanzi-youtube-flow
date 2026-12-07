@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  PLATFORM,
+  IS_MAC,
+  IS_WINDOWS,
+  CAPABILITIES
+} from "../plugin/lib/platform.js";
+
+test("platform flags match the current runtime", () => {
+  assert.equal(PLATFORM, process.platform);
+  assert.equal(IS_MAC, process.platform === "darwin");
+  assert.equal(IS_WINDOWS, process.platform === "win32");
+  assert.equal(
+    CAPABILITIES.browserAutomation,
+    process.platform === "darwin"
+  );
+});

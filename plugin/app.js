@@ -27,6 +27,13 @@ import {
   deriveWindows
 } from "./lib/learning.js";
 
+import {
+  PLATFORM,
+  IS_MAC,
+  CAPABILITIES,
+  unsupportedAutomation
+} from "./lib/platform.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -193,6 +200,11 @@ try {
     "error"
   );
 }
+
+log(
+  `platform ${PLATFORM}/${process.arch} | ` +
+  `automation ${CAPABILITIES.browserAutomation ? "on" : "off"}`
+);
 
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 
@@ -5035,9 +5047,11 @@ function applyPlaybackSpeed(rec) {
     return;
   }
 
-  if (process.platform !== "darwin") {
+  if (!CAPABILITIES.browserAutomation) {
     log(
-      "playback speed automation is currently macOS-only",
+      unsupportedAutomation(
+        "playback speed automation"
+      ),
       "error"
     );
     return;
@@ -5181,9 +5195,9 @@ function applyAutoLike(rec, url) {
     return;
   }
 
-  if (process.platform !== "darwin") {
+  if (!CAPABILITIES.browserAutomation) {
     log(
-      "auto like is currently macOS-only",
+      unsupportedAutomation("auto like"),
       "error"
     );
     return;
@@ -5432,9 +5446,9 @@ function applyVideoQuality(rec, url) {
     return;
   }
 
-  if (process.platform !== "darwin") {
+  if (!CAPABILITIES.browserAutomation) {
     log(
-      "video quality automation is currently macOS-only",
+      unsupportedAutomation("video quality automation"),
       "error"
     );
     return;
@@ -5454,9 +5468,9 @@ function applyFullscreen(rec) {
     return;
   }
 
-  if (process.platform !== "darwin") {
+  if (!CAPABILITIES.browserAutomation) {
     log(
-      "fullscreen automation is currently macOS-only",
+      unsupportedAutomation("fullscreen automation"),
       "error"
     );
     return;
@@ -5504,7 +5518,7 @@ let macDefaultBrowserCache = {
 
 function detectMacDefaultBrowser() {
   return new Promise((resolve) => {
-    if (process.platform !== "darwin") {
+    if (!CAPABILITIES.defaultBrowserDetection) {
       resolve(null);
       return;
     }
@@ -5648,7 +5662,7 @@ async function openSafariUrl(url) {
 async function openUrlSmart(rec, url) {
   const browser = effectiveBrowser(rec);
 
-  if (process.platform !== "darwin") {
+  if (!IS_MAC) {
     if (browser === "safari") {
       await $UD.openUrl(url);
       return;
@@ -5693,7 +5707,7 @@ async function openUrlSmart(rec, url) {
   }
 
   try {
-    if (process.platform === "darwin") {
+    if (IS_MAC) {
       spawn(
         "open",
         ["-a", app.mac, url],

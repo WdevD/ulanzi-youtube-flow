@@ -40,6 +40,9 @@ knobs: unwatched videos, LIVE state, thumbnails, and quick access to the latest 
 | Ulanzi Studio | 3.4.16 |
 | Last validated | 2026-12 |
 
+See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the device/OS assumptions and the manual
+validation checklist.
+
 Windows and other Ulanzi devices are planned but **not validated** yet. Unsupported automation
 features are skipped with a log message instead of failing the whole action.
 
