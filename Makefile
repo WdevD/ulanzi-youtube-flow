@@ -21,6 +21,8 @@ check:
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/app.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/schedule.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/channels.js
+	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/text.js
+	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/watched.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check property-inspector/youtube/inspector.js
 
 test:

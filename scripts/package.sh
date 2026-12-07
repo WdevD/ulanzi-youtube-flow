@@ -75,6 +75,8 @@ done
 "$NODE" --check "$OUT_DIR/plugin/app.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/schedule.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/channels.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/text.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/watched.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 
 (

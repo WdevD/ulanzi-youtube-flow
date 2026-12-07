@@ -15,6 +15,13 @@ import {
   channelBaseUrl
 } from "./lib/channels.js";
 
+import {
+  parseKeywordList,
+  isoDurationSeconds
+} from "./lib/text.js";
+
+import { capWatched } from "./lib/watched.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -1084,9 +1091,9 @@ function serializeDb() {
 
     out[key] = {
       ...serializable,
-      watched: [...rec.watched].slice(
-        -MAX_WATCHED
-      ),
+      watched: [
+        ...capWatched(rec.watched, MAX_WATCHED)
+      ],
       consumers: {},
       bindings: Object.fromEntries(
         safeBindingsEntries(rec.bindings).map(([ctx, b]) => [
@@ -3560,46 +3567,6 @@ async function importHistory(rec) {
 }
 
 /*
- * Parses the keyword exclusion list:
- * comma-separated, trimmed, lowercase.
- */
-function parseKeywordList(raw) {
-  const list = [];
-
-  for (const part of String(
-    raw || ""
-  ).split(",")) {
-    const value =
-      part.trim().toLowerCase();
-
-    if (value) {
-      list.push(value);
-    }
-  }
-
-  return list;
-}
-
-
-
-function isoDurationSeconds(iso) {
-  const m =
-    String(iso || "").match(
-      /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/
-    );
-
-  if (!m) {
-    return 0;
-  }
-
-  return (
-    Number(m[1] || 0) * 3600 +
-    Number(m[2] || 0) * 60 +
-    Number(m[3] || 0)
-  );
-}
-
-/*
  * videos.list: up to 50 ids in ONE quota
  * unit — serves LIVE detection, Shorts
  * identification and upcoming premieres.
@@ -4003,8 +3970,9 @@ function markWatched(rec, videoId) {
   }
 
   if (rec.watched.size > MAX_WATCHED) {
-    rec.watched = new Set(
-      [...rec.watched].slice(-MAX_WATCHED)
+    rec.watched = capWatched(
+      rec.watched,
+      MAX_WATCHED
     );
   }
 

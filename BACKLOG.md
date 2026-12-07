@@ -64,11 +64,12 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 ### P2 — Quality and maintainability
 
 - [ ] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
-      `platform`).
+      `platform`). Progress: `schedule`, `channels`, `text` and `watched` are extracted.
 - [ ] Add ESLint/formatter configuration and a normal print width.
 - [ ] Add CI: syntax check, tests, package build.
-- [ ] Remove dead/duplicated Property Inspector fields and the stale `resources/gui.html` copy.
-- [ ] Add tests for learned publish windows and watched-history pruning.
+- [x] Remove dead/duplicated Property Inspector fields and the stale `resources/gui.html` copy.
+- [x] Add tests for watched-history pruning.
+- [ ] Add tests for learned publish windows.
 - [ ] Complete Hub/Live localization coverage in `pt_PT.json` (currently missing).
 
 ---
