@@ -44,15 +44,22 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 
 ### P1 — Before public release
 
-- [ ] Move database writes off the event loop and stop serializing 7+ MB on every debounce.
-- [ ] Stop storing avatar/live-thumbnail base64 inside `db.json`; use a blob/cache directory or SQLite.
-- [ ] Cap and prune stored history/thumbnails so the DB cannot grow without bound.
-- [ ] Fix `parseHours` for overnight ranges (e.g. `22:00-02:00` currently becomes `02:00-22:00`).
-- [ ] Build a real `.ulanziPlugin` package (manifest, code, dependencies, no runtime data,
-      no `gui-token`/`gui-url.txt`).
-- [ ] Add `README.md`, `LICENSE`, repository initialization and a clean `.gitignore`.
-- [ ] Add tests for pure logic (`parseHours`, channel normalization, window learning, watched pruning).
-- [ ] Decide the API-key onboarding flow and document quota/restriction recommendations.
+- [x] Move database writes off the event loop and stop serializing 7+ MB on every debounce.
+  Async atomic writes with a write queue; synchronous snapshot only on exit.
+- [x] Stop storing avatar/live-thumbnail base64 inside `db.json`; use a blob/cache directory.
+  Migrated to `blobs/`; `db.json` dropped from ~7.2 MB to ~3.8 MB.
+- [x] Cap and prune stored history/thumbnails so the DB cannot grow without bound.
+  Existing caps kept (watched 400, publish times 300, videos 50); orphan blobs older than one day
+  are removed.
+- [x] Fix `parseHours` for overnight ranges (`22:00-02:00` now means 22,23,0,1,2).
+- [x] Build a real `.ulanziPlugin` package (manifest, code, dependencies, no runtime data).
+  `make package` → `dist/com.ulanzi.YouTubeFlow.ulanziPlugin` + versioned zip.
+- [x] Add `README.md`, `LICENSE`, repository initialization and a clean `.gitignore`.
+  MIT license, initial git commit, runtime data ignored.
+- [x] Add tests for pure logic.
+  `node --test` covers `parseHours`, `parseDays`, channel normalization and channel URLs.
+- [x] Decide the API-key onboarding flow and document quota/restriction recommendations.
+  Documented Google Cloud setup, local storage, quota limits and the no-key limitation.
 
 ### P2 — Quality and maintainability
 

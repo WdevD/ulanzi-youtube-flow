@@ -10,6 +10,11 @@ import {
   parseDays
 } from "./lib/schedule.js";
 
+import {
+  normalizeChannelInput,
+  channelBaseUrl
+} from "./lib/channels.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -290,53 +295,6 @@ function extractGlobals(param, allowEmpty = false) {
 /* ------------------------------------------------------------------ */
 /* Channel identifiers                                                 */
 /* ------------------------------------------------------------------ */
-
-function normalizeChannelInput(raw) {
-  let value = String(raw || "").trim();
-
-  const match = value.match(
-    /youtube\.com\/(channel\/|@|user\/|c\/)?([^/?&#\s]+)/i
-  );
-
-  if (match) {
-    if (match[1] === "channel/") {
-      value = match[2];
-    } else if (match[1]) {
-      value =
-        match[1] === "@"
-          ? "@" + match[2]
-          : match[2];
-    } else {
-      value = "@" + match[2];
-    }
-  }
-
-  /*
-   * YouTube handles are case-insensitive:
-   * normalize to lowercase so "@KimPaim" and
-   * "@kimpaim" always meet the same record.
-   * UC ids are case-sensitive and stay as-is.
-   */
-  if (value && !value.startsWith("UC")) {
-    value = value.toLowerCase();
-  }
-
-  return value;
-}
-
-function channelBaseUrl(channelId) {
-  if (!channelId) {
-    return null;
-  }
-
-  if (channelId.startsWith("UC")) {
-    return `https://www.youtube.com/channel/${channelId}`;
-  }
-
-  return `https://www.youtube.com/${
-    channelId.startsWith("@") ? channelId : "@" + channelId
-  }`;
-}
 
 /* ------------------------------------------------------------------ */
 /* THE DATABASE — one record per channel                               */
@@ -1388,6 +1346,8 @@ function loadDb() {
       saveDb();
       log("db blobs migrated to blobs/");
     }
+
+    cleanupOrphanBlobs();
 
     log(
       `step 3/6: db loaded (${db.channels.size} channel record(s), ${db.lives.size} live(s))`
@@ -3812,6 +3772,63 @@ async function writeBlobFile(file, base64) {
     );
 
     return false;
+  }
+}
+
+/*
+ * Remove old blob files that no current
+ * record references. The 1-day grace period
+ * protects a file that was just written by a
+ * concurrent refresh.
+ */
+function cleanupOrphanBlobs() {
+  const keep = new Set();
+
+  for (const rec of db.channels.values()) {
+    if (rec.avatarBase64) {
+      keep.add(
+        path.basename(avatarBlobFile(rec))
+      );
+    }
+  }
+
+  for (const rec of db.lives.values()) {
+    if (rec.thumbBase64) {
+      keep.add(
+        path.basename(liveBlobFile(rec))
+      );
+    }
+  }
+
+  let removed = 0;
+
+  try {
+    for (const file of fs.readdirSync(BLOBS_DIR)) {
+      if (
+        !file.endsWith(".b64") ||
+        keep.has(file)
+      ) {
+        continue;
+      }
+
+      const full = path.join(BLOBS_DIR, file);
+
+      try {
+        const age =
+          Date.now() - fs.statSync(full).mtimeMs;
+
+        if (age > DAY_MS) {
+          fs.unlinkSync(full);
+          removed += 1;
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  if (removed) {
+    log(
+      `blob cleanup: removed ${removed} orphan file(s)`
+    );
   }
 }
 
