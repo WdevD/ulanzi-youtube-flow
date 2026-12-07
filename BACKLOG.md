@@ -187,6 +187,10 @@ Who reviews pt_BR?
 **Acceptance:** a new user can configure a channel and understand its state without consulting the
 source or logs.
 
+**Status:** partial — diagnostics tab (version/platform/uptime/DB/blobs/errors + copy), no-key
+banner, empty states for channels/lives. Remaining: first-run onboarding, inline validation,
+bulk previews/undo, accessibility and unsaved-change handling.
+
 ---
 
 ### B6 — Improve the options exposed in Ulanzi Studio action settings

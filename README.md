@@ -107,6 +107,8 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
 - **Hub:** list of channels, press order, button/knob images, defaults.
 - **Globals:** API key, browser, Safari window strategy, active hours/days, avatar refresh,
   video count, unwatched window.
+- **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
+  errors, with a **Copy diagnostics** button for bug reports.
 
 ### Safari window strategy (macOS)
 

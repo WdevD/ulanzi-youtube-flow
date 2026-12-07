@@ -165,6 +165,9 @@ log("step 1/6: paths resolved");
  * plugin/ subdirectory (PLUGIN_DIR) —
  * try the root first.
  */
+let appVersion = "?";
+let appBuild = "?";
+
 try {
   let manifestRaw = null;
 
@@ -182,6 +185,8 @@ try {
     ? JSON.parse(manifestRaw).Version
     : "?";
 
+  appVersion = manifestVersion;
+
   const selfHash = crypto
     .createHash("sha256")
     .update(
@@ -191,6 +196,8 @@ try {
     )
     .digest("hex")
     .slice(0, 16);
+
+  appBuild = selfHash;
 
   log(
     `YouTube Flow v${manifestVersion} | build ${selfHash} | dir ${PLUGIN_DIR}`
@@ -7526,9 +7533,49 @@ function publicGlobals() {
   return safe;
 }
 
+function directoryStats(dir) {
+  let files = 0;
+  let bytes = 0;
+
+  try {
+    for (const name of fs.readdirSync(dir)) {
+      const full = path.join(dir, name);
+
+      try {
+        const stat = fs.statSync(full);
+
+        if (stat.isFile()) {
+          files += 1;
+          bytes += stat.size;
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  return { files, bytes };
+}
+
 function guiState() {
+  let dbBytes = 0;
+
+  try {
+    dbBytes = fs.statSync(DB_FILE).size;
+  } catch (_) {}
+
   return {
     ok: true,
+    meta: {
+      version: appVersion,
+      build: appBuild,
+      platform: process.platform,
+      arch: process.arch,
+      node: process.version,
+      pid: process.pid,
+      uptimeSeconds: Math.round(process.uptime()),
+      apiKeySet: Boolean(globalSettings.apiKey),
+      dbBytes,
+      blobs: directoryStats(BLOBS_DIR)
+    },
     globals: publicGlobals(),
     channels: [...db.channels.values()].map(
       (rec) => ({

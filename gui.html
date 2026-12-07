@@ -279,6 +279,7 @@
   <button data-tab="hubs" data-i18n="tabHubs">Hubs</button>
   <button data-tab="globals" data-i18n="tabGlobals">Globals</button>
   <button data-tab="defaults" data-i18n="tabDefaults">Defaults</button>
+  <button data-tab="diagnostics" data-i18n="tabDiagnostics">Diagnostics</button>
 </nav>
 
 <main>
@@ -335,6 +336,10 @@
 
   <section id="tab-defaults" hidden>
     <div class="detail-pane tall" id="defaults-pane"></div>
+  </section>
+
+  <section id="tab-diagnostics" hidden>
+    <div class="detail-pane tall" id="diagnostics-pane"></div>
   </section>
 </main>
 
@@ -413,6 +418,7 @@
       sectionAutomation: 'Automation',
       sectionBehavior: 'Press behavior',
       tabDefaults: 'Defaults',
+      tabDiagnostics: 'Diagnostics',
       defaultsHint: 'Default values for NEW channels (actions / hubs). Existing channels are never changed by this tab.',
       defaultsSaved: 'Defaults saved — new channels will use these values.',
       globalsTitle: 'Global settings',
@@ -472,6 +478,7 @@
       sectionAutomation: 'Automação',
       sectionBehavior: 'Ação do pressionar',
       tabDefaults: 'Padrões',
+      tabDiagnostics: 'Diagnósticos',
       defaultsHint: 'Valores padrão para canais NOVOS (actions / hubs). Canais existentes nunca são alterados por esta aba.',
       defaultsSaved: 'Padrões salvos — canais novos usarão estes valores.',
       globalsTitle: 'Configurações globais',
@@ -750,6 +757,33 @@
       hour: '2-digit',
       minute: '2-digit'
     });
+  }
+
+  function fmtBytes(bytes) {
+    if (!bytes) { return '0 B'; }
+
+    var units = ['B', 'KB', 'MB', 'GB'];
+    var value = bytes;
+    var i = 0;
+
+    while (value >= 1024 && i < units.length - 1) {
+      value /= 1024;
+      i += 1;
+    }
+
+    return (i ? value.toFixed(1) : Math.round(value)) +
+      ' ' + units[i];
+  }
+
+  function fmtUptime(seconds) {
+    var s = Math.max(0, Math.floor(seconds || 0));
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+
+    if (d) { return d + 'd ' + h + 'h'; }
+    if (h) { return h + 'h ' + m + 'm'; }
+    return m + 'm';
   }
 
   /*
@@ -1049,7 +1083,10 @@
     var list = document.getElementById('ch-list');
     list.innerHTML = '';
 
-    filteredChannels()
+    var channels = filteredChannels();
+    var total = (state.channels || []).length;
+
+    channels
       .forEach(function (ch) {
         var div = document.createElement('div');
         div.className =
@@ -1098,6 +1135,22 @@
 
         list.appendChild(div);
       });
+
+    if (!channels.length) {
+      var empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.style.padding = '10px';
+      empty.textContent = total
+        ? L(
+            'No channels match the current search or filter.',
+            'Nenhum canal corresponde à pesquisa ou filtro atual.'
+          )[LANG]
+        : L(
+            'No channels yet. Add a YouTube Flow action in Ulanzi Studio, then set its channel in the Property Inspector.',
+            'Ainda não há canais. Adicione uma ação YouTube Flow no Ulanzi Studio e defina o canal no Property Inspector.'
+          )[LANG];
+      list.appendChild(empty);
+    }
   }
 
   function makeFieldInput(f, value, onSave) {
@@ -1408,6 +1461,17 @@
 
         list.appendChild(div);
       });
+
+    if (!(state.lives || []).length) {
+      var emptyLive = document.createElement('p');
+      emptyLive.className = 'muted';
+      emptyLive.style.padding = '10px';
+      emptyLive.textContent = L(
+        'No live actions yet. Add a YouTube Flow (Live) action in Ulanzi Studio and set its live URL.',
+        'Ainda não há ações Live. Adicione uma ação YouTube Flow (Live) no Ulanzi Studio e defina a URL da live.'
+      )[LANG];
+      list.appendChild(emptyLive);
+    }
   }
 
   function renderLiveDetail() {
@@ -1786,6 +1850,179 @@
       : '';
   }
 
+  function renderDiagnostics() {
+    var pane = document.getElementById('diagnostics-pane');
+
+    if (!pane) { return; }
+
+    if (!state) { return; }
+
+    pane.innerHTML = '';
+
+    var meta = (state && state.meta) || {};
+
+    var h2 = document.createElement('h2');
+    h2.textContent = t('tabDiagnostics');
+    pane.appendChild(h2);
+
+    var hint = document.createElement('p');
+    hint.className = 'muted';
+    hint.textContent = L(
+      'Runtime information and recent errors. Use Copy diagnostics when reporting an issue.',
+      'Informação de runtime e erros recentes. Use Copiar diagnósticos ao reportar um problema.'
+    )[LANG];
+    pane.appendChild(hint);
+
+    var channelErrors = (state.channels || [])
+      .filter(function (ch) {
+        return !!ch.meta.lastError;
+      });
+
+    var liveErrors = (state.lives || [])
+      .filter(function (lv) {
+        return !!lv.meta.lastError;
+      });
+
+    var rows = [
+      [L('Plugin version', 'Versão do plugin'), meta.version || '?'],
+      [L('Build', 'Build'), meta.build || '?'],
+      [L('Platform', 'Plataforma'),
+        (meta.platform || '?') + ' / ' + (meta.arch || '?')],
+      [L('Node', 'Node'), meta.node || '?'],
+      [L('Uptime', 'Tempo ativo'), fmtUptime(meta.uptimeSeconds)],
+      [L('API key', 'API Key'),
+        meta.apiKeySet
+          ? L('configured', 'configurada')[LANG]
+          : L('missing', 'em falta')[LANG]],
+      [L('Channels', 'Canais'), String((state.channels || []).length)],
+      [L('Lives', 'Lives'), String((state.lives || []).length)],
+      [L('Hubs', 'Hubs'), String((state.hubs || []).length)],
+      [L('Database', 'Base de dados'), fmtBytes(meta.dbBytes)],
+      [L('Blobs', 'Blobs'),
+        meta.blobs
+          ? meta.blobs.files + ' · ' + fmtBytes(meta.blobs.bytes)
+          : '-'],
+      [L('Errors', 'Erros'),
+        String(channelErrors.length + liveErrors.length)]
+    ];
+
+    rows.forEach(function (row) {
+      var div = document.createElement('div');
+      div.className = 'frow';
+
+      var label = document.createElement('label');
+      label.textContent = row[0];
+      div.appendChild(label);
+
+      var value = document.createElement('span');
+      value.textContent = row[1];
+      div.appendChild(value);
+
+      pane.appendChild(div);
+    });
+
+    if (channelErrors.length) {
+      var h3 = document.createElement('h3');
+      h3.textContent = L('Channel errors', 'Erros de canais')[LANG];
+      pane.appendChild(h3);
+
+      channelErrors.forEach(function (ch) {
+        var p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent =
+          (ch.channelName || ch.channelId || ch.key) +
+          ': ' + ch.meta.lastError;
+        pane.appendChild(p);
+      });
+    }
+
+    if (liveErrors.length) {
+      var h4 = document.createElement('h3');
+      h4.textContent = L('Live errors', 'Erros de lives')[LANG];
+      pane.appendChild(h4);
+
+      liveErrors.forEach(function (lv) {
+        var p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent =
+          (lv.videoTitle || lv.liveUrl || lv.key) +
+          ': ' + lv.meta.lastError;
+        pane.appendChild(p);
+      });
+    }
+
+    var copy = document.createElement('button');
+    copy.textContent = L(
+      'Copy diagnostics',
+      'Copiar diagnósticos'
+    )[LANG];
+    copy.style.marginTop = '14px';
+
+    copy.onclick = function () {
+      var payload = {
+        meta: meta,
+        counts: {
+          channels: (state.channels || []).length,
+          lives: (state.lives || []).length,
+          hubs: (state.hubs || []).length
+        },
+        channelErrors: channelErrors.map(function (ch) {
+          return {
+            channelId: ch.channelId,
+            channelName: ch.channelName,
+            lastError: ch.meta.lastError,
+            lastFetch: ch.meta.lastFetch
+          };
+        }),
+        liveErrors: liveErrors.map(function (lv) {
+          return {
+            liveUrl: lv.liveUrl,
+            videoTitle: lv.videoTitle,
+            lastError: lv.meta.lastError,
+            lastFetch: lv.meta.lastFetch
+          };
+        })
+      };
+
+      var text = JSON.stringify(payload, null, 2);
+
+      var done = function () {
+        toast(L(
+          'Diagnostics copied.',
+          'Diagnósticos copiados.'
+        )[LANG]);
+      };
+
+      var fallback = function () {
+        var area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+
+        try {
+          document.execCommand('copy');
+        } catch (_) {}
+
+        document.body.removeChild(area);
+        done();
+      };
+
+      if (
+        navigator.clipboard &&
+        navigator.clipboard.writeText
+      ) {
+        navigator.clipboard
+          .writeText(text)
+          .then(done)
+          .catch(fallback);
+      } else {
+        fallback();
+      }
+    };
+
+    pane.appendChild(copy);
+  }
+
   function renderGlobals() {
     renderApiWarning();
 
@@ -2159,6 +2396,7 @@
       }
 
       renderGlobals();
+      renderDiagnostics();
     });
   }
 
@@ -2193,6 +2431,7 @@
       renderList();
       renderDetail();
       renderGlobals();
+      renderDiagnostics();
     };
 
   document
@@ -2227,6 +2466,14 @@
         document
           .getElementById('tab-defaults')
           .hidden = tab !== 'defaults';
+
+        document
+          .getElementById('tab-diagnostics')
+          .hidden = tab !== 'diagnostics';
+
+        if (tab === 'diagnostics') {
+          renderDiagnostics();
+        }
 
         document
           .getElementById('bulkbar')
