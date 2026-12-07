@@ -9,6 +9,14 @@
     {
       "Name": "YouTube Flow (Knob)",
       "Tooltip": "Knob: gire para navegar os vídeos do canal, pressione para abrir"
+    },
+    {
+      "Name": "YouTube Flow (Hub)",
+      "Tooltip": "Hub: um botão/knob para agrupar vários canais, com ordem de abertura e navegação configuráveis"
+    },
+    {
+      "Name": "YouTube Flow (Live)",
+      "Tooltip": "Monitoriza uma live fixa: thumbnail, título, qualidade e fullscreen"
     }
   ],
   "Localization": {
@@ -19,6 +27,10 @@
     "Active window": "Janela ativa",
     "Last opened window": "Última janela aberta",
     "New window": "Nova janela",
+    "Avatar refresh (days)": "Atualização do avatar (dias)",
+    "How often (in days) channel metadata (avatar, name, uploads playlist) is re-fetched. Between intervals the plugin skips that API call, saving 1 quota unit per cycle per channel. Default 7.": "Com que frequência (em dias) os metadados do canal (avatar, nome, playlist de uploads) são atualizados. Entre intervalos o plugin ignora essa chamada à API, poupando 1 unidade de quota por ciclo e por canal. Padrão 7.",
+    "Channels grouped under this hub, comma-separated — same identifiers as the channel actions. The footer shows the total of unwatched videos of THESE channels only (LIVE badge when any is streaming). IMPORTANT: the hub does not call the API itself — each channel in the list must ALSO exist as a YouTube Flow (channel) action in the same profile (it can be hidden inside a folder or on another page); the hub aggregates those actions. On the knob: rotate to browse the videos of all hub channels (* = unwatched), press to open the one on screen.": "Canais agrupados neste hub, separados por vírgulas — os mesmos identificadores das ações de canal. O rodapé mostra o total de vídeos não assistidos APENAS destes canais (badge LIVE quando algum estiver em direto). IMPORTANTE: o hub não chama a API diretamente — cada canal da lista também tem de existir como uma ação YouTube Flow (channel) no mesmo perfil (pode estar oculta numa pasta ou noutra página); o hub agrega essas ações. No knob: gire para navegar pelos vídeos de todos os canais do hub (* = não assistidos), pressione para abrir o que está no ecrã.",
+    "Knob only: seconds after the last rotation before returning to the summary image. 0 = never returns.": "Apenas knob: segundos após a última rotação antes de voltar à imagem de resumo. 0 = nunca volta.",
     "Active hours": "Horas ativas",
     "Active days": "Dias ativos",
     "Channel": "Canal",
