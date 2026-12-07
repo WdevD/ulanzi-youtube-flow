@@ -249,6 +249,45 @@ real-world validation with multiple Safari windows/Spaces.
 
 ---
 
+### B8 — Premium 1080p60 quality option
+
+**Why:** the user wants to select the **1080p 60fps** quality that YouTube exposes only to Premium
+accounts, instead of the plain 1080p entry. The UI must make the Premium requirement explicit.
+
+**Current behaviour:**
+- `videoQuality` is a numeric string (`2160`, `1440`, `1080`, …, `auto`).
+- `buildQualityJs` picks the first menu option whose numeric prefix matches the target; it cannot
+  distinguish `1080p`, `1080p60` and a Premium-labelled variant.
+- Quality lists are duplicated in `gui.html` (channel + live) and the channel/knob/live Property
+  Inspectors; there is no Premium label or help text.
+- Quality automation is macOS-only today (Windows needs CDP/UI automation).
+
+**Scope:**
+- Decide the representation: an explicit `1080p60` value, a `1080p-premium` value, or a separate
+  `premiumQuality` flag. Recommendation: one explicit option labelled
+  **“1080p60 (YouTube Premium)”**, unless testing shows the menu separates “60fps” and “Premium”.
+- Teach the menu matcher to require the `60`/`Premium` marker and never silently fall back to plain
+  1080p when the Premium option was requested.
+- Update every quality select: GUI channel/live, PI channel/knob/live, and defaults where applicable.
+- Add help text: “Requires YouTube Premium; unavailable without it.”
+- On failure (option absent/not Premium), log and show a clear message; define whether to leave the
+  current quality unchanged or fall back. Never report success.
+- Consider surfacing the actually selected quality in diagnostics/logs.
+
+**Acceptance:** a Premium account selecting the option gets 1080p60/Premium; a non-Premium account
+gets a clear failure message and no silent downgrade.
+
+**Open questions:**
+- Confirm the exact label in the target account/browser. YouTube Premium is often exposed as
+  “1080p Premium” (enhanced bitrate), while standard 1080p60 may be available without Premium —
+  verify before implementing.
+- Per-channel, per-live or global? `videoQuality` is currently per action and per live record.
+- macOS-only until Windows quality automation lands (B3 phase 2).
+
+**Priority:** feature request; schedule after the current B3/B5/B6 work.
+
+---
+
 ## Cross-cutting open questions
 
 1. Exact device list and controller types to support first.
