@@ -55,6 +55,9 @@ rsync -a \
   --exclude 'scripts/' \
   --exclude 'tests/' \
   --exclude 'dist/' \
+  --exclude '.github/' \
+  --exclude '.editorconfig' \
+  --exclude '.prettierrc.json' \
   --exclude 'Makefile' \
   --exclude 'BACKLOG.md' \
   "$ROOT_DIR/" "$OUT_DIR/"
@@ -84,6 +87,7 @@ done
 "$NODE" --check "$OUT_DIR/plugin/lib/channels.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/text.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/watched.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/learning.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 
 (

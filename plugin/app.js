@@ -22,6 +22,11 @@ import {
 
 import { capWatched } from "./lib/watched.js";
 
+import {
+  autoIntervalMinutes,
+  deriveWindows
+} from "./lib/learning.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -2562,345 +2567,27 @@ const WINDOW_COOLDOWN_MS =
 const WINDOW_DEATH_MS =
   60 * 24 * 60 * 60 * 1000;
 
-function median(values) {
-  if (!values.length) {
-    return null;
-  }
-
-  const sorted = [...values].sort(
-    (a, b) => a - b
-  );
-
-  const mid = Math.floor(
-    sorted.length / 2
-  );
-
-  return sorted.length % 2
-    ? sorted[mid]
-    : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
-function sortedPublishTimes(rec) {
-  return (rec.publishTimes || [])
-    .map((t) => new Date(t).getTime())
-    .filter((t) => Number.isFinite(t))
-    .sort((a, b) => a - b);
-}
-
 /*
- * Plugin-managed outside-window interval
- * (2-12h): 1/8 of the median publish
- * interval, clamped. Manual edits of
- * "Refresh (min)" override it until the
- * field is cleared.
+ * Thin wrapper around the pure learning
+ * module: the plugin keeps the record shape
+ * and the module owns the algorithm.
  */
 function computeAutoIntervalMin(rec) {
-  const times = sortedPublishTimes(rec);
-
-  const gaps = [];
-
-  for (let i = 1; i < times.length; i += 1) {
-    gaps.push(times[i] - times[i - 1]);
-  }
-
-  const med = median(gaps);
-
-  if (!med) {
-    return null;
-  }
-
-  const HOUR = 60 * 60 * 1000;
-
-  /*
-   * Scale 30 min – 12 h: frequent
-   * publishers get tighter cycles, sparse
-   * ones get stretched.
-   */
-  const ms = Math.min(
-    12 * HOUR,
-    Math.max(30 * 60000, med / 8)
-  );
-
-  return Math.max(
-    1,
-    Math.round(ms / 60000)
-  );
+  return autoIntervalMinutes(rec.publishTimes || []);
 }
 
-/*
- * Re-derives the channel's dynamic
- * windows from its publish history.
- *
- * Recency matters: only the last 180
- * days shape the clusters, so a channel
- * that CHANGED its schedule is re-learned
- * within a couple of months, and irregular
- * channels simply never form stable
- * clusters (they keep the manual cycle).
- *
- * Phases: <10 samples no windows; >=10
- * windows; >=25 high confidence.
- */
 function learnChannel(rec) {
-  const now = Date.now();
-  const DAY = 24 * 60 * 60 * 1000;
-
-  rec.learnedWindows = [];
-  rec.nextPredictedAt = null;
-  rec.learnConfidence = "low";
-
-  if (!rec.dynamicWindows) {
-    return;
-  }
-
-  const all = sortedPublishTimes(rec);
-
-  if (all.length < 3) {
-    return;
-  }
-
-  const cutoff = now - 180 * DAY;
-
-  let sample = all.filter(
-    (t) => t >= cutoff && t <= now
-  );
-
-  if (sample.length < 6) {
-    sample = all;
-  }
-
-  const gaps = [];
-
-  for (let i = 1; i < all.length; i += 1) {
-    gaps.push(all[i] - all[i - 1]);
-  }
-
-  const medGap = median(gaps);
-
-  rec.learnConfidence =
-    sample.length >= 25
-      ? "high"
-      : sample.length >= 10
-        ? "medium"
-        : "low";
-
-  /*
-   * Interval model: sparse channels
-   * (median gap >= 10 days) get a
-   * predicted window around the next
-   * expected publish.
-   */
-  if (medGap && medGap >= 10 * DAY) {
-    rec.nextPredictedAt =
-      all[all.length - 1] + medGap;
-    return;
-  }
-
-  if (sample.length < 10) {
-    return;
-  }
-
-  /*
-   * Weekday model: cluster the publish
-   * minutes per weekday (gap > 90 min
-   * splits clusters; a cluster needs >= 2
-   * occurrences).
-   */
-  const byDay = {};
-
-  for (const t of sample) {
-    const d = new Date(t);
-    const wd = d.getDay();
-
-    (byDay[wd] = byDay[wd] || []).push({
-      min: d.getHours() * 60 + d.getMinutes(),
-      t
-    });
-  }
-
-  const windows = [];
-
-  /*
-   * Cross-day clusters (any weekday):
-   * when a large share of the samples
-   * falls in the same time band
-   * regardless of the day — a DAILY
-   * pattern — one every-day window is
-   * enough (recognized much sooner than
-   * waiting for every weekday to repeat).
-   */
-  /*
-   * Cross-day clusters need proof of a
-   * DAILY pattern: the time band must
-   * contain publishes on at least 3
-   * DISTINCT weekdays — otherwise a
-   * weekly channel with a consistent
-   * hour would wrongly get a daily
-   * window (hunting 7 days for a
-   * 1-day-a-week publish).
-   */
-  const allEntries = sample
-    .map((t) => {
-      const d = new Date(t);
-
-      return {
-        min: d.getHours() * 60 + d.getMinutes(),
-        wd: d.getDay(),
-        t
-      };
-    })
-    .sort((a, b) => a.min - b.min);
-
-  const dailySupport = Math.max(
-    3,
-    Math.ceil(sample.length * 0.3)
-  );
-
-  let cluster = [allEntries[0]];
-
-  for (
-    let i = 1;
-    i <= allEntries.length;
-    i += 1
-  ) {
-    if (
-      i === allEntries.length ||
-      allEntries[i].min - allEntries[i - 1].min > 90
-    ) {
-      /*
-       * Only RECURRING days count: a single
-       * scattered publish (extra live,
-       * special video) must not bridge
-       * clusters nor prove a daily pattern.
-       * Daily requires >= 4 days with at
-       * least 2 publishes each in the band.
-       */
-      const perDay = {};
-
-      for (const entry of cluster) {
-        perDay[entry.wd] =
-          (perDay[entry.wd] || 0) + 1;
-      }
-
-      const qualifyingDays =
-        Object.values(perDay).filter(
-          (count) => count >= 2
-        ).length;
-
-      /*
-       * A true DAILY pattern is TIGHT: all
-       * days publish within a narrow band.
-       * Different days at different hours
-       * (Mon 19h, Thu 18h, Sun 20h) span a
-       * wide range and belong to per-day
-       * windows instead.
-       */
-      const bandSpan =
-        cluster[cluster.length - 1].min -
-        cluster[0].min;
-
-      if (
-        cluster.length >= dailySupport &&
-        qualifyingDays >= 4 &&
-        bandSpan <= 90
-      ) {
-        windows.push({
-          day: -1, // every day
-          startMin: Math.min(
-            1439,
-            cluster[0].min + 3
-          ),
-          endMin: Math.min(
-            1439,
-            cluster[cluster.length - 1].min +
-              60
-          ),
-          lastAt: Math.max(
-            ...cluster.map((entry) => entry.t)
-          )
-        });
-      }
-
-      cluster = [];
-
-      if (i < allEntries.length) {
-        cluster.push(allEntries[i]);
-      }
-    } else {
-      cluster.push(allEntries[i]);
+  const learned = deriveWindows(
+    rec.publishTimes || [],
+    {
+      dynamicWindows: rec.dynamicWindows,
+      now: Date.now()
     }
-  }
-
-  for (const [wd, entries] of Object.entries(
-    byDay
-  )) {
-    entries.sort((a, b) => a.min - b.min);
-
-    let cluster = [entries[0]];
-
-    for (
-      let i = 1;
-      i <= entries.length;
-      i += 1
-    ) {
-      if (
-        i === entries.length ||
-        entries[i].min - entries[i - 1].min > 90
-      ) {
-        if (cluster.length >= 2) {
-          windows.push({
-            day: Number(wd),
-            /*
-             * Start a few minutes AFTER the
-             * earliest observed publish: a
-             * channel that always posts at
-             * 10:00 never posts before 10:00,
-             * and +3 min absorbs YouTube's
-             * broadcast/propagation delays.
-             */
-            startMin: Math.min(
-              1439,
-              cluster[0].min + 3
-            ),
-            endMin: Math.min(
-              1439,
-              cluster[cluster.length - 1].min +
-                60
-            ),
-            lastAt: Math.max(
-              ...cluster.map((entry) => entry.t)
-            )
-          });
-        }
-
-        cluster = [];
-
-        if (i < entries.length) {
-          cluster.push(entries[i]);
-        }
-      } else {
-        cluster.push(entries[i]);
-      }
-    }
-  }
-
-  /*
-   * An every-day window supersedes
-   * per-weekday windows it fully covers.
-   */
-  const daily = windows.filter(
-    (w) => w.day === -1
   );
 
-  rec.learnedWindows = windows.filter(
-    (w) =>
-      w.day === -1 ||
-      !daily.some(
-        (d) =>
-          d.startMin <= w.startMin &&
-          d.endMin >= w.endMin
-      )
-  );
+  rec.learnedWindows = learned.learnedWindows;
+  rec.nextPredictedAt = learned.nextPredictedAt;
+  rec.learnConfidence = learned.learnConfidence;
 }
 
 /*
