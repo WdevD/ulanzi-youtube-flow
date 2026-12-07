@@ -245,6 +245,13 @@
     background: var(--panel2);
     border: 1px solid var(--border);
   }
+  .api-warning {
+    padding: 8px 16px;
+    background: rgba(255, 170, 0, .12);
+    border-bottom: 1px solid rgba(255, 170, 0, .35);
+    color: #ffcc66;
+    font-size: 12px;
+  }
   @media (max-width: 800px) {
     .layout { grid-template-columns: 1fr; }
     .list-pane { max-height: 300px; margin-bottom: 48px; }
@@ -263,6 +270,8 @@
     </select>
   </div>
 </header>
+
+<div id="api-warning" class="api-warning" hidden></div>
 
 <nav>
   <button data-tab="channels" class="active" data-i18n="tabChannels">Channels</button>
@@ -1759,7 +1768,27 @@
 
     hubIconRow(hub, pane);
   }
+  function renderApiWarning() {
+    var el = document.getElementById('api-warning');
+
+    if (!el) { return; }
+
+    var missing =
+      !!(state && state.globals &&
+        !state.globals.apiKeySet);
+
+    el.hidden = !missing;
+    el.textContent = missing
+      ? L(
+          'No API key configured — channel monitoring is disabled.',
+          'Nenhuma API Key configurada — a monitorização de canais está desativada.'
+        )[LANG]
+      : '';
+  }
+
   function renderGlobals() {
+    renderApiWarning();
+
     var pane = document.getElementById('globals-pane');
     pane.innerHTML = '';
 

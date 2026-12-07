@@ -94,6 +94,9 @@ Cloud project and API key.
 **Acceptance:** a new user can answer "do I need a key for X?" from the documentation alone, and the
 UI never fails silently because a key is missing.
 
+**Status:** done for the current feature set — README matrix + GUI warning banner. Revisit when
+LIVE-without-key behavior changes or new features are added.
+
 **Open questions:** does LIVE detection via page scraping still work without a key? Which features
 are quota-limited even with a key?
 
@@ -112,6 +115,9 @@ are quota-limited even with a key?
 - Do not claim broader support until each combination is actually tested.
 
 **Acceptance:** no documentation or UI text implies support for untested devices/OSes.
+
+**Status:** done for documentation (D200X + macOS arm64 + Studio 3.4.16, date recorded). Runtime
+diagnostics can be added with B5/B3.
 
 ---
 

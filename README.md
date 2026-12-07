@@ -38,6 +38,7 @@ knobs: unwatched videos, LIVE state, thumbnails, and quick access to the latest 
 | Device | Ulanzi D200X |
 | OS | macOS (Apple Silicon / arm64) |
 | Ulanzi Studio | 3.4.16 |
+| Last validated | 2026-12 |
 
 Windows and other Ulanzi devices are planned but **not validated** yet. Unsupported automation
 features are skipped with a log message instead of failing the whole action.
@@ -73,10 +74,19 @@ published package. Treat it as a secret: do not share the file or commit it to a
 
 ### What works without a key?
 
-Channel metadata, video lists, unwatched detection and most monitoring features require the API
-key. The LIVE action fetches the public watch page directly and may work without a key in some
-cases, but this is not yet a formally supported mode. A future release will document the exact
-feature matrix.
+| Feature | Without an API key |
+|---|---|
+| Configuration GUI, settings, defaults | Works |
+| Channel metadata, avatar, channel name | No |
+| Channel video list, unwatched count, thumbnails | No |
+| Shorts/keyword filtering, LIVE badge on channel actions | No (needs video data) |
+| LIVE action (public watch page + thumbnail) | Works directly; YouTube page changes can break it. Quality/like/fullscreen still work. |
+| Hub and knob navigation | Needs channel actions with fetched data |
+| Open a channel/video URL already stored | Works, but nothing refreshes |
+| Playback automation (speed, quality, like, fullscreen) | Works once a video opens |
+
+Channel actions without a key log `waiting for API key`; the GUI shows a warning banner and the
+key field stays empty with a masked placeholder.
 
 ### Quota
 
