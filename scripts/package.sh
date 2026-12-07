@@ -13,7 +13,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
 NAME="com.ulanzi.YouTubeFlow.ulanziPlugin"
-NODE="/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node"
+
+if [ -z "${NODE:-}" ]; then
+  if [ -x "/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" ]; then
+    NODE="/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node"
+  else
+    NODE="node"
+  fi
+fi
 
 cd "$ROOT_DIR"
 
@@ -87,4 +94,9 @@ done
 echo "package: $OUT_DIR"
 echo "zip:     $ZIP_FILE"
 du -sh "$OUT_DIR" "$ZIP_FILE"
-shasum -a 256 "$ZIP_FILE"
+
+if command -v shasum >/dev/null 2>&1; then
+  shasum -a 256 "$ZIP_FILE"
+else
+  sha256sum "$ZIP_FILE"
+fi

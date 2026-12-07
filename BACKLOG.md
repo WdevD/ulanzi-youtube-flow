@@ -65,8 +65,10 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 
 - [ ] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
       `platform`). Progress: `schedule`, `channels`, `text` and `watched` are extracted.
-- [ ] Add ESLint/formatter configuration and a normal print width.
-- [ ] Add CI: syntax check, tests, package build.
+- [x] Add ESLint/formatter configuration and a normal print width.
+  `.editorconfig` + Prettier (`printWidth: 100`); applying the formatter is a separate mechanical
+  change still to do.
+- [x] Add CI: syntax check, tests, package build (GitHub Actions, no npm dependencies).
 - [x] Remove dead/duplicated Property Inspector fields and the stale `resources/gui.html` copy.
 - [x] Add tests for watched-history pruning.
 - [ ] Add tests for learned publish windows.

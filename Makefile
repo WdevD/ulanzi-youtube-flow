@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-dry deploy-restart watch check test package gui-url
+.PHONY: deploy deploy-dry deploy-restart watch check test verify package gui-url
 
 # Sync code/assets into the installed Ulanzi plugin folder (runtime DB preserved).
 deploy:
@@ -27,6 +27,9 @@ check:
 
 test:
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --test tests/
+
+verify:
+	./scripts/verify.sh
 
 package:
 	./scripts/package.sh

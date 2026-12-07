@@ -146,6 +146,7 @@ The repository is the source of truth; the installed plugin folder is a deployme
 ```bash
 make check          # syntax checks
 make test           # unit tests (bundled Node)
+make verify         # syntax checks + unit tests (same as CI)
 make deploy         # sync code/assets to the installed plugin folder
 make deploy-dry     # show what would change
 make deploy-restart # deploy and restart Ulanzi Studio
