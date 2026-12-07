@@ -1884,25 +1884,25 @@
       });
 
     var rows = [
-      [L('Plugin version', 'Versão do plugin'), meta.version || '?'],
-      [L('Build', 'Build'), meta.build || '?'],
-      [L('Platform', 'Plataforma'),
+      [L('Plugin version', 'Versão do plugin')[LANG], meta.version || '?'],
+      [L('Build', 'Build')[LANG], meta.build || '?'],
+      [L('Platform', 'Plataforma')[LANG],
         (meta.platform || '?') + ' / ' + (meta.arch || '?')],
-      [L('Node', 'Node'), meta.node || '?'],
-      [L('Uptime', 'Tempo ativo'), fmtUptime(meta.uptimeSeconds)],
-      [L('API key', 'API Key'),
+      [L('Node', 'Node')[LANG], meta.node || '?'],
+      [L('Uptime', 'Tempo ativo')[LANG], fmtUptime(meta.uptimeSeconds)],
+      [L('API key', 'API Key')[LANG],
         meta.apiKeySet
           ? L('configured', 'configurada')[LANG]
           : L('missing', 'em falta')[LANG]],
-      [L('Channels', 'Canais'), String((state.channels || []).length)],
-      [L('Lives', 'Lives'), String((state.lives || []).length)],
-      [L('Hubs', 'Hubs'), String((state.hubs || []).length)],
-      [L('Database', 'Base de dados'), fmtBytes(meta.dbBytes)],
-      [L('Blobs', 'Blobs'),
+      [L('Channels', 'Canais')[LANG], String((state.channels || []).length)],
+      [L('Lives', 'Lives')[LANG], String((state.lives || []).length)],
+      [L('Hubs', 'Hubs')[LANG], String((state.hubs || []).length)],
+      [L('Database', 'Base de dados')[LANG], fmtBytes(meta.dbBytes)],
+      [L('Blobs', 'Blobs')[LANG],
         meta.blobs
           ? meta.blobs.files + ' · ' + fmtBytes(meta.blobs.bytes)
           : '-'],
-      [L('Errors', 'Erros'),
+      [L('Errors', 'Erros')[LANG],
         String(channelErrors.length + liveErrors.length)]
     ];
 
