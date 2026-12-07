@@ -123,6 +123,22 @@ These features are macOS-only. On other operating systems they are skipped.
 
 ---
 
+## Data storage
+
+- `db.json` stores channel/live metadata, configuration and history. It no longer stores image
+  payloads.
+- `blobs/` stores avatar and live-thumbnail payloads as `.b64` files named from a hash of the
+  avatar URL or live video ID.
+- On startup the plugin reads the matching blob into memory for rendering. If a blob is missing,
+  the image is downloaded again on the next refresh.
+- Fallback: if writing a blob fails (disk error, permissions, full disk), the base64 payload is
+  kept in `db.json` for that record so the image is not lost. On the next startup the plugin
+  retries the blob write; after success the payload is removed from `db.json` again. This fallback
+  applies to every installation, but it is only used on the error path.
+- Unreferenced blob files older than one day are removed at startup.
+
+---
+
 ## Development
 
 The repository is the source of truth; the installed plugin folder is a deployment target.
