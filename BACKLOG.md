@@ -63,11 +63,12 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 
 ### P2 — Quality and maintainability
 
-- [ ] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
-      `platform`). Progress: `schedule`, `channels`, `text`, `watched`, `learning`, `quality`,
+- [x] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
+      `platform`). Extracted: `schedule`, `channels`, `text`, `watched`, `learning`, `quality`,
       `browser-target`, `hub-nav`, `youtube`, `blobs`, `db-serialize`, `gui-server`,
-      `render-text`, `hub-image`, `images` and `view-browse` are extracted. `app.js` is down
-      to ~6.5k lines; the remaining render code is the channel/live composition layer.
+      `render-text`, `hub-image`, `images`, `view-browse` and `render`. `app.js` is down to
+      ~6.1k lines and now holds the service wiring, DB load/save, refresh pipeline, automation
+      and GUI API handlers.
 - [x] Add ESLint/formatter configuration and a normal print width.
   `.editorconfig` + Prettier (`printWidth: 100`), flat ESLint config, `make lint`, `make format`
   and CI lint/format checks. JS/JSON are formatted; HTML/CSS are excluded for now.

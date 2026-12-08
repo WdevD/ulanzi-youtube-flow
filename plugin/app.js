@@ -35,7 +35,6 @@ import {
 
 import {
   buildHubNavList,
-  hubNavFooterText as hubFooterText,
   isNewestHubMode,
   pickHubVideoFromRecords,
   sortHubRecords
@@ -55,22 +54,11 @@ import { serializeDb as serializeDbLib } from "./lib/db-serialize.js";
 
 import { jsonResponse, readBody, startGuiServer } from "./lib/gui-server.js";
 
-import { chooseHubButtonImage, chooseHubIdleImage } from "./lib/hub-image.js";
+import { pickDisplayVideo as pickDisplayVideoLib } from "./lib/render-text.js";
 
-import {
-  navFooterText as navFooterTextLib,
-  pickDisplayVideo as pickDisplayVideoLib,
-  staleDataPrefix as staleDataPrefixLib,
-  statusText
-} from "./lib/render-text.js";
+import { createRenderers } from "./lib/render.js";
 
 import { createImagePipeline } from "./lib/images.js";
-
-import {
-  idleSeconds as idleSecondsForView,
-  resetBrowsing as resetBrowsingView,
-  scheduleIdle as scheduleIdleView
-} from "./lib/view-browse.js";
 
 /*
  * Redact secret fields before logging raw
@@ -3305,10 +3293,6 @@ function getNavList(rec) {
   return list;
 }
 
-function navFooterText(rec, index) {
-  return navFooterTextLib(rec, index, unwatchedList);
-}
-
 /* ---------- hub aggregation over records ---------- */
 
 function hubRecords(view) {
@@ -3368,14 +3352,6 @@ function hubNavList(view) {
   return result.entries;
 }
 
-function hubNavFooterText(view, index) {
-  return hubFooterText(index, {
-    liveCount: view.hubLiveCount || 0,
-    starred: view.hubStarCount || 0,
-    total: view.hubNavTotal || 0
-  });
-}
-
 /* ------------------------------------------------------------------ */
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
@@ -3384,377 +3360,29 @@ function pickDisplayVideo(rec) {
   return pickDisplayVideoLib(rec, unwatchedList);
 }
 
-let titleApiMissing = false;
-
-async function setFooterText(view, text) {
-  if (typeof $UD.setTitle !== "function") {
-    if (!titleApiMissing) {
-      titleApiMissing = true;
-
-      log("$UD.setTitle not available — update libs/plugin-common-node", "error");
-    }
-
-    return;
-  }
-
-  if (view.lastFooterText === text) {
-    return;
-  }
-
-  if (text === "" && !view.hasSetFooter) {
-    return;
-  }
-
-  view.hasSetFooter = true;
-  view.lastFooterText = text;
-
-  try {
-    await $UD.setTitle(view.context, text);
-
-    /*
-     * A title change may make Studio repaint
-     * the key icon; force the next hub image
-     * send even when the thumb itself did not
-     * change.
-     */
-    view.hubImageKey = null;
-
-    log(`footer set: "${text}"`);
-  } catch (error) {
-    log(`setTitle failed: ${error.message}`, "error");
-  }
-}
-
-/*
- * D) Stale-data indicator: when the last
- * successful fetch is older than twice
- * the expected interval, the footer gets
- * a "!" prefix — visible sign of quota
- * exhaustion, network issues or a dead
- * key before opening the PI.
- */
-function staleDataPrefix(rec) {
-  return staleDataPrefixLib(rec, {
-    minInterval: MIN_INTERVAL_MIN,
-    defaultInterval: DEFAULT_INTERVAL_MIN
-  });
-}
-
-async function renderButton(view) {
-  const rec = view.rec;
-
-  if (!rec) {
-    return;
-  }
-
-  try {
-    const video = pickDisplayVideo(rec);
-
-    let image = null;
-
-    if (video) {
-      image = await thumbBase64(rec, video);
-    }
-
-    if (!image) {
-      image = await avatarBase64(rec);
-    }
-
-    /*
-     * Footer: normal status; when there is
-     * no image at all and a known error,
-     * show "!" so the key asks for attention.
-     */
-    let footer = statusText(rec) || (!image && rec.lastError ? "!" : "");
-
-    const stalePrefix = staleDataPrefix(rec);
-
-    if (stalePrefix && !footer.startsWith("!")) {
-      footer = (stalePrefix + footer).slice(0, 16);
-    }
-
-    await setFooterText(view, footer);
-
-    /*
-     * Icon LAST (user icons re-render on
-     * title change). When there is no image,
-     * do NOT send an empty icon — a blank
-     * overrides the host's "?" placeholder
-     * with black; leaving it untouched keeps
-     * the "?" visible.
-     */
-    if (image) {
-      await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${image}`, "");
-
-      rec.lastRenderError = null;
-    }
-  } catch (error) {
-    rec.lastRenderError = `render: ${error.message}`;
-
-    log(`render error: ${error.message}`, "error");
-  }
-}
-
-async function renderEncoder(view) {
-  const rec = view.rec;
-
-  if (!rec) {
-    return;
-  }
-
-  const list = getNavList(rec);
-
-  const video = list[view.encoderIndex];
-
-  if (!video) {
-    await renderButton(view);
-    return;
-  }
-
-  try {
-    const image = await thumbBase64(rec, video);
-
-    await setFooterText(view, navFooterText(rec, view.encoderIndex));
-
-    await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${image}`, "");
-  } catch (error) {
-    log(`encoder render error: ${error.message}`, "error");
-  }
-}
-
-/*
- * Hub idle image:
- *  - "video" (default): thumb of the FIRST
- *    video of the navigation list (which
- *    follows the On press rule);
- *  - "last": keep the last browsed video;
- *  - "none": do not touch the image — a
- *    user-defined icon on the key stays.
- */
-/*
- * Hub surface (idle state):
- *  - KNOB ("dial"): follows the Idle image
- *    option — first video of the list, or
- *    keep the last browsed (freeze).
- *  - BUTTON ("key"): shows the video the
- *    On press (button) rule would open.
- *    Nothing new → no image is sent, so
- *    the Studio icon (user-defined or
- *    default) stays.
- */
-/*
- * Sends the user-configured fallback
- * image (data URL). Returns false when
- * none is configured.
- */
-async function sendHubImage(view, data, text) {
-  if (!data) {
-    return false;
-  }
-
-  const key =
-    crypto.createHash("sha1").update(String(data)).digest("hex") + "|" + String(text || "");
-
-  if (view.hubImageKey === key) {
-    return false;
-  }
-
-  await $UD.setBaseDataIcon(view.context, data, text || "");
-
-  view.hubImageKey = key;
-  return true;
-}
-
-async function sendConfiguredImage(view) {
-  if (!view.hubIcon) {
-    return false;
-  }
-
-  await sendHubImage(view, view.hubIcon, "");
-
-  return true;
-}
-
-async function sendEntryThumb(view, entry, errorLabel) {
-  try {
-    const image = await thumbBase64(entry.rec, entry.video);
-
-    await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
-
-    return true;
-  } catch (error) {
-    log(`${errorLabel}: ${error.message}`, "error");
-
-    return false;
-  }
-}
-
-async function renderHubIdle(view) {
-  await renderHubView(view);
-
-  if (view.controller === "dial") {
-    const choice = chooseHubIdleImage(view, hubNavList(view));
-
-    if (choice.type === "none") {
-      return;
-    }
-
-    if (choice.type === "configured") {
-      await sendConfiguredImage(view);
-      return;
-    }
-
-    const label = view.hubIdleImage === "new" ? "hub idle thumb failed" : "hub idle image error";
-
-    const sent = await sendEntryThumb(view, choice.entry, label);
-
-    if (!sent && view.hubIdleImage === "new") {
-      await sendConfiguredImage(view);
-    }
-
-    return;
-  }
-
-  const choice = chooseHubButtonImage(view, hubNavList(view));
-
-  if (choice.type === "configured") {
-    const sent = await sendConfiguredImage(view);
-
-    const chosenTitle =
-      choice.reason === "configured image"
-        ? sent
-          ? "configured image"
-          : "icon stays"
-        : sent
-          ? `${choice.reason} — configured image`
-          : `${choice.reason} — icon stays`;
-
-    if (view.hubImageLogged !== chosenTitle) {
-      view.hubImageLogged = chosenTitle;
-
-      log(`hub button image: ${chosenTitle} [${view.context}]`);
-    }
-
-    return;
-  }
-
-  if (choice.type === "none") {
-    if (view.hubImageLogged !== choice.reason) {
-      view.hubImageLogged = choice.reason;
-
-      log(`hub button image: ${choice.reason} [${view.context}]`);
-    }
-
-    return;
-  }
-
-  const entry = choice.entry;
-
-  /*
-   * Log only when the chosen video changes — otherwise every channel
-   * cycle would repeat the same line for every hub.
-   */
-  const chosenTitle = entry.video.title;
-
-  if (view.hubImageLogged !== chosenTitle) {
-    view.hubImageLogged = chosenTitle;
-
-    log(`hub button image: ${chosenTitle} [${view.context}]`);
-  }
-
-  let image = null;
-
-  try {
-    image = await thumbBase64(entry.rec, entry.video);
-  } catch (error) {
-    log(`hub button thumb failed: ${error.message}`, "error");
-  }
-
-  if (!image) {
-    try {
-      image = await avatarBase64(entry.rec);
-    } catch (error) {
-      log(`hub button avatar failed: ${error.message}`, "error");
-    }
-  }
-
-  if (image) {
-    await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
-  }
-}
-
-async function renderHubView(view) {
-  const records = hubRecords(view);
-
-  const total = records.reduce((sum, rec) => sum + (rec.unwatchedCount || 0), 0);
-
-  const anyLive = records.some((rec) => rec.isLive);
-
-  const text = anyLive ? "LIVE" : total > 0 ? `${total} New` : view.hubIdleTitle || "";
-
-  await setFooterText(view, text.slice(0, 16));
-}
-
-async function renderEncoderHub(view) {
-  const list = hubNavList(view);
-
-  view.hubNavTotal = list.length;
-
-  const entry = list[view.encoderIndex];
-
-  if (!entry) {
-    await renderHubView(view);
-    return;
-  }
-
-  try {
-    const image = await thumbBase64(entry.rec, entry.video);
-
-    await setFooterText(view, hubNavFooterText(view, view.encoderIndex));
-
-    await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
-  } catch (error) {
-    log(`hub encoder render error: ${error.message}`, "error");
-  }
-}
-
-function refreshHubs() {
-  for (const view of instances.values()) {
-    if (view.isHub) {
-      if (view.browsing) {
-        renderHubView(view);
-      } else {
-        renderHubIdle(view);
-      }
-    }
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Browsing / idle                                                     */
-/* ------------------------------------------------------------------ */
-
-function resetBrowsing(view) {
-  resetBrowsingView(view);
-}
-
-function scheduleIdle(view) {
-  scheduleIdleView(view, finishBrowsing);
-}
-
-async function finishBrowsing(view) {
-  view.browsing = false;
-  view.idleTimer = null;
-
-  log(`knob idle — returning to default (${idleSecondsForView(view)} s)`);
-
-  if (view.isHub) {
-    await renderHubIdle(view);
-    return;
-  }
-
-  await renderButton(view);
-}
+const {
+  setFooterText,
+  renderButton,
+  renderEncoder,
+  renderHubIdle,
+  renderHubView,
+  renderEncoderHub,
+  refreshHubs,
+  resetBrowsing,
+  scheduleIdle
+} = createRenderers({
+  $UD,
+  log,
+  instances,
+  unwatchedList,
+  getNavList,
+  hubRecords,
+  hubNavList,
+  thumbBase64,
+  avatarBase64,
+  minInterval: MIN_INTERVAL_MIN,
+  defaultInterval: DEFAULT_INTERVAL_MIN
+});
 
 /* ------------------------------------------------------------------ */
 /* Automation (speed / like / fullscreen)                              */
