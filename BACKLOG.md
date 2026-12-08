@@ -296,8 +296,8 @@ instead of scanning every browser. The menu automation waits for the quality sub
 assuming a fixed delay and handles a settings menu that opens directly on the quality panel.
 Auto-like uses the same target. It selects: 4K target → `1080p Premium`; plain 1080p target →
 `1080p`; Premium target → `1080p Premium`. Logs the selected resolution and exposes the last
-attempt in `/api/state` (`meta.quality`) for diagnostics. Firefox/Brave/Edge remain
-open-only for quality/auto-like (no JavaScript bridge); speed/fullscreen still work via hotkeys.
+attempt in `/api/state` (`meta.quality`) for diagnostics. Firefox remains open-only for quality/auto-like (no JavaScript bridge); Brave and Edge use the
+Chromium AppleScript bridge. Speed/fullscreen still work via hotkeys.
 Pending Windows validation.
 
 **Priority:** feature request; schedule after the current B3/B5/B6 work.

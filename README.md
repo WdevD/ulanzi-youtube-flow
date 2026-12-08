@@ -115,7 +115,7 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
   over the plain one. A standard 60fps entry is treated as conventional, not Premium; an explicit
   plain target never upgrades to the Premium option. The plugin applies changes to the exact
   browser window/tab it opened; it never scans other browsers or unrelated tabs. Quality and
-  Auto like require Google Chrome or Safari — Firefox, Brave and Edge open the video but skip
+  Auto like require Google Chrome, Brave, Edge or Safari — Firefox opens the video but skips
   those two automations (speed/fullscreen still use keyboard shortcuts).
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
