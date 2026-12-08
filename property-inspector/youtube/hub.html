@@ -42,7 +42,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Channels grouped under this hub, comma-separated — same identifiers as the channel actions. The footer shows the total of unwatched videos of THESE channels only (LIVE badge when any is streaming). IMPORTANT: the hub does not call the API itself — each channel in the list must ALSO exist as a YouTube Flow (channel) action in the same profile (it can be hidden inside a folder or on another page); the hub aggregates those actions. On the knob: rotate to browse the videos of all hub channels (* = unwatched), press to open the one on screen.
@@ -65,7 +65,7 @@
                 autocomplete="off"
             >
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     YouTube Data API v3 key shared by all actions. An action with an empty key uses this one. Changing it here updates every action.
@@ -89,6 +89,14 @@
                 <option value="edge">Microsoft Edge</option>
             </select>
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Browser used to open videos. The system option follows the global setting. Firefox opens videos only; quality and auto-like need Chrome, Brave, Edge or Safari.
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -103,6 +111,14 @@
                 <option value="new">New window</option>
             </select>
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Only for Safari: open the URL in the active window, the last opened window, or a new window.
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -118,6 +134,14 @@
                 placeholder="e.g. 06:00-10:00, 18:00-22:00"
             >
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Global active hours. Leave empty for any time. Overnight ranges like 22:00-02:00 are supported.
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -133,6 +157,14 @@
                 placeholder="e.g. mon-fri, sat"
             >
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Global active days, e.g. mon-fri or sat. Leave empty for every day.
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -152,7 +184,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Default number of videos fetched, shared by all channels. A channel with an empty "Videos" field uses this value; a filled channel field overrides it.
@@ -175,7 +207,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Default unwatched window in days, shared by all channels (0 = videos of any age). A channel with an empty "Unwatched (days)" field uses this value; a filled channel field overrides it.
@@ -196,7 +228,7 @@
                 min="1"
             >
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     How often (in days) channel metadata (avatar, name, uploads playlist) is re-fetched. Between intervals the plugin skips that API call, saving 1 quota unit per cycle per channel. Default 7.
@@ -233,7 +265,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 What the hub BUTTON press opens. Oldest/Newest (any channel): the single oldest/newest unwatched video across all hub channels. Channels in list order: walks the channel list left to right — the first channel with news gives its oldest/newest video; for live, the highest-priority channel that is live wins. LIVE always beats recorded videos. With nothing new, pressing forces a refresh of all hub channels. On the KNOB, pressing plays the video on screen while browsing — in idle with nothing new, it also forces the refresh.
@@ -257,7 +289,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Defaults applied ONLY to channels this hub registers for the first time. Once a channel has a record (from this hub or from a channel action), its own settings are used and the hub only reads them.
@@ -278,6 +310,14 @@
                 min="0"
             >
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default unwatched window for new hubs. Empty follows the global value; 0 means any age.
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -294,6 +334,14 @@
                 min="1"
             >
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default refresh interval for new hubs. Empty follows the global value.
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -307,6 +355,14 @@
                 <option value="false">No</option>
             </select>
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default for new hubs: ignore Shorts (videos up to 3 minutes).
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -320,6 +376,14 @@
                 <option value="false">No</option>
             </select>
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default for new hubs: check whether a channel is live and show the LIVE badge.
+                </div>
+            </details>
         </div>
 
         <div class="uspi-item">
@@ -342,7 +406,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Button only: what the key shows. First video: the first video of the navigation list, ordered by the On press rule (always something, even with 0 new). First new: the first unwatched video — with nothing new, the Custom image field is used. Custom image: always the Custom image field. Note: a Studio-defined key icon has absolute precedence — do NOT use the Studio icon; use the Custom image field instead.
@@ -395,7 +459,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Image stored with this hub's config (resized to 128px). Used by the "Custom image" option of Button image and Idle image (knob), and as the fallback of "First new video" when there is nothing new. Do NOT set an icon in the Studio — it has absolute precedence and would hide everything the plugin draws.
@@ -416,7 +480,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Knob only: pressing always plays the video shown on the screen — while browsing, the video at the current position; in idle, the video the idle image option displays. In idle with nothing new, pressing instead forces a refresh of all hub channels.
@@ -446,7 +510,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
 Knob only: what the knob shows when idle (after the idle timeout). First video: the first video of the navigation list (On press order). Last browsed: keeps the video you stopped at — the list freezes there and rotating continues from it. First new: the first unwatched video — with nothing new, the Custom image field. Custom image: the Custom image field (works on the knob because it is sent by the plugin — do NOT set a Studio icon, it would take absolute precedence). On the knob, pressing always plays the video on screen.
@@ -469,7 +533,7 @@ Knob only: what the knob shows when idle (after the idle timeout). First video: 
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Footer text shown when there is nothing new (0 New). Use it to label the hub on the knob. Leave empty to keep the Studio title. Note: once the plugin has shown a footer during browsing, an empty value cannot restore the Studio title on that key.
@@ -492,7 +556,7 @@ Knob only: what the knob shows when idle (after the idle timeout). First video: 
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Knob only: seconds after the last rotation before returning to the summary image. 0 = never returns.

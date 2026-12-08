@@ -190,10 +190,11 @@ source or logs.
 **Status:** partial — diagnostics tab (version/platform/uptime/DB/blobs/errors + copy), no-key
 banner, empty states for channels/lives. Layout pass done: Property Inspectors now use a responsive
 grid, compact one-line labels, collapsed **Global settings** and **Advanced options** sections,
-small info toggles and full-width textarea/file rows; the GUI has a modern sticky header/nav,
-card surfaces, denser lists, clearer selections, responsive breakpoints and focus-visible states.
-Remaining: first-run onboarding, inline validation, bulk previews/undo, deeper accessibility and
-unsaved-change handling.
+an info toggle on every field and full-width textarea/file rows; the GUI has a modern sticky
+header/nav, card surfaces, denser lists, clearer selections, an info toggle on every config field,
+a persisted **System / Light / Dark** theme selector, responsive breakpoints and focus-visible
+states. Remaining: first-run onboarding, inline validation, bulk previews/undo, deeper
+accessibility and unsaved-change handling.
 
 ---
 

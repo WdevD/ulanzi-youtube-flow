@@ -177,6 +177,15 @@
     "Window (min)": "Janela (min)",
     "Shorts max (min)": "Shorts máx. (min)",
     "Idle return (s)": "Retorno idle (s)",
-    "Offline word": "Palavra offline"
+    "Offline word": "Palavra offline",
+    "Browser used to open videos. The system option follows the global setting. Firefox opens videos only; quality and auto-like need Chrome, Brave, Edge or Safari.": "Navegador usado para abrir os vídeos. A opção sistema segue a configuração global. O Firefox apenas abre vídeos; qualidade e Curtir automaticamente exigem Chrome, Brave, Edge ou Safari.",
+    "Only for Safari: open the URL in the active window, the last opened window, or a new window.": "Apenas para o Safari: abrir o URL na janela ativa, na última janela aberta ou numa nova janela.",
+    "Global active hours. Leave empty for any time. Overnight ranges like 22:00-02:00 are supported.": "Horas ativas globais. Vazio = qualquer hora. Intervalos noturnos como 22:00-02:00 são suportados.",
+    "Global active days, e.g. mon-fri or sat. Leave empty for every day.": "Dias ativos globais, ex.: seg-sex ou sáb. Vazio = todos os dias.",
+    "Default unwatched window for new hubs. Empty follows the global value; 0 means any age.": "Janela padrão de não assistidos para novos hubs. Vazio segue o valor global; 0 = qualquer idade.",
+    "Default refresh interval for new hubs. Empty follows the global value.": "Intervalo de atualização padrão para novos hubs. Vazio segue o valor global.",
+    "Default for new hubs: ignore Shorts (videos up to 3 minutes).": "Padrão para novos hubs: ignorar Shorts (vídeos até 3 minutos).",
+    "Default for new hubs: check whether a channel is live and show the LIVE badge.": "Padrão para novos hubs: verificar se o canal está ao vivo e mostrar o badge LIVE.",
+    "What the knob press opens. Browsing opens the video on screen; smart refreshes stale channels first.": "O que o pressionar do knob abre. Em navegação abre o vídeo no ecrã; smart atualiza primeiro os canais parados."
   }
 }

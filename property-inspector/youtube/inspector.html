@@ -45,7 +45,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     YouTube channel to monitor: @handle, channel ID (UC...) or the full channel URL copied from the browser.
@@ -70,7 +70,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     YouTube Data API v3 key shared by all actions. An action with an empty key uses this one. Changing it here updates every action.
@@ -91,10 +91,9 @@
                 <option value="brave">Brave</option>
                 <option value="edge">Microsoft Edge</option>
             </select>
-
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Default browser for opening links. Each action can override it.
@@ -113,6 +112,14 @@
                 <option value="new">New window</option>
             </select>
 
+        
+
+            <details class="uspi-info">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Only for Safari: open the URL in the active window, the last opened window, or a new window.
+                </div>
+            </details>
         </div>
 
             
@@ -129,10 +136,9 @@
                 name="globalHours"
                 placeholder="e.g. 06:00-10:00, 18:00-22:00"
             >
-
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Hours of day the API may be called: hour list (6,7,8), single hour (06:00) or ranges (06:00-10:00). Empty = 24h.
@@ -151,10 +157,9 @@
                 name="globalDays"
                 placeholder="e.g. mon-fri, sat"
             >
-
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Days of week the API may be called: names (mon-fri, sat,sun) or numbers (0=Sun..6=Sat). Ranges can wrap: sat-sun. Empty = every day.
@@ -177,7 +182,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Default number of videos fetched, shared by all channels. A channel with an empty "Videos" field uses this value; a filled channel field overrides it.
@@ -200,7 +205,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Default unwatched window in days, shared by all channels (0 = videos of any age). A channel with an empty "Unwatched (days)" field uses this value; a filled channel field overrides it.
@@ -223,7 +228,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 How often (in days) channel metadata (avatar, name, uploads playlist) is re-fetched. Between intervals the plugin skips that API call, saving 1 quota unit per cycle per channel. Default 7.
@@ -248,7 +253,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Optional. Overrides the global API key for this action only. Leave empty to use the global key.
@@ -271,7 +276,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Minutes between API checks while inside an active day/hour window. Outside the windows no API calls are made.
@@ -293,7 +298,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Hours of day for THIS action. Empty + learned windows: the learned dynamic windows govern (global not applied). Empty without learned windows: follow the global setting. Filled: becomes the manual gate.
@@ -315,7 +320,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Days of week for THIS action. Empty + learned windows: the learned dynamic windows govern (global not applied). Empty without learned windows: follow the global setting. Filled: becomes the manual gate.
@@ -334,7 +339,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Yes (default): the plugin learns the channel's publish pattern from history and opens fast "hunt" windows around the expected times (every 15 min by default, until the new video appears). Outside the windows it uses the normal cycle; with high confidence it stretches the cycle automatically (see Refresh min). Irregular channels simply keep the normal cycle. Under 10 samples no windows; 25+ = high confidence.
@@ -357,7 +362,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Cycle interval inside a learned dynamic window — how often the plugin checks for the new video while the window is open. Ends as soon as the video appears. Default 15.
@@ -383,7 +388,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     How many recent videos are fetched (1-50). Used for the unwatched count, the default image and knob navigation.
@@ -402,7 +407,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Yes: Shorts (videos up to 3 minutes) are ignored — excluded from the image, the new count and knob navigation. Default is Yes, since Shorts are usually clips of already watched videos.
@@ -424,7 +429,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Comma-separated strings. Videos whose title OR description contains any of them are excluded from the image, the new count and knob navigation (like Shorts). Case-insensitive. Empty = disabled.
@@ -445,7 +450,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Maximum duration (in minutes) for a video to be treated as a Short when "Ignore Shorts" is Yes. Default 3, the current YouTube Shorts definition. 0 disables the duration check.
@@ -471,7 +476,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Only videos published within this many days count as new/unwatched. 0 = videos of any age.
@@ -498,7 +503,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     What the key shows by default. When there is no unwatched video, falls back to the channel image.
@@ -518,7 +523,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Footer shows N New with the number of unwatched videos. When it reaches 0, the Studio default title is shown again.
@@ -542,7 +547,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Footer text shown when there is nothing new (0 New). The Studio custom title cannot be restored by the plugin after it has shown the count — set this once to keep your label. Empty = no title.
@@ -563,7 +568,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Checks every cycle whether the channel is streaming. Costs 1 quota unit per cycle; disable it to save quota. Required for the LIVE image and LIVE priority options.
@@ -583,7 +588,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Yes: while the channel is live, the live thumbnail is displayed regardless of the Image option — and it becomes item 1 of the knob list. When not live, nothing changes. Only applies when Detect LIVE is Yes.
@@ -603,7 +608,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Yes: while the channel is live, pressing the key always opens the live stream, regardless of the On press option. When not live, nothing changes. Only applies when Detect LIVE is Yes.
@@ -639,10 +644,9 @@
                     Smart: refresh if stale (outside window &amp; 15+ min), then open
                 </option>
             </select>
-
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     What the key press does. Opening a video marks it as watched, decreasing the new count. With no unwatched videos, the channel home is opened instead.
@@ -666,7 +670,7 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+            <details class="uspi-info">
                 <summary data-localize>info</summary>
                 <div data-localize>
                     Browser used by THIS action to open links. Use global follows the global browser setting.
@@ -690,7 +694,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Playback speed for videos opened by this action. 1 = normal speed (off). Steps of 0.25 up to 4x — after opening, the plugin sends the YouTube speed shortcut the number of times needed. macOS only; requires Accessibility permission for Ulanzi Studio and the browser must stay focused.
@@ -717,7 +721,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Video quality applied when a video opened by this action starts playing. The closest available quality is used when the exact one does not exist for that video. Auto = let YouTube decide. 1080p60 (YouTube Premium) falls back to plain 1080p when the video does not offer the Premium/60fps option. Requires Google Chrome, Brave, Edge or Safari. With Firefox the video opens, but quality/auto-like automation is skipped. macOS only; same setup as Auto like (Accessibility permission for Ulanzi Studio, plus "Allow JavaScript from Apple Events" in Chrome, Brave, Edge or Safari).
@@ -736,7 +740,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Yes: after opening a video, the plugin clicks the YouTube Like button automatically — only if not already liked. One-time setup: (1) macOS System Settings → Privacy &amp; Security → Accessibility: enable Ulanzi Studio (required by the speed keys); (2) same section → Automation: Ulanzi Studio must be allowed to control each browser you use (Chrome, Brave, Edge or Safari) — separate checkboxes per browser; if an entry was denied, re-enable it; if missing, delete the entry and relaunch the plugin to be prompted again; (3) Chrome/Brave/Edge: menu View → Developer → Allow JavaScript from Apple Events; (4) Safari: Settings → Advanced → Show Develop menu, then Develop → Allow JavaScript from Apple Events, then restart Safari; (5) be logged into YouTube in that browser. Notes: Safari private tabs do not work. The like is applied to the exact tab the plugin opened; it does not follow other tabs. Requires Google Chrome, Brave, Edge or Safari — with Firefox the video opens but Auto like is skipped.
@@ -755,7 +759,7 @@
 
         </div>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+        <details class="uspi-info">
             <summary data-localize>info</summary>
             <div data-localize>
                 Yes: after opening a video, sends the YouTube "f" hotkey to enter fullscreen. Default is No — enable only for channels you always watch fullscreen. Same requirements as Speed: macOS only, Accessibility permission for Ulanzi Studio and the browser must stay focused. Combines with Speed and Auto like.

@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YouTube Flow Config</title>
+<script>
+  try {
+    document.documentElement.dataset.theme =
+      localStorage.getItem('ytflow-theme') || 'system';
+  } catch (_) {
+    document.documentElement.dataset.theme = 'system';
+  }
+</script>
 <style>
   :root {
     --bg: #1b1d21;
@@ -269,14 +277,119 @@
     --muted: #8e97a5;
     --accent: #5b93f7;
     --accent-soft: rgba(91, 147, 247, .14);
+    --accent-text: #cfe0ff;
     --ok: #4cc38a;
     --err: #f06a6a;
     --warn: #f0b35a;
     --radius: 12px;
     --shadow: 0 18px 45px rgba(0, 0, 0, .22);
+    --topbar: rgba(19, 21, 25, .86);
+    --border-soft: rgba(255, 255, 255, .055);
+    --hover: rgba(255, 255, 255, .045);
+    --card-tint: rgba(255, 255, 255, .018);
+    --help-bg: rgba(255, 255, 255, .025);
+    --help-border: rgba(255, 255, 255, .07);
+    --label: #aeb6c2;
+    --scrollbar: #363d48;
+    --scrollbar-hover: #4a5361;
+    color-scheme: dark;
   }
 
-  html { color-scheme: dark; }
+  html[data-theme="light"] {
+    --bg: #f3f5f9;
+    --panel: #ffffff;
+    --panel2: #eef2f7;
+    --border: #d7dee9;
+    --text: #1b2432;
+    --muted: #687386;
+    --accent: #2f6fed;
+    --accent-soft: rgba(47, 111, 237, .1);
+    --accent-text: #1d4ed8;
+    --ok: #228b5e;
+    --err: #c24141;
+    --warn: #a16207;
+    --shadow: 0 18px 45px rgba(15, 23, 42, .1);
+    --topbar: rgba(255, 255, 255, .88);
+    --border-soft: rgba(15, 23, 42, .08);
+    --hover: rgba(15, 23, 42, .045);
+    --card-tint: rgba(15, 23, 42, .018);
+    --help-bg: rgba(15, 23, 42, .03);
+    --help-border: rgba(15, 23, 42, .09);
+    --label: #485466;
+    --scrollbar: #c3ccda;
+    --scrollbar-hover: #a8b4c6;
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: light) {
+    html[data-theme="system"] {
+      --bg: #f3f5f9;
+      --panel: #ffffff;
+      --panel2: #eef2f7;
+      --border: #d7dee9;
+      --text: #1b2432;
+      --muted: #687386;
+      --accent: #2f6fed;
+      --accent-soft: rgba(47, 111, 237, .1);
+      --accent-text: #1d4ed8;
+      --ok: #228b5e;
+      --err: #c24141;
+      --warn: #a16207;
+      --shadow: 0 18px 45px rgba(15, 23, 42, .1);
+      --topbar: rgba(255, 255, 255, .88);
+      --border-soft: rgba(15, 23, 42, .08);
+      --hover: rgba(15, 23, 42, .045);
+      --card-tint: rgba(15, 23, 42, .018);
+      --help-bg: rgba(15, 23, 42, .03);
+      --help-border: rgba(15, 23, 42, .09);
+      --label: #485466;
+      --scrollbar: #c3ccda;
+      --scrollbar-hover: #a8b4c6;
+      color-scheme: light;
+    }
+  }
+
+  html[data-theme="light"] body {
+    background:
+      radial-gradient(1100px 520px at 18% -10%, rgba(47, 111, 237, .07), transparent 62%),
+      radial-gradient(900px 500px at 92% 0%, rgba(34, 139, 94, .05), transparent 58%),
+      var(--bg);
+  }
+
+  html[data-theme="light"] nav button.active,
+  html[data-theme="light"] #defaults-kind button.active {
+    color: var(--accent);
+  }
+
+  html[data-theme="light"] .api-warning {
+    color: #8a5a00;
+    background: rgba(240, 179, 90, .16);
+    border-color: rgba(161, 98, 7, .3);
+  }
+
+  @media (prefers-color-scheme: light) {
+    html[data-theme="system"] body {
+      background:
+        radial-gradient(1100px 520px at 18% -10%, rgba(47, 111, 237, .07), transparent 62%),
+        radial-gradient(900px 500px at 92% 0%, rgba(34, 139, 94, .05), transparent 58%),
+        var(--bg);
+    }
+
+    html[data-theme="system"] nav button.active,
+    html[data-theme="system"] #defaults-kind button.active {
+      color: var(--accent);
+    }
+
+    html[data-theme="system"] .api-warning {
+      color: #8a5a00;
+      background: rgba(240, 179, 90, .16);
+      border-color: rgba(161, 98, 7, .3);
+    }
+  }
 
   body {
     font-size: 14px;
@@ -292,9 +405,9 @@
     z-index: 20;
     min-height: 56px;
     padding: 0 20px;
-    background: rgba(19, 21, 25, .86);
+    background: var(--topbar);
     backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgba(255, 255, 255, .055);
+    border-bottom: 1px solid var(--border-soft);
   }
 
   header h1 {
@@ -325,9 +438,9 @@
     z-index: 19;
     gap: 3px;
     padding: 8px 20px;
-    background: rgba(19, 21, 25, .86);
+    background: var(--topbar);
     backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgba(255, 255, 255, .055);
+    border-bottom: 1px solid var(--border-soft);
   }
 
   nav button {
@@ -341,7 +454,7 @@
 
   nav button:hover {
     color: var(--text);
-    background: rgba(255, 255, 255, .045);
+    background: var(--hover);
   }
 
   nav button.active {
@@ -364,7 +477,7 @@
 
   .list-pane,
   .detail-pane {
-    background: linear-gradient(180deg, rgba(255, 255, 255, .018), rgba(255, 255, 255, .006)), var(--panel);
+    background: linear-gradient(180deg, var(--card-tint), transparent), var(--panel);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
@@ -404,7 +517,7 @@
     transition: background 150ms ease, box-shadow 150ms ease;
   }
 
-  .ch-item:hover { background: rgba(255, 255, 255, .045); }
+  .ch-item:hover { background: var(--hover); }
 
   .ch-item.selected {
     background: var(--accent-soft);
@@ -414,19 +527,19 @@
   .ch-item .dot {
     width: 8px;
     height: 8px;
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, .035);
+    box-shadow: 0 0 0 3px var(--hover);
   }
 
   .ch-item .count {
     padding: 1px 7px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .045);
+    background: var(--hover);
     font-size: 11px;
     line-height: 1.3;
   }
 
   .ch-item .count.has-new {
-    color: #dce9ff;
+    color: var(--accent-text);
     background: var(--accent-soft);
     box-shadow: inset 0 0 0 1px rgba(91, 147, 247, .2);
   }
@@ -437,7 +550,7 @@
     font-size: 20px;
     font-weight: 650;
     letter-spacing: .1px;
-    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    border-bottom: 1px solid var(--border-soft);
   }
 
   .meta {
@@ -447,8 +560,8 @@
   }
 
   fieldset {
-    background: rgba(255, 255, 255, .012);
-    border: 1px solid rgba(255, 255, 255, .075);
+    background: var(--card-tint);
+    border: 1px solid var(--border-soft);
     border-radius: 10px;
     margin-bottom: 16px;
     padding: 12px 16px 16px;
@@ -458,7 +571,7 @@
     padding: 2px 9px;
     border-radius: 999px;
     background: var(--accent-soft);
-    color: #cfe0ff;
+    color: var(--accent-text);
     font-size: 12px;
     font-weight: 650;
     letter-spacing: .15px;
@@ -471,8 +584,59 @@
   }
 
   .frow label {
-    color: #aeb6c2;
+    color: var(--label);
     font-size: 12.5px;
+  }
+
+  .flabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .flabel label {
+    min-width: 0;
+  }
+
+  .finfo {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .finfo:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .fhelp {
+    grid-column: 1 / -1;
+    margin: 2px 0 4px;
+    padding: 8px 10px;
+    border: 1px solid var(--help-border);
+    border-radius: 7px;
+    background: var(--help-bg);
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .fhelp[hidden] {
+    display: none;
   }
 
   .frow input,
@@ -534,9 +698,9 @@
     height: 56px;
     padding: 0 20px;
     gap: 10px;
-    background: rgba(27, 30, 35, .92);
+    background: var(--topbar);
     backdrop-filter: blur(14px);
-    border-top: 1px solid rgba(255, 255, 255, .075);
+    border-top: 1px solid var(--border-soft);
     box-shadow: 0 -12px 34px rgba(0, 0, 0, .28);
   }
 
@@ -555,8 +719,8 @@
   .badge {
     padding: 2px 9px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .045);
-    color: #c3cbd7;
+    background: var(--hover);
+    color: var(--muted);
   }
 
   .api-warning {
@@ -598,6 +762,23 @@
 
   .ch-item .name { font-weight: 500; }
 
+  .ch-item.hub-item {
+    display: block;
+    padding: 8px 10px;
+  }
+
+  .ch-item.hub-item .name {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .ch-item.hub-item .hub-sub {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
   #defaults-kind button.active {
     color: #fff;
     background: var(--accent-soft);
@@ -607,12 +788,12 @@
   ::-webkit-scrollbar { width: 9px; height: 9px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
-    background: #363d48;
+    background: var(--scrollbar);
     border: 2px solid transparent;
     background-clip: padding-box;
     border-radius: 999px;
   }
-  ::-webkit-scrollbar-thumb:hover { background: #4a5361; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); background-clip: padding-box; }
 
   @media (max-width: 980px) {
     .layout { grid-template-columns: 1fr; }
@@ -644,6 +825,11 @@
   <h1>YouTube Flow Config</h1>
   <div class="controls">
     <button id="btn-refresh" title="Refresh">&#8635;</button>
+    <select id="theme-select" title="Theme" aria-label="Theme">
+      <option value="system" data-i18n="themeSystem">System</option>
+      <option value="dark" data-i18n="themeDark">Dark</option>
+      <option value="light" data-i18n="themeLight">Light</option>
+    </select>
     <select id="lang">
       <option value="en">EN</option>
       <option value="pt">PT</option>
@@ -819,7 +1005,10 @@
       defaultsSaved: 'Defaults saved — new channels will use these values.',
       globalsTitle: 'Global settings',
       globalsHint: 'Changes apply to every channel that leaves the field empty (inheritance).',
-      refreshNow: 'Data refreshes live; use the button to reload.'
+      refreshNow: 'Data refreshes live; use the button to reload.',
+      themeSystem: 'System',
+      themeDark: 'Dark',
+      themeLight: 'Light'
     },
     pt: {
       tabChannels: 'Canais',
@@ -879,7 +1068,10 @@
       defaultsSaved: 'Padrões salvos — canais novos usarão estes valores.',
       globalsTitle: 'Configurações globais',
       globalsHint: 'Mudanças valem para todo canal que deixar o campo vazio (herança).',
-      refreshNow: 'Os dados atualizam ao vivo; use o botão para recarregar.'
+      refreshNow: 'Os dados atualizam ao vivo; use o botão para recarregar.',
+      themeSystem: 'Sistema',
+      themeDark: 'Escuro',
+      themeLight: 'Claro'
     }
   };
 
@@ -894,6 +1086,189 @@
   /* ------------------------------------------------------------ */
 
   function L(en, pt) { return { en: en, pt: pt }; }
+
+  var FIELD_HELP = {
+    refreshMinutes: L(
+      'Minutes between automatic refreshes. Empty uses the global value.',
+      'Minutos entre atualizações automáticas. Vazio usa o valor global.'
+    ),
+    activeHours: L(
+      'Hours when refreshes and opening are allowed. Empty means any time.',
+      'Horas em que atualizações e abertura são permitidas. Vazio = qualquer hora.'
+    ),
+    activeDays: L(
+      'Days when the action is active, e.g. mon-fri. Empty means every day.',
+      'Dias em que a ação está ativa, ex.: seg-sex. Vazio = todos os dias.'
+    ),
+    dynamicWindows: L(
+      'Learn the channel usual publish times and refresh more often around them.',
+      'Aprende os horários habituais do canal e atualiza mais perto deles.'
+    ),
+    windowIntervalMin: L(
+      'Minimum minutes between checks inside a learned publish window.',
+      'Minutos mínimos entre verificações dentro de uma janela aprendida.'
+    ),
+    idleSeconds: L(
+      'Seconds before returning to the idle image. 0 means never.',
+      'Segundos até voltar à imagem idle. 0 = nunca.'
+    ),
+    videoCount: L(
+      'How many videos to keep for the list. Empty uses the global value.',
+      'Quantos vídeos manter na lista. Vazio usa o valor global.'
+    ),
+    watchedDays: L(
+      'Only treat videos from the last N days as unwatched. Empty uses global; 0 means any age.',
+      'Só considera vídeos dos últimos N dias como não assistidos. Vazio usa o global; 0 = qualquer idade.'
+    ),
+    ignoreShorts: L(
+      'Ignore videos up to 3 minutes (Shorts).',
+      'Ignorar vídeos até 3 minutos (Shorts).'
+    ),
+    shortsMaxMinutes: L(
+      'Maximum length in minutes for a video to be treated as a Short.',
+      'Duração máxima em minutos para um vídeo ser tratado como Short.'
+    ),
+    ignoreKeywords: L(
+      'Comma-separated words; matching titles are ignored.',
+      'Palavras separadas por vírgulas; títulos correspondentes são ignorados.'
+    ),
+    displayMode: L(
+      'What the key shows: oldest unwatched, latest video, or the channel image.',
+      'O que a tecla mostra: não assistido mais antigo, vídeo mais recente ou imagem do canal.'
+    ),
+    showCount: L(
+      'Show the number of unwatched videos in the footer.',
+      'Mostrar o número de vídeos não assistidos no rodapé.'
+    ),
+    idleTitle: L(
+      'Footer label when idle. Empty means the channel title or no title.',
+      'Rótulo do rodapé em idle. Vazio = título do canal ou sem título.'
+    ),
+    checkLive: L(
+      'Detect when the channel is live and show the LIVE badge.',
+      'Detetar quando o canal está ao vivo e mostrar o badge LIVE.'
+    ),
+    livePriorityImage: L(
+      'While live, show the live thumbnail instead of the normal image.',
+      'Durante a live, mostrar a thumbnail da live em vez da imagem normal.'
+    ),
+    livePriorityOpen: L(
+      'While live, pressing opens the live stream.',
+      'Durante a live, pressionar abre a transmissão.'
+    ),
+    playbackSpeed: L(
+      'Playback speed after opening. 1 = normal. macOS only.',
+      'Velocidade após abrir. 1 = normal. Apenas macOS.'
+    ),
+    videoQuality: L(
+      'Requested playback quality. The closest available is used. Premium needs YouTube Premium.',
+      'Qualidade pedida. Usa a mais próxima disponível. Premium exige YouTube Premium.'
+    ),
+    autoLike: L(
+      'Click Like after opening. Requires Chrome, Brave, Edge or Safari on macOS.',
+      'Curtir após abrir. Requer Chrome, Brave, Edge ou Safari no macOS.'
+    ),
+    autoFullscreen: L(
+      'Send the YouTube fullscreen hotkey after opening. macOS only.',
+      'Enviar o atalho de ecrã inteiro após abrir. Apenas macOS.'
+    ),
+    browser: L(
+      'Browser used to open this action. System follows the global setting. Firefox opens only.',
+      'Navegador usado para abrir esta ação. Sistema segue o global. Firefox apenas abre.'
+    ),
+    pressAction: L(
+      'What pressing the key opens.',
+      'O que pressionar a tecla abre.'
+    ),
+    navMode: L(
+      'Knob browsing order: unwatched first, or unwatched only.',
+      'Ordem do knob: não assistidos primeiro ou apenas não assistidos.'
+    ),
+    apiKey: L(
+      'YouTube Data API key. Empty in an action uses the global key.',
+      'Chave da YouTube Data API. Vazio numa ação usa a chave global.'
+    ),
+    hubChannels: L(
+      'Channels in this hub, comma-separated. Each must also exist as a channel action.',
+      'Canais deste hub, separados por vírgulas. Cada um tem de existir também como ação de canal.'
+    ),
+    hubPress: L(
+      'What the hub opens: newest or oldest video across channels, or in list order.',
+      'O que o hub abre: vídeo mais recente ou mais antigo entre canais, ou na ordem da lista.'
+    ),
+    hubIdleTitle: L(
+      'Footer label for the hub when idle.',
+      'Rótulo do rodapé do hub em idle.'
+    ),
+    defVideoCount: L(
+      'Default video count for new hubs.',
+      'Número de vídeos padrão para novos hubs.'
+    ),
+    defWatchedDays: L(
+      'Default unwatched window for new hubs. Empty follows global; 0 means any age.',
+      'Janela de não assistidos padrão para novos hubs. Vazio segue o global; 0 = qualquer idade.'
+    ),
+    defRefreshMinutes: L(
+      'Default refresh interval for new hubs. Empty follows global.',
+      'Intervalo de atualização padrão para novos hubs. Vazio segue o global.'
+    ),
+    defIgnoreShorts: L(
+      'Default Shorts filter for new hubs.',
+      'Filtro de Shorts padrão para novos hubs.'
+    ),
+    defCheckLive: L(
+      'Default LIVE detection for new hubs.',
+      'Deteção LIVE padrão para novos hubs.'
+    ),
+    hubButtonImage: L(
+      'What the hub button shows: first video, first new video, or a custom image.',
+      'O que o botão do hub mostra: primeiro vídeo, primeiro novo ou imagem personalizada.'
+    ),
+    hubKnobPress: L(
+      'What pressing the hub knob opens.',
+      'O que pressionar o knob do hub abre.'
+    ),
+    hubIdleImage: L(
+      'What the hub knob shows when idle.',
+      'O que o knob do hub mostra em idle.'
+    ),
+    hubIcon: L(
+      'Custom image used by the hub button or idle view.',
+      'Imagem personalizada usada pelo botão ou idle do hub.'
+    ),
+    hubIconFile: L(
+      'Custom image used by the hub button or idle view.',
+      'Imagem personalizada usada pelo botão ou idle do hub.'
+    ),
+    safariWindow: L(
+      'Safari window strategy: active window, last opened window, or a new window.',
+      'Estratégia de janela do Safari: ativa, última aberta ou nova janela.'
+    ),
+    hours: L(
+      'Global active hours. Empty means any time. Overnight ranges are supported.',
+      'Horas ativas globais. Vazio = qualquer hora. Intervalos noturnos suportados.'
+    ),
+    days: L(
+      'Global active days. Empty means every day.',
+      'Dias ativos globais. Vazio = todos os dias.'
+    ),
+    avatarDays: L(
+      'Days between avatar and channel name refreshes.',
+      'Dias entre atualizações do avatar e nome do canal.'
+    ),
+    liveOffline: L(
+      'Footer word shown while a fixed live is offline.',
+      'Palavra do rodapé enquanto uma live fixa está offline.'
+    ),
+    liveUrl: L(
+      'Permanent watch?v= URL or video ID of the live.',
+      'URL permanente watch?v= ou ID do vídeo da live.'
+    ),
+    thumbMinutes: L(
+      'Minutes between live thumbnail refreshes.',
+      'Minutos entre atualizações da thumbnail da live.'
+    )
+  };
 
   var FIELDS = [
     { key: 'refreshMinutes', type: 'number', section: 'Schedule',
@@ -1605,6 +1980,9 @@
       input.value = value == null ? '' : value;
     }
 
+    input.name = f.key;
+    input.dataset.fieldKey = f.key;
+
     input.onchange = function () {
       var v = input.value;
 
@@ -1616,6 +1994,111 @@
     };
 
     return input;
+  }
+
+  function fieldHelpText(key) {
+    var help = FIELD_HELP[key];
+    if (!help) { return ''; }
+    return help[LANG] || help.en;
+  }
+
+  function decorateFieldInfo(root) {
+    if (!root) { return; }
+
+    root.querySelectorAll('label').forEach(function (label) {
+      if (label.closest('.flabel')) { return; }
+
+      var parent = label.parentElement;
+      if (!parent) { return; }
+
+      var control = null;
+      var node = label.nextElementSibling;
+
+      while (node && !control) {
+        if (node.matches('input, select, textarea')) {
+          control = node;
+        } else {
+          control = node.querySelector('input, select, textarea');
+        }
+        node = node.nextElementSibling;
+      }
+
+      if (!control) { return; }
+
+      var key = control.dataset.fieldKey || control.name;
+      var help = fieldHelpText(key);
+
+      if (!help) { return; }
+
+      var labelWrap = document.createElement('span');
+      labelWrap.className = 'flabel';
+      parent.insertBefore(labelWrap, label);
+      labelWrap.appendChild(label);
+
+      var info = document.createElement('button');
+      info.type = 'button';
+      info.className = 'finfo';
+      info.textContent = 'i';
+      info.title = L('Info', 'Informação')[LANG];
+      info.setAttribute('aria-label', L('Info', 'Informação')[LANG]);
+      info.setAttribute('aria-expanded', 'false');
+      labelWrap.appendChild(info);
+
+      var helpEl = document.createElement('div');
+      helpEl.className = 'fhelp';
+      helpEl.hidden = true;
+      helpEl.textContent = help;
+
+      var isPane =
+        parent.classList.contains('detail-pane') ||
+        parent.id === 'detail' ||
+        parent.id === 'live-detail' ||
+        parent.id === 'hub-detail';
+
+      var host = isPane && control.parentElement
+        ? control.parentElement
+        : parent;
+
+      host.appendChild(helpEl);
+
+      info.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        helpEl.hidden = !helpEl.hidden;
+        info.setAttribute(
+          'aria-expanded',
+          helpEl.hidden ? 'false' : 'true'
+        );
+      });
+    });
+  }
+
+  function watchFieldPanes() {
+    [
+      'detail',
+      'live-detail',
+      'hub-detail',
+      'globals-pane',
+      'defaults-pane'
+    ].forEach(function (id) {
+      var pane = document.getElementById(id);
+      if (!pane) { return; }
+
+      var scheduled = false;
+
+      var observer = new MutationObserver(function () {
+        if (scheduled) { return; }
+        scheduled = true;
+        setTimeout(function () {
+          scheduled = false;
+          decorateFieldInfo(pane);
+        }, 0);
+      });
+
+      observer.observe(pane, {
+        childList: true,
+        subtree: true
+      });
+    });
   }
 
   function renderDetail() {
@@ -2117,7 +2600,7 @@
       });
     };
     pane.appendChild(del);
-  }
+}
 
   /* ------------------------------------------------------------ */
   /* Hubs                                                          */
@@ -2167,13 +2650,11 @@
 
     state.hubs.forEach(function (h) {
       var d = document.createElement('div');
-      d.style.padding = '8px 10px';
-      d.style.borderBottom = '1px solid #333';
-      d.style.cursor = 'pointer';
-
-      if (h.context === selectedHubContext) {
-        d.style.background = '#2a4a6a';
-      }
+      d.className =
+        'ch-item hub-item' +
+        (h.context === selectedHubContext
+          ? ' selected'
+          : '');
 
       var hubName = h.settings.hubIdleTitle;
 
@@ -2185,6 +2666,7 @@
       }
 
       var title = document.createElement('div');
+      title.className = 'name';
       title.textContent =
         (hubName ? hubName + ' · ' : '') +
         (h.position ? h.position + ' · ' : '') +
@@ -2194,8 +2676,7 @@
       d.appendChild(title);
 
       var sub = document.createElement('div');
-      sub.className = 'muted';
-      sub.style.fontSize = '11px';
+      sub.className = 'hub-sub';
       sub.textContent =
         h.channels + ' ' + t('hubChannelsCount');
       d.appendChild(sub);
@@ -2217,6 +2698,8 @@
     var file = document.createElement('input');
     file.type = 'file';
     file.accept = 'image/*';
+    file.name = 'hubIconFile';
+    file.dataset.fieldKey = 'hubIconFile';
 
     var preview = document.createElement('img');
     preview.style.cssText = 'display:none;width:48px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #444;margin-top:4px;';
@@ -2446,7 +2929,7 @@
     pane.appendChild(iconLab);
 
     hubIconRow(hub, pane);
-  }
+}
   function renderApiWarning() {
     var el = document.getElementById('api-warning');
 
@@ -2714,7 +3197,7 @@
       row.appendChild(wrap);
       pane.appendChild(row);
     });
-  }
+}
 
   /* ------------------------------------------------------------ */
   /* Bulk edit                                                     */
@@ -3322,7 +3805,7 @@
         pane.appendChild(fieldset);
       });
     }
-  }
+}
 
   function loadDefaults() {
     return api('/api/defaults').then(function (s) {
@@ -3453,6 +3936,8 @@
       renderFilterValue();
       renderList();
       renderDetail();
+      renderLiveDetail();
+      renderHubDetail();
       renderGlobals();
       renderDiagnostics();
       renderDefaultsList();
@@ -3565,6 +4050,29 @@
       updateBulkBar();
     };
 
+  var THEME_KEY = 'ytflow-theme';
+  var themeSelect = document.getElementById('theme-select');
+  var savedTheme = 'system';
+
+  try {
+    savedTheme =
+      localStorage.getItem(THEME_KEY) || 'system';
+  } catch (_) {}
+
+  document.documentElement.dataset.theme = savedTheme;
+
+  if (themeSelect) {
+    themeSelect.value = savedTheme;
+    themeSelect.onchange = function () {
+      var value = themeSelect.value;
+      document.documentElement.dataset.theme = value;
+      try {
+        localStorage.setItem(THEME_KEY, value);
+      } catch (_) {}
+    };
+  }
+
+  watchFieldPanes();
   applyI18n();
   fillBulkField();
   populateFilterField();
