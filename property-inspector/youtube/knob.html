@@ -9,6 +9,11 @@
         href="../../libs/css/uspi.css"
     >
 
+    <link
+        rel="stylesheet"
+        href="pi.css"
+    >
+
     <script src="../../libs/js/constants.js"></script>
     <script src="../../libs/js/eventEmitter.js"></script>
     <script src="../../libs/js/timers.js"></script>
@@ -69,7 +74,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global API Key
+                API key
             </div>
 
             <input
@@ -92,7 +97,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Browser
+                Browser
             </div>
 
             <select class="uspi-item-value" name="globalBrowser">
@@ -106,10 +111,17 @@
 
         </div>
 
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default browser for opening links. Each action can override it.
+                </div>
+            </details>
+
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Safari window (macOS)
+                Safari window
             </div>
 
             <select class="uspi-item-value" name="globalSafariWindow">
@@ -120,17 +132,12 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
-                <summary data-localize>info</summary>
-                <div data-localize>
-                    Default browser for opening links. Each action can override it.
-                </div>
-            </details>
+            
 
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Active Hours
+                Active hours
             </div>
 
             <input
@@ -152,7 +159,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Active Days
+                Active days
             </div>
 
             <input
@@ -173,7 +180,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Videos
+                Videos
             </div>
 
             <input
@@ -197,7 +204,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Unwatched (days)
+                Unwatched days
             </div>
 
             <input
@@ -220,7 +227,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Avatar refresh (days)
+                Avatar (days)
             </div>
 
             <input
@@ -354,7 +361,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Window interval (min)
+                Window (min)
             </div>
 
             <input
@@ -442,7 +449,7 @@
         </details>        <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Shorts max duration (min)
+                Shorts max (min)
             </div>
 
             <input
@@ -467,7 +474,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Unwatched (days)
+                Unwatched days
             </div>
 
             <input
@@ -558,12 +565,7 @@
                     Footer shows N New with the number of unwatched videos. When it reaches 0, the Studio default title is shown again.
                 </div>
             </details>
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
-            <summary data-localize>info</summary>
-            <div data-localize>
-                Yes: the key flashes briefly when a new video is detected (not on the first load after registering or importing history).
-            </div>
-        </details>
+        
 
         <div class="uspi-item">
 
@@ -652,7 +654,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Idle return (sec)
+                Idle return (s)
             </div>
 
             <input

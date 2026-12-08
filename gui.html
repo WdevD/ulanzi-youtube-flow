@@ -256,6 +256,386 @@
     .layout { grid-template-columns: 1fr; }
     .list-pane { max-height: 300px; margin-bottom: 48px; }
   }
+
+  /* ==================================================================
+     Theme / layout pass
+     ================================================================== */
+  :root {
+    --bg: #131519;
+    --panel: #1b1e23;
+    --panel2: #232831;
+    --border: #303640;
+    --text: #e7eaf0;
+    --muted: #8e97a5;
+    --accent: #5b93f7;
+    --accent-soft: rgba(91, 147, 247, .14);
+    --ok: #4cc38a;
+    --err: #f06a6a;
+    --warn: #f0b35a;
+    --radius: 12px;
+    --shadow: 0 18px 45px rgba(0, 0, 0, .22);
+  }
+
+  html { color-scheme: dark; }
+
+  body {
+    font-size: 14px;
+    background:
+      radial-gradient(1100px 520px at 18% -10%, rgba(91, 147, 247, .08), transparent 62%),
+      radial-gradient(900px 500px at 92% 0%, rgba(76, 195, 138, .045), transparent 58%),
+      var(--bg);
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    min-height: 56px;
+    padding: 0 20px;
+    background: rgba(19, 21, 25, .86);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, .055);
+  }
+
+  header h1 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: .15px;
+  }
+
+  header h1::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 0 18px rgba(91, 147, 247, .6);
+  }
+
+  header .controls { gap: 10px; }
+  header .controls button,
+  header .controls select { height: 32px; }
+
+  nav {
+    position: sticky;
+    top: 56px;
+    z-index: 19;
+    gap: 3px;
+    padding: 8px 20px;
+    background: rgba(19, 21, 25, .86);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, .055);
+  }
+
+  nav button {
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--muted);
+    font-weight: 550;
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+
+  nav button:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, .045);
+  }
+
+  nav button.active {
+    color: #fff;
+    background: var(--accent-soft);
+    border-color: rgba(91, 147, 247, .24);
+    border-bottom-color: transparent;
+  }
+
+  main {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 20px 20px 82px;
+  }
+
+  .layout {
+    grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .list-pane,
+  .detail-pane {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .018), rgba(255, 255, 255, .006)), var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 0;
+  }
+
+  .list-pane {
+    overflow: hidden;
+    max-height: calc(100vh - 190px);
+  }
+
+  .detail-pane {
+    padding: 20px;
+    max-height: calc(100vh - 190px);
+  }
+
+  .detail-pane.tall {
+    max-height: calc(100vh - 138px);
+    margin-bottom: 0;
+  }
+
+  #search {
+    height: 34px;
+    margin: 10px 12px 8px;
+    width: calc(100% - 24px);
+    padding-left: 12px;
+  }
+
+  #filter-row { padding: 0 12px 8px; }
+  #list-header { padding: 4px 12px 8px; }
+
+  .ch-item {
+    margin: 1px 7px;
+    padding: 7px 10px;
+    border-bottom: 0;
+    border-radius: 7px;
+    transition: background 150ms ease, box-shadow 150ms ease;
+  }
+
+  .ch-item:hover { background: rgba(255, 255, 255, .045); }
+
+  .ch-item.selected {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .ch-item .dot {
+    width: 8px;
+    height: 8px;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .035);
+  }
+
+  .ch-item .count {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .045);
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .ch-item .count.has-new {
+    color: #dce9ff;
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px rgba(91, 147, 247, .2);
+  }
+
+  .detail-pane h2 {
+    margin: 0 0 14px;
+    padding-bottom: 12px;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: .1px;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+
+  .meta {
+    gap: 7px 18px;
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+
+  fieldset {
+    background: rgba(255, 255, 255, .012);
+    border: 1px solid rgba(255, 255, 255, .075);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    padding: 12px 16px 16px;
+  }
+
+  legend {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: #cfe0ff;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .15px;
+  }
+
+  .frow {
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 12px;
+    padding: 6px 0;
+  }
+
+  .frow label {
+    color: #aeb6c2;
+    font-size: 12.5px;
+  }
+
+  .frow input,
+  .frow select,
+  .frow textarea {
+    max-width: 460px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    border-radius: 7px;
+    transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 32px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  textarea { padding-top: 8px; padding-bottom: 8px; }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(91, 147, 247, .17);
+  }
+
+  button {
+    height: 32px;
+    padding: 0 12px;
+    font-weight: 550;
+  }
+
+  button:hover {
+    border-color: rgba(91, 147, 247, .7);
+    background: rgba(91, 147, 247, .08);
+  }
+
+  button.primary {
+    background: linear-gradient(180deg, #6ba0ff, #4f86ee);
+    border-color: #5b93f7;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(79, 134, 238, .22);
+  }
+
+  button.primary:hover {
+    filter: brightness(1.06);
+    background: linear-gradient(180deg, #75a7ff, #5790f3);
+  }
+
+  #bulkbar {
+    height: 56px;
+    padding: 0 20px;
+    gap: 10px;
+    background: rgba(27, 30, 35, .92);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255, 255, 255, .075);
+    box-shadow: 0 -12px 34px rgba(0, 0, 0, .28);
+  }
+
+  #bulkbar select,
+  #bulkbar input,
+  #bulkbar button { height: 32px; }
+
+  #toast {
+    bottom: 72px;
+    right: 20px;
+    border-radius: 10px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .35);
+    backdrop-filter: blur(12px);
+  }
+
+  .badge {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .045);
+    color: #c3cbd7;
+  }
+
+  .api-warning {
+    margin: 10px 20px 0;
+    padding: 10px 13px;
+    border: 1px solid rgba(240, 179, 90, .32);
+    border-radius: 10px;
+  }
+
+  .muted { color: var(--muted); }
+
+  ::selection {
+    background: rgba(91, 147, 247, .32);
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  #filter-clear {
+    width: 32px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  nav button:focus-visible,
+  .ch-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .ch-item .name { font-weight: 500; }
+
+  #defaults-kind button.active {
+    color: #fff;
+    background: var(--accent-soft);
+    border-color: rgba(91, 147, 247, .24);
+  }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #363d48;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #4a5361; background-clip: padding-box; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .list-pane { max-height: 320px; }
+    .detail-pane { max-height: none; }
+  }
+
+  @media (max-width: 640px) {
+    main { padding: 14px 12px 110px; }
+    header { padding: 0 12px; }
+    nav { padding: 6px 12px; overflow-x: auto; }
+    #bulkbar {
+      height: auto;
+      min-height: 56px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+    }
+    .frow { grid-template-columns: 1fr; gap: 4px; }
+    .frow input,
+    .frow select,
+    .frow textarea { max-width: 100%; }
+  }
+
 </style>
 </head>
 <body>
@@ -525,18 +905,18 @@
     { key: 'dynamicWindows', type: 'bool', section: 'Schedule',
       label: L('Dynamic windows', 'Janelas dinâmicas') },
     { key: 'windowIntervalMin', type: 'number', section: 'Schedule',
-      label: L('Window interval (min)', 'Intervalo da janela (min)') },
+      label: L('Window (min)', 'Janela (min)') },
     { key: 'idleSeconds', type: 'number', section: 'Schedule',
-      label: L('Idle return (sec)', 'Retorno ocioso (seg)') },
+      label: L('Idle return (s)', 'Retorno ocioso (s)') },
 
     { key: 'videoCount', type: 'number', section: 'Filters',
-      label: L('Videos (empty = global)', 'Vídeos (vazio = global)') },
+      label: L('Videos', 'Vídeos') },
     { key: 'watchedDays', type: 'number', section: 'Filters',
-      label: L('Unwatched (days, empty = global)', 'Não assistidos (dias, vazio = global)') },
+      label: L('Unwatched days', 'Dias não assistidos') },
     { key: 'ignoreShorts', type: 'bool', section: 'Filters',
       label: L('Ignore Shorts', 'Ignorar Shorts') },
     { key: 'shortsMaxMinutes', type: 'number', section: 'Filters',
-      label: L('Shorts max duration (min)', 'Duração máx. Short (min)') },
+      label: L('Shorts max (min)', 'Shorts máx. (min)') },
     { key: 'ignoreKeywords', type: 'text', section: 'Filters',
       label: L('Ignore keywords', 'Ignorar palavras-chave') },
 
@@ -559,7 +939,7 @@
       label: L('LIVE priority', 'Prioridade LIVE') },
 
     { key: 'playbackSpeed', type: 'number', section: 'Automation', step: '0.25',
-      label: L('Speed (1 = off)', 'Velocidade (1 = desligado)') },
+      label: L('Speed', 'Velocidade') },
     { key: 'videoQuality', type: 'select', section: 'Automation',
       label: L('Quality', 'Qualidade'),
       options: [
@@ -601,19 +981,19 @@
         ['refresh', L('Only refresh data', 'Apenas atualizar dados')]
       ] },
     { key: 'navMode', type: 'select', section: 'Behavior',
-      label: L('Navigation (knob)', 'Navegação (knob)'),
+      label: L('Navigation', 'Navegação'),
       options: [
         ['new-then-latest', L('Unwatched first (*), then the rest', 'Não assistidos primeiro (*), depois o resto')],
         ['new-only', L('Unwatched only', 'Somente não assistidos')]
       ] },
     { key: 'apiKey', type: 'password', section: 'Behavior',
-      label: L('API Key (empty = global)', 'API Key (vazio = global)') }
+      label: L('API key', 'Chave API') }
   ];
   var HUB_FIELDS = [
     { key: 'hubChannels', type: 'textarea', section: 'Hub', full: true,
       label: L('Hub channels', 'Canais do hub') },
     { key: 'hubPress', type: 'select', section: 'Hub',
-      label: L('On press (button)', 'Ao pressionar (botão)'),
+      label: L('On press', 'Ao pressionar'),
       options: [
         ['oldest-all', L('Oldest new video (any channel)', 'Vídeo novo mais antigo (qualquer canal)')],
         ['oldest-priority', L('Oldest new video, channels in list order', 'Mais antigo, na ordem da lista')],
@@ -624,18 +1004,18 @@
     { key: 'hubIdleTitle', type: 'text', section: 'Hub',
       label: L('Idle title', 'Título em idle') },
     { key: 'idleSeconds', type: 'number', section: 'Knob display',
-      label: L('Idle return (sec)', 'Retorno ocioso (seg)') },
+      label: L('Idle return (s)', 'Retorno ocioso (s)') },
 
     { key: 'defVideoCount', type: 'number', section: 'Defaults',
-      label: L('Default videos', 'Vídeos padrão') },
+      label: L('Videos', 'Vídeos') },
     { key: 'defWatchedDays', type: 'number', section: 'Defaults',
-      label: L('Default unwatched (days)', 'Não assistidos padrão (dias)') },
+      label: L('Unwatched days', 'Dias não assistidos') },
     { key: 'defRefreshMinutes', type: 'number', section: 'Defaults',
-      label: L('Default refresh (min)', 'Atualização padrão (min)') },
+      label: L('Refresh (min)', 'Atualização (min)') },
     { key: 'defIgnoreShorts', type: 'bool', section: 'Defaults',
-      label: L('Default ignore Shorts', 'Ignorar Shorts (padrão)') },
+      label: L('Ignore Shorts', 'Ignorar Shorts') },
     { key: 'defCheckLive', type: 'bool', section: 'Defaults',
-      label: L('Default detect LIVE', 'Detectar LIVE (padrão)') },
+      label: L('Detect LIVE', 'Detectar LIVE') },
 
     { key: 'hubButtonImage', type: 'select', section: 'Button display',
       label: L('Button image', 'Imagem do botão'),
@@ -646,12 +1026,12 @@
       ] },
 
     { key: 'hubKnobPress', type: 'select', section: 'Knob display',
-      label: L('On press (knob)', 'Ao pressionar (knob)'),
+      label: L('On press', 'Ao pressionar'),
       options: [
         ['screen', L('Play the video on screen', 'Reproduzir o vídeo na tela')]
       ] },
     { key: 'hubIdleImage', type: 'select', section: 'Knob display',
-      label: L('Idle image (knob)', 'Imagem em idle (knob)'),
+      label: L('Idle image', 'Imagem em idle'),
       options: [
         ['video', L('First video of the list', 'Primeiro vídeo da lista')],
         ['last', L('Last browsed video (freeze list)', 'Último vídeo navegado (congelar lista)')],
@@ -676,9 +1056,9 @@
 
   var GLOBAL_FIELDS = [
     { key: 'apiKey', type: 'password',
-      label: L('Global API Key', 'API Key global') },
+      label: L('API key', 'Chave API') },
     { key: 'browser', type: 'select',
-      label: L('Global Browser', 'Navegador global'),
+      label: L('Browser', 'Navegador'),
       options: [
         ['system', L('System default', 'Padrão do sistema')],
         ['safari', 'Safari'],
@@ -688,24 +1068,24 @@
         ['edge', 'Microsoft Edge']
       ] },
     { key: 'safariWindow', type: 'select',
-      label: L('Safari window (macOS)', 'Janela do Safari (macOS)'),
+      label: L('Safari window', 'Janela do Safari'),
       options: [
         ['active', L('Active window', 'Janela ativa')],
         ['last', L('Last opened window', 'Última janela aberta')],
         ['new', L('New window', 'Nova janela')]
       ] },
     { key: 'hours', type: 'text',
-      label: L('Global Active Hours', 'Horas ativas (global)') },
+      label: L('Active hours', 'Horas ativas') },
     { key: 'days', type: 'text',
-      label: L('Global Active Days', 'Dias ativos (global)') },
+      label: L('Active days', 'Dias ativos') },
     { key: 'avatarDays', type: 'number',
-      label: L('Avatar refresh (days)', 'Atualização do avatar (dias)') },
+      label: L('Avatar (days)', 'Avatar (dias)') },
     { key: 'videoCount', type: 'number',
-      label: L('Global Videos', 'Vídeos (global)') },
+      label: L('Videos', 'Vídeos') },
     { key: 'watchedDays', type: 'number',
-      label: L('Global Unwatched (days)', 'Não assistidos, dias (global)') },
+      label: L('Unwatched days', 'Dias não assistidos') },
     { key: 'liveOffline', type: 'text',
-      label: L('Global live offline word (lives)', 'Palavra quando a live cair (lives)') }
+      label: L('Offline word', 'Palavra offline') }
   ];
 
   /* ------------------------------------------------------------ */
@@ -1138,7 +1518,9 @@
           ch.channelName || ch.channelId;
 
         var count = document.createElement('span');
-        count.className = 'count';
+        count.className =
+          'count' +
+          (ch.meta.unwatchedCount > 0 ? ' has-new' : '');
         count.textContent =
           ch.meta.unwatchedCount + ' New';
 
@@ -1421,9 +1803,9 @@
 
   var LIVE_FIELDS = [
     { key: 'liveUrl', type: 'text',
-      label: L('Live URL (watch?v=)', 'URL da live (watch?v=)') },
+      label: L('Live URL', 'URL da live') },
     { key: 'idleTitle', type: 'text',
-      label: L('Title (empty = none)', 'Título (vazio = nenhum)') },
+      label: L('Title', 'Título') },
     { key: 'thumbMinutes', type: 'number',
       label: L('Thumb refresh (min)', 'Atualização da thumb (min)') },
     { key: 'videoQuality', type: 'select',

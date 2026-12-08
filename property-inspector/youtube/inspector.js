@@ -118,8 +118,8 @@
          */
         if (!document.getElementById('open-config-gui')) {
             const row = document.createElement('div');
-            row.className = 'uspi-item';
-            row.style.margin = '0 0 10px';
+            row.className =
+                'uspi-item uspi-item-action';
 
             const button = document.createElement('button');
             button.type = 'button';
@@ -160,7 +160,6 @@
             'autoLike',
             'autoFullscreen',
             'browser',
-            'globalSafariWindow',
             'idleSeconds',
             'navMode',
             'livePriorityImage',
@@ -178,6 +177,21 @@
             'hubIdleImage',
             'hubIdleTitle'
         ]);
+
+        const GLOBAL_FIELDS = [
+            'globalApiKey',
+            'globalBrowser',
+            'globalSafariWindow',
+            'globalHours',
+            'globalDays',
+            'globalAvatarDays',
+            'globalVideoCount',
+            'globalWatchedDays',
+            'globalLiveOffline'
+        ];
+
+        const GLOBAL_FIELD_SET =
+            new Set(GLOBAL_FIELDS);
 
         const MAC_ONLY_FIELDS = new Set([
             'videoQuality',
@@ -198,6 +212,164 @@
                 .startsWith('pt');
 
         const ADVANCED_KEY = 'ytflow-advanced-open';
+
+        function markWideItems() {
+            form.querySelectorAll('.uspi-item').forEach(
+                (item) => {
+                    if (item.querySelector('textarea')) {
+                        item.classList.add('uspi-item-wide');
+                    }
+
+                    if (
+                        item.querySelector('input[type="file"]') ||
+                        item.querySelectorAll(
+                            'input:not([type="hidden"]), select, textarea'
+                        ).length > 1
+                    ) {
+                        item.classList.add('uspi-item-stack');
+                    }
+                }
+            );
+        }
+
+        function groupGlobalFields() {
+            const globalItems = [
+                ...form.querySelectorAll('.uspi-item')
+            ].filter((item) => {
+                const control = item.querySelector('[name]');
+                return (
+                    control &&
+                    GLOBAL_FIELD_SET.has(control.name)
+                );
+            });
+
+            if (!globalItems.length) {
+                return;
+            }
+
+            const details =
+                document.createElement('details');
+            details.id = 'global-section';
+
+            const summary =
+                document.createElement('summary');
+            summary.style.cursor = 'pointer';
+            details.appendChild(summary);
+
+            const body = document.createElement('div');
+            body.className = 'pi-details-body';
+            details.appendChild(body);
+
+            globalItems.forEach((item) => {
+                const nodes = [item];
+                let next = item.nextElementSibling;
+
+                while (
+                    next &&
+                    next.classList.contains('uspi-info')
+                ) {
+                    nodes.push(next);
+                    next = next.nextElementSibling;
+                }
+
+                const control =
+                    item.querySelector('[name]');
+                const hiddenOnThisHost =
+                    !isMacHost &&
+                    control &&
+                    control.name === 'globalSafariWindow';
+
+                nodes.forEach((node) => {
+                    if (hiddenOnThisHost) {
+                        node.style.display = 'none';
+                    }
+
+                    body.appendChild(node);
+                });
+            });
+
+            const status =
+                document.getElementById(
+                    'connection-status'
+                );
+
+            if (status && status.parentNode === form) {
+                form.insertBefore(details, status);
+            } else {
+                form.appendChild(details);
+            }
+
+            const KEY = 'ytflow-global-open';
+
+            try {
+                details.open =
+                    localStorage.getItem(KEY) === '1';
+            } catch (_) {}
+
+            details.addEventListener('toggle', () => {
+                try {
+                    localStorage.setItem(
+                        KEY,
+                        details.open ? '1' : '0'
+                    );
+                } catch (_) {}
+            });
+
+            const keyInput = form.elements['globalApiKey'];
+            const base = isPortuguese
+                ? 'Configurações globais'
+                : 'Global settings';
+            const missingText = isPortuguese
+                ? ' — API key em falta'
+                : ' — API key missing';
+
+            function updateSummary() {
+                const typed = keyInput
+                    ? String(keyInput.value || '').trim()
+                    : '';
+                const state = keyInput
+                    ? keyInput.dataset.hasKey
+                    : undefined;
+                const missing =
+                    state === '0' && !typed;
+
+                summary.textContent =
+                    base + (missing ? missingText : '');
+                summary.classList.toggle(
+                    'pi-details-warning',
+                    missing
+                );
+
+                if (missing) {
+                    try {
+                        if (
+                            localStorage.getItem(KEY) ===
+                            null
+                        ) {
+                            details.open = true;
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            if (keyInput) {
+                keyInput.addEventListener(
+                    'input',
+                    updateSummary
+                );
+                keyInput.addEventListener(
+                    'change',
+                    updateSummary
+                );
+                keyInput.addEventListener(
+                    'ytflow-apikey-state',
+                    updateSummary
+                );
+            }
+
+            updateSummary();
+            setTimeout(updateSummary, 800);
+        }
 
         /*
          * Move advanced fields into a native
@@ -318,7 +490,9 @@
             });
         }
 
+        markWideItems();
         groupAdvancedFields();
+        groupGlobalFields();
 
         /* ------------------------------------------------------------ */
         /* Fields                                                        */
@@ -790,18 +964,6 @@
             );
         }
 
-        const GLOBAL_FIELDS = [
-            'globalApiKey',
-            'globalBrowser',
-            'globalSafariWindow',
-            'globalHours',
-            'globalDays',
-            'globalAvatarDays',
-            'globalVideoCount',
-            'globalWatchedDays',
-            'globalLiveOffline'
-        ];
-
         /*
          * Timestamp of the last global field edit.
          * A 'global-settings' push that arrives
@@ -824,6 +986,11 @@
             el.placeholder = hasKey
                 ? '•••••••• (set — leave blank to keep)'
                 : 'AIza...';
+
+            el.dataset.hasKey = hasKey ? '1' : '0';
+            el.dispatchEvent(
+                new Event('ytflow-apikey-state')
+            );
         }
 
         function readField(name) {

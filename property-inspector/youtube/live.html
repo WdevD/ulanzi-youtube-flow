@@ -9,6 +9,11 @@
         href="../../libs/css/uspi.css"
     >
 
+    <link
+        rel="stylesheet"
+        href="pi.css"
+    >
+
     <script src="../../libs/js/constants.js"></script>
     <script src="../../libs/js/eventEmitter.js"></script>
     <script src="../../libs/js/timers.js"></script>
@@ -49,7 +54,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Browser
+                Browser
             </div>
 
             <select class="uspi-item-value" name="globalBrowser">
@@ -63,10 +68,17 @@
 
         </div>
 
+        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
+                <summary data-localize>info</summary>
+                <div data-localize>
+                    Default browser for opening links. The live action can override it below.
+                </div>
+            </details>
+
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Safari window (macOS)
+                Safari window
             </div>
 
             <select class="uspi-item-value" name="globalSafariWindow">
@@ -77,17 +89,12 @@
 
         </div>
 
-            <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
-                <summary data-localize>info</summary>
-                <div data-localize>
-                    Default browser for opening links. The live action can override it below.
-                </div>
-            </details>
+            
 
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global live offline word
+                Offline word
             </div>
 
             <input

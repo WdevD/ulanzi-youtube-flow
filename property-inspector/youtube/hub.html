@@ -9,6 +9,11 @@
         href="../../libs/css/uspi.css"
     >
 
+    <link
+        rel="stylesheet"
+        href="pi.css"
+    >
+
     <script src="../../libs/js/constants.js"></script>
     <script src="../../libs/js/eventEmitter.js"></script>
     <script src="../../libs/js/timers.js"></script>
@@ -49,7 +54,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global API Key
+                API key
             </div>
 
             <input
@@ -72,7 +77,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Browser
+                Browser
             </div>
 
             <select class="uspi-item-value" name="globalBrowser">
@@ -89,7 +94,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Safari window (macOS)
+                Safari window
             </div>
 
             <select class="uspi-item-value" name="globalSafariWindow">
@@ -103,7 +108,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Active Hours
+                Active hours
             </div>
 
             <input
@@ -118,7 +123,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Active Days
+                Active days
             </div>
 
             <input
@@ -133,7 +138,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Videos
+                Videos
             </div>
 
             <input
@@ -157,7 +162,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Global Unwatched (days)
+                Unwatched days
             </div>
 
             <input
@@ -180,7 +185,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Avatar refresh (days)
+                Avatar (days)
             </div>
 
             <input
@@ -238,7 +243,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Default videos
+                Videos
             </div>
 
             <input
@@ -262,7 +267,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Default unwatched (days)
+                Unwatched days
             </div>
 
             <input
@@ -278,7 +283,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Default refresh (min)
+                Refresh (min)
             </div>
 
             <input
@@ -294,7 +299,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Default ignore Shorts
+                Ignore Shorts
             </div>
 
             <select class="uspi-item-value" name="defIgnoreShorts">
@@ -307,7 +312,7 @@
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Default detect LIVE
+                Detect LIVE
             </div>
 
             <select class="uspi-item-value" name="defCheckLive">
@@ -474,7 +479,7 @@ Knob only: what the knob shows when idle (after the idle timeout). First video: 
         <div class="uspi-item">
 
             <div class="uspi-item-label" data-localize>
-                Idle return (sec)
+                Idle return (s)
             </div>
 
             <input
@@ -494,12 +499,7 @@ Knob only: what the knob shows when idle (after the idle timeout). First video: 
             </div>
         </details>
 
-        <details class="uspi-info" style="margin:-4px 0 10px; padding:0 12px; font-size:11px;">
-            <summary data-localize>info</summary>
-            <div data-localize>
-                Yes: the hub flashes briefly when ANY of its channels detects a new video (not on the first load after importing history).
-            </div>
-        </details>
+        
 
         <div
             id="connection-status"
