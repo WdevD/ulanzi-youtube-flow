@@ -1200,9 +1200,21 @@
     };
   }
 
-  /* English is the default for new installations. */
+  /*
+   * Auto-detect the system language on first run. Only English and
+   * Portuguese (pt_PT) are supported today; anything else falls back
+   * to English.
+   */
+  function detectLanguage() {
+    var nav = String(
+      navigator.language || navigator.userLanguage || 'en'
+    ).toLowerCase();
+
+    return nav.indexOf('pt') === 0 ? 'pt_PT' : 'en';
+  }
+
   var storedLang =
-    localStorage.getItem('ytflow-gui-lang') || 'en';
+    localStorage.getItem('ytflow-gui-lang') || detectLanguage();
 
   /* "pt" was the old value; accept it so saved preferences survive. */
   if (storedLang === 'pt') {
@@ -1214,8 +1226,6 @@
   }
 
   var LANG = storedLang;
-
-  var LANG = localStorage.getItem('ytflow-gui-lang') || 'en';
 
   function t(key) {
     return (T[LANG] && T[LANG][key]) || T.en[key] || key;

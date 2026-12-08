@@ -38,6 +38,13 @@
   }
 
   function main() {
+    /*
+     * PI strings live in pi-i18n.js; English stays the fallback when
+     * that script is unavailable.
+     */
+    const piT = (key, fallback) =>
+      typeof window.YTFLOW_PI_T === "function" ? window.YTFLOW_PI_T(key) : fallback;
+
     /* ------------------------------------------------------------ */
     /* SDK method check                                              */
     /* ------------------------------------------------------------ */
@@ -89,7 +96,7 @@
       button.className = "uspi-item-value";
       button.style.width = "100%";
       button.style.cursor = "pointer";
-      button.textContent = "Open configuration GUI";
+      button.textContent = piT("openGui", "Open configuration GUI");
 
       button.addEventListener("click", () => {
         $UD.sendToPlugin({
@@ -233,8 +240,8 @@
       });
 
       const keyInput = form.elements["globalApiKey"];
-      const base = "Global settings";
-      const missingText = " — API key missing";
+      const base = piT("globalSettings", "Global settings");
+      const missingText = piT("apiKeyMissingSuffix", " — API key missing");
 
       function updateSummary() {
         const typed = keyInput ? String(keyInput.value || "").trim() : "";
@@ -290,7 +297,7 @@
       const summary = document.createElement("summary");
       summary.style.cursor = "pointer";
       summary.style.fontSize = "12px";
-      summary.textContent = "Advanced options";
+      summary.textContent = piT("advancedOptions", "Advanced options");
       details.appendChild(summary);
 
       const body = document.createElement("div");
@@ -300,8 +307,10 @@
         const note = document.createElement("p");
         note.style.fontSize = "11px";
         note.style.color = "#c9a227";
-        note.textContent =
-          "Windows: speed and fullscreen work; quality and auto-like are macOS-only.";
+        note.textContent = piT(
+          "windowsNote",
+          "Windows: speed and fullscreen work; quality and auto-like are macOS-only."
+        );
         body.appendChild(note);
       }
 

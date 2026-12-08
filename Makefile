@@ -40,6 +40,7 @@ check:
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/locales.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/view-browse.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check property-inspector/youtube/inspector.js
+	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check property-inspector/youtube/pi-i18n.js
 
 test:
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --test tests/
@@ -53,11 +54,11 @@ package:
 # Print the authenticated config-GUI URL (token lives in the installed plugin).
 lint:
 	@command -v eslint >/dev/null 2>&1 || { echo "eslint not found — install it or use CI"; exit 1; }
-	eslint plugin/app.js plugin/lib tests property-inspector/youtube/inspector.js
+	eslint plugin/app.js plugin/lib tests property-inspector/youtube/inspector.js property-inspector/youtube/pi-i18n.js
 
 format:
 	@command -v prettier >/dev/null 2>&1 || { echo "prettier not found — install it or use CI"; exit 1; }
-	prettier --write plugin/app.js "plugin/lib/**/*.js" "tests/**/*.js" property-inspector/youtube/inspector.js eslint.config.js package.json
+	prettier --write plugin/app.js "plugin/lib/**/*.js" "tests/**/*.js" property-inspector/youtube/inspector.js property-inspector/youtube/pi-i18n.js eslint.config.js package.json
 
 gui-url:
 	@T="$$HOME/Library/Application Support/Ulanzi/UlanziDeck/Plugins/com.ulanzi.YouTubeFlow.ulanziPlugin"; \
