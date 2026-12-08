@@ -104,6 +104,7 @@ done
 "$NODE" --check "$OUT_DIR/plugin/lib/render.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/db-store.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/locales.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/video-filter.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/view-browse.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/pi-i18n.js"

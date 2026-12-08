@@ -64,6 +64,8 @@ import { createImagePipeline } from "./lib/images.js";
 
 import { loadGuiLocales } from "./lib/locales.js";
 
+import { filterVideos } from "./lib/video-filter.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -2695,18 +2697,23 @@ async function getChannelMeta(rec) {
   return channel;
 }
 
-async function getVideos(rec, fetchCount) {
-  const result = await youtube(
-    "playlistItems",
-    {
-      part: "snippet",
-      playlistId: rec.uploadsPlaylist,
-      maxResults: String(fetchCount || effectiveVideoCount(rec))
-    },
-    effectiveApiKey(rec)
-  );
+async function getUploadsPage(rec, pageToken) {
+  const params = {
+    part: "snippet",
+    playlistId: rec.uploadsPlaylist,
+    maxResults: "50"
+  };
 
-  return (result.items || []).map(mapPlaylistItem).filter(Boolean);
+  if (pageToken) {
+    params.pageToken = pageToken;
+  }
+
+  const result = await youtube("playlistItems", params, effectiveApiKey(rec));
+
+  return {
+    videos: (result.items || []).map(mapPlaylistItem).filter(Boolean),
+    nextPageToken: result.nextPageToken || null
+  };
 }
 
 /*
@@ -2730,27 +2737,11 @@ async function importHistory(rec) {
   let pageToken = rec.importPageToken || null;
 
   for (let page = 0; page < 6; page += 1) {
-    const params = {
-      part: "snippet",
-      playlistId: rec.uploadsPlaylist,
-      maxResults: "50"
-    };
+    const page = await getUploadsPage(rec, pageToken);
 
-    if (pageToken) {
-      params.pageToken = pageToken;
-    }
+    out.push(...page.videos);
 
-    const result = await youtube("playlistItems", params, effectiveApiKey(rec));
-
-    for (const item of result.items || []) {
-      const video = mapPlaylistItem(item);
-
-      if (video) {
-        out.push(video);
-      }
-    }
-
-    pageToken = result.nextPageToken || null;
+    pageToken = page.nextPageToken;
 
     /*
      * Checkpoint AFTER each page: the
@@ -2773,12 +2764,13 @@ async function importHistory(rec) {
 }
 
 /*
- * videos.list: up to 50 ids in ONE quota
- * unit — serves LIVE detection, Shorts
- * identification and upcoming premieres.
+ * videos.list: 50 ids per quota unit — serves LIVE detection, Shorts
+ * identification and upcoming premieres. Larger lists (the one-time
+ * history import) are split into batches.
  */
 async function getVideoDetails(rec, videos) {
-  const ids = (videos || rec.videos).slice(0, 50).map((video) => video.id);
+  const source = videos || rec.videos;
+  const ids = source.map((video) => video.id);
 
   if (!ids.length) {
     return {
@@ -2788,52 +2780,124 @@ async function getVideoDetails(rec, videos) {
     };
   }
 
-  const result = await youtube(
-    "videos",
-    {
-      part: "contentDetails,liveStreamingDetails",
-      id: ids.join(",")
-    },
-    effectiveApiKey(rec)
-  );
-
   let liveVideo = null;
 
   const shorts = new Set();
   const upcoming = new Set();
 
-  const source = videos || rec.videos;
+  for (let offset = 0; offset < ids.length; offset += 50) {
+    const result = await youtube(
+      "videos",
+      {
+        part: "contentDetails,liveStreamingDetails",
+        id: ids.slice(offset, offset + 50).join(",")
+      },
+      effectiveApiKey(rec)
+    );
 
-  for (const item of result.items || []) {
-    const lsd = item.liveStreamingDetails;
+    for (const item of result.items || []) {
+      const lsd = item.liveStreamingDetails;
 
-    if (lsd?.scheduledStartTime && !lsd?.actualStartTime) {
-      upcoming.add(item.id);
-      continue;
-    }
+      if (lsd?.scheduledStartTime && !lsd?.actualStartTime) {
+        upcoming.add(item.id);
+        continue;
+      }
 
-    if (lsd?.actualStartTime && !lsd?.actualEndTime && !liveVideo) {
-      liveVideo = source.find((video) => video.id === item.id) || null;
-    }
+      if (lsd?.actualStartTime && !lsd?.actualEndTime && !liveVideo) {
+        liveVideo = source.find((video) => video.id === item.id) || null;
+      }
 
-    const seconds = isoDurationSeconds(item.contentDetails?.duration);
+      const seconds = isoDurationSeconds(item.contentDetails?.duration);
 
-    /*
-     * Shorts: comparing against the
-     * configured max duration in minutes
-     * (default 3 = the current YouTube
-     * Shorts definition).
-     */
-    const mins = Number(rec.shortsMaxMinutes);
+      /*
+       * Shorts: comparing against the
+       * configured max duration in minutes
+       * (default 3 = the current YouTube
+       * Shorts definition).
+       */
+      const mins = Number(rec.shortsMaxMinutes);
 
-    const maxSeconds = (Number.isFinite(mins) ? Math.max(0, mins) : 3) * 60;
+      const maxSeconds = (Number.isFinite(mins) ? Math.max(0, mins) : 3) * 60;
 
-    if (seconds > 0 && seconds <= maxSeconds) {
-      shorts.add(item.id);
+      if (seconds > 0 && seconds <= maxSeconds) {
+        shorts.add(item.id);
+      }
     }
   }
 
   return { liveVideo, shorts, upcoming };
+}
+
+function filterVideoBatch(rec, videos, details) {
+  return filterVideos(videos, {
+    ignoreShorts: rec.ignoreShorts,
+    shorts: details.shorts,
+    upcoming: details.upcoming,
+    keywords: parseKeywordList(rec.ignoreKeywords)
+  });
+}
+
+/*
+ * Keep paging through uploads until the target number of usable videos
+ * is collected. Channels that post mostly Shorts can fill a whole page
+ * with clips, so a single page would otherwise produce a tiny count.
+ */
+const MAX_SCAN_PAGES = 6;
+
+async function fetchVideosAdaptive(rec) {
+  const target = effectiveVideoCount(rec);
+  const kept = [];
+  const shorts = new Set();
+  const upcoming = new Set();
+
+  let liveVideo = null;
+  let pageToken = null;
+  let pages = 0;
+
+  while (pages < MAX_SCAN_PAGES && kept.length < target) {
+    const page = await getUploadsPage(rec, pageToken);
+
+    if (!page.videos.length) {
+      break;
+    }
+
+    const details = await getVideoDetails(rec, page.videos);
+
+    for (const id of details.shorts) {
+      shorts.add(id);
+    }
+
+    for (const id of details.upcoming) {
+      upcoming.add(id);
+    }
+
+    if (!liveVideo && details.liveVideo) {
+      liveVideo = details.liveVideo;
+    }
+
+    kept.push(...filterVideoBatch(rec, page.videos, details));
+
+    pageToken = page.nextPageToken;
+    pages += 1;
+
+    if (!pageToken) {
+      break;
+    }
+  }
+
+  const videos = kept.slice(0, target);
+
+  if (pages > 1 || shorts.size || upcoming.size) {
+    log(
+      `scan: ${pages} page(s), ${shorts.size} shorts${rec.ignoreShorts ? "" : " (off)"}, ${upcoming.size} upcoming — kept ${videos.length} (target ${target}) [${rec.channelId}]`
+    );
+  }
+
+  return {
+    videos,
+    details: { liveVideo, shorts, upcoming },
+    pages
+  };
 }
 
 function avatarBlobFile(rec) {
@@ -2997,13 +3061,13 @@ async function refreshChannel(rec) {
        * no separate list-refresh policies.
        */
       let videos = null;
+      let details = null;
 
       if (rec.historyImported !== true) {
         /*
-         * First cycle for this record (or
-         * pre-feature record): import the
-         * publish history once and feed it
-         * straight into the pipeline.
+         * First cycle for this record (or pre-feature record): import
+         * the publish history once and feed it straight into the
+         * pipeline.
          */
         videos = await importHistory(rec);
 
@@ -3030,58 +3094,24 @@ async function refreshChannel(rec) {
             rec.refreshMinutes = auto;
           }
         }
-      } else {
-        const fetchCount = rec.ignoreShorts
-          ? Math.min(50, effectiveVideoCount(rec) * 3)
-          : effectiveVideoCount(rec);
 
-        videos = await getVideos(rec, fetchCount);
+        details = await getVideoDetails(rec, videos);
+        videos = filterVideoBatch(rec, videos, details).slice(0, effectiveVideoCount(rec));
+
+        if (details.shorts.size || details.upcoming.size) {
+          log(
+            `history: ${details.shorts.size} shorts${rec.ignoreShorts ? "" : " (off)"}, ${details.upcoming.size} upcoming — kept ${videos.length} (target ${effectiveVideoCount(rec)}) [${rec.channelId}]`
+          );
+        }
+      } else {
+        const scan = await fetchVideosAdaptive(rec);
+
+        videos = scan.videos;
+        details = scan.details;
       }
 
       rec.listStale = false;
       rec.lastFetch = Date.now();
-
-      const details = await getVideoDetails(rec, videos);
-
-      const excluded = new Set([...(rec.ignoreShorts ? details.shorts : []), ...details.upcoming]);
-
-      if (excluded.size) {
-        const kept = videos.filter((video) => !excluded.has(video.id));
-
-        log(
-          `excluded: ${details.shorts.size} shorts${rec.ignoreShorts ? "" : " (off)"}, ${details.upcoming.size} upcoming — kept ${kept.length} (target ${effectiveVideoCount(rec)}) [${rec.channelId}]`
-        );
-
-        videos = kept;
-      }
-
-      /*
-       * Keyword exclusion (title or
-       * description), case-insensitive.
-       */
-      const keywords = parseKeywordList(rec.ignoreKeywords);
-
-      if (keywords.length) {
-        const before = videos.length;
-
-        videos = videos.filter((video) => {
-          const title = String(video.title || "").toLowerCase();
-
-          const description = String(video.description || "").toLowerCase();
-
-          return !keywords.some(
-            (keyword) => title.includes(keyword) || description.includes(keyword)
-          );
-        });
-
-        const removedKeywords = before - videos.length;
-
-        if (removedKeywords > 0) {
-          log(`excluded: ${removedKeywords} video(s) by keyword(s) [${rec.channelId}]`);
-        }
-      }
-
-      videos = videos.slice(0, effectiveVideoCount(rec));
 
       if (videos.length && videos[0].id !== rec.latestTitleId) {
         log(`new video [${rec.channelId}]: ${videos[0].title}`);
@@ -3154,6 +3184,13 @@ async function refreshChannel(rec) {
 
       rec.latestVideoUrl = rec.videos[0]?.url || null;
       rec.latestTitle = rec.videos[0]?.title || null;
+
+      /*
+       * Keep the count fresh at the data layer too: the render layer
+       * normally recomputes it, but a consumer may not be attached
+       * when this cycle runs (e.g. the key is on another page).
+       */
+      rec.unwatchedCount = unwatchedList(rec).length;
 
       rec.failCount = 0;
       rec.lastError = null;

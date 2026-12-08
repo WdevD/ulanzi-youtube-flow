@@ -68,7 +68,6 @@
   "Learn the channel usual publish times and refresh more often around them.": "Aprende os horários habituais do canal e atualiza mais perto deles.",
   "Minimum minutes between checks inside a learned publish window.": "Minutos mínimos entre verificações dentro de uma janela aprendida.",
   "Seconds before returning to the idle image. 0 means never.": "Segundos até voltar à imagem idle. 0 = nunca.",
-  "How many videos to keep for the list. Empty uses the global value.": "Quantos vídeos manter na lista. Vazio usa o valor global.",
   "Only treat videos from the last N days as unwatched. Empty uses global; 0 means any age.": "Só considera vídeos dos últimos N dias como não assistidos. Vazio usa o global; 0 = qualquer idade.",
   "Ignore videos up to 3 minutes (Shorts).": "Ignorar vídeos até 3 minutos (Shorts).",
   "Maximum length in minutes for a video to be treated as a Short.": "Duração máxima em minutos para um vídeo ser tratado como Short.",
@@ -293,5 +292,6 @@
   "applyPreset": "Aplicar predefinição",
   "newPreset": "+ Nova predefinição",
   "•••••••• (set — leave blank to keep)": "•••••••• (definida — deixe vazio para manter)",
-  "AIza... (empty = global)": "AIza... (vazio = global)"
+  "AIza... (empty = global)": "AIza... (vazio = global)",
+  "How many videos to keep for the list. Empty uses the global value. When Shorts are ignored, the plugin scans further uploads until it finds this many regular videos.": "Quantos vídeos manter na lista. Vazio usa o valor global. Ao ignorar Shorts, o plugin continua a varrer uploads até encontrar este número de vídeos normais."
 }

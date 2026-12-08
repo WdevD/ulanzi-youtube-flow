@@ -37,6 +37,8 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
   - Old API key rotated; new key verified against the YouTube Data API (HTTP 200).
 - [x] Persistent config-GUI URL (`gui-url.txt`) and an "Open configuration GUI" button in every PI.
 - [x] Deployment script with runtime-data preservation and one-time folder migration.
+- [x] Shorts-heavy channels: refreshes scan multiple upload pages until they collect the configured
+  number of regular videos, so the unwatched count is no longer limited to a single page.
 
 ---
 
