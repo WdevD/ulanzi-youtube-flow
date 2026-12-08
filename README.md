@@ -109,10 +109,12 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
   video count, unwatched window.
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
+- **Defaults:** named presets for NEW channels. Create, duplicate, rename, delete and choose which
+  preset is active; the active preset seeds newly configured actions. Existing channels are not
+  changed.
 - **Property Inspector:** basic options are shown first; the **Advanced options** section reveals
   scheduling, filters, automation and hub display settings. macOS-only fields are hidden on Windows.
-  Presets (`Simple channel`, `Channel + LIVE priority`, `Simple live`, `Simple hub`) and numeric
-  validation are built in.
+  Numeric validation is built in.
 
 ### Safari window strategy (macOS)
 

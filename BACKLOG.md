@@ -212,8 +212,9 @@ exclusive options; some fields are dead or duplicated.
 clear effect and validation.
 
 **Status:** complete for the current actions — dead fields removed, collapsible **Advanced options**
-section, macOS-only fields hidden on Windows, Safari option hidden where unsupported, presets and
-numeric validation. Future presets/help text can be added without changing the model.
+section, macOS-only fields hidden on Windows, Safari option hidden where unsupported, numeric
+validation. Named presets live in the GUI **Defaults** tab (create/duplicate/rename/delete and pick
+the active preset for new channels).
 
 ---
 

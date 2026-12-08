@@ -138,17 +138,112 @@ const DEFAULTS_FILE = path.join(
 );
 
 /*
- * User-defined defaults for NEW channels
- * (editable in the GUI, Defaults tab) —
- * no code change needed to adjust them.
+ * User-defined defaults for NEW channels.
+ * Stored as named presets; the active one
+ * seeds new channel/live records. The old
+ * flat defaults.json is migrated in memory.
  */
 let channelDefaults = {};
+let defaultPresets = {};
+let defaultsActive = "Default";
 
-try {
-  channelDefaults = JSON.parse(
-    fs.readFileSync(DEFAULTS_FILE, "utf8")
+function presetName(value) {
+  const name = String(value || "")
+    .trim()
+    .slice(0, 64);
+
+  if (
+    ["__proto__", "prototype", "constructor"].includes(
+      name
+    )
+  ) {
+    return "";
+  }
+
+  return name;
+}
+
+function hasPreset(name) {
+  return Object.prototype.hasOwnProperty.call(
+    defaultPresets,
+    name
   );
-} catch (_) {}
+}
+
+function loadDefaultsFile() {
+  let raw = {};
+
+  try {
+    raw = JSON.parse(
+      fs.readFileSync(DEFAULTS_FILE, "utf8")
+    );
+  } catch (_) {}
+
+  if (
+    raw &&
+    raw.presets &&
+    typeof raw.presets === "object" &&
+    !Array.isArray(raw.presets)
+  ) {
+    defaultPresets = Object.assign(
+      Object.create(null),
+      raw.presets
+    );
+    defaultsActive =
+      presetName(raw.active) ||
+      Object.keys(defaultPresets)[0] ||
+      "Default";
+  } else {
+    defaultPresets = {
+      Default: raw || {}
+    };
+    defaultsActive = "Default";
+  }
+
+  for (const name of Object.keys(defaultPresets)) {
+    if (
+      !defaultPresets[name] ||
+      typeof defaultPresets[name] !== "object"
+    ) {
+      defaultPresets[name] = {};
+    }
+  }
+
+  if (!Object.keys(defaultPresets).length) {
+    defaultPresets.Default = {};
+  }
+
+  if (!defaultPresets[defaultsActive]) {
+    defaultsActive = Object.keys(defaultPresets)[0];
+  }
+
+  channelDefaults =
+    defaultPresets[defaultsActive] || {};
+}
+
+function saveDefaultsFile() {
+  try {
+    fs.writeFileSync(
+      DEFAULTS_FILE,
+      JSON.stringify(
+        {
+          version: 2,
+          active: defaultsActive,
+          presets: defaultPresets
+        },
+        null,
+        2
+      )
+    );
+  } catch (error) {
+    log(
+      `defaults save failed: ${error.message}`,
+      "error"
+    );
+  }
+}
+
+loadDefaultsFile();
 
 log("step 1/6: paths resolved");
 
@@ -2099,6 +2194,27 @@ function channelConfigSnapshot(rec) {
   }
 
   snap.apiKeySet = Boolean(rec.apiKey);
+
+  return snap;
+}
+
+function defaultsSnapshot(config) {
+  const source = config || {};
+  const base = defaultChannelConfig();
+  const snap = {};
+
+  for (const field of CHANNEL_CONFIG_FIELDS) {
+    if (field === "apiKey") {
+      continue;
+    }
+
+    snap[field] =
+      source[field] !== undefined
+        ? source[field]
+        : base[field];
+  }
+
+  snap.apiKeySet = Boolean(source.apiKey);
 
   return snap;
 }
@@ -7710,17 +7826,16 @@ async function handleGuiApi(req, res, pathname) {
     req.method === "GET" &&
     pathname === "/api/defaults"
   ) {
-    const merged = {
-      ...defaultChannelConfig(),
-      ...channelDefaults
-    };
-    const { apiKey, ...defaults } = merged;
-
-    defaults.apiKeySet = Boolean(apiKey);
-
     jsonResponse(res, 200, {
       ok: true,
-      defaults
+      active: defaultsActive,
+      defaults: defaultsSnapshot(channelDefaults),
+      presets: Object.entries(defaultPresets).map(
+        ([name, config]) => ({
+          name,
+          config: defaultsSnapshot(config)
+        })
+      )
     });
     return true;
   }
@@ -7730,17 +7845,28 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults"
   ) {
     const body = await readBody(req);
+    const name =
+      presetName(body.name) || defaultsActive;
+
+    if (!hasPreset(name)) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
     const fields = body.fields || {};
 
     /*
-     * The defaults file is the COMPLETE
-     * default set — never a sparse diff:
-     * merge over the code fallbacks and the
-     * current file, then persist everything.
+     * Each preset is a COMPLETE set — never
+     * a sparse diff: merge over the code
+     * fallbacks, the current preset and the
+     * submitted fields, then persist.
      */
     const merged = {
       ...defaultChannelConfig(),
-      ...channelDefaults,
+      ...defaultPresets[name],
       ...fields
     };
 
@@ -7752,26 +7878,185 @@ async function handleGuiApi(req, res, pathname) {
       }
     }
 
-    channelDefaults = clean;
+    defaultPresets[name] = clean;
 
-    log(
-      `defaults saved via GUI: ` +
-      (Object.keys(clean).join(", ") || "(empty)")
-    );
-
-    try {
-      fs.writeFileSync(
-        DEFAULTS_FILE,
-        JSON.stringify(clean, null, 2)
-      );
-    } catch (error) {
-      log(
-        `defaults save failed: ${error.message}`,
-        "error"
-      );
+    if (name === defaultsActive) {
+      channelDefaults = clean;
     }
 
-    jsonResponse(res, 200, { ok: true });
+    saveDefaultsFile();
+
+    log(
+      `defaults preset saved via GUI: ${name} ` +
+      `(${Object.keys(clean).join(", ") || "(empty)"})`
+    );
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/defaults/create"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+
+    if (!name) {
+      jsonResponse(res, 400, {
+        ok: false,
+        error: "preset name is required"
+      });
+      return true;
+    }
+
+    if (hasPreset(name)) {
+      jsonResponse(res, 409, {
+        ok: false,
+        error: "preset already exists"
+      });
+      return true;
+    }
+
+    let base = {
+      ...defaultChannelConfig()
+    };
+
+    if (
+      body.copyFrom &&
+      defaultPresets[body.copyFrom]
+    ) {
+      base = {
+        ...defaultChannelConfig(),
+        ...defaultPresets[body.copyFrom]
+      };
+    }
+
+    defaultPresets[name] = base;
+    saveDefaultsFile();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/defaults/rename"
+  ) {
+    const body = await readBody(req);
+    const from = presetName(body.from);
+    const to = presetName(body.to);
+
+    if (!from || !to) {
+      jsonResponse(res, 400, {
+        ok: false,
+        error: "from and to are required"
+      });
+      return true;
+    }
+
+    if (!hasPreset(from)) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    if (to !== from && hasPreset(to)) {
+      jsonResponse(res, 409, {
+        ok: false,
+        error: "preset already exists"
+      });
+      return true;
+    }
+
+    defaultPresets[to] = defaultPresets[from];
+    delete defaultPresets[from];
+
+    if (defaultsActive === from) {
+      defaultsActive = to;
+      channelDefaults = defaultPresets[to];
+    }
+
+    saveDefaultsFile();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name: to
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/defaults/delete"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+
+    if (Object.keys(defaultPresets).length <= 1) {
+      jsonResponse(res, 400, {
+        ok: false,
+        error: "at least one preset is required"
+      });
+      return true;
+    }
+
+    if (!hasPreset(name)) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    delete defaultPresets[name];
+
+    if (defaultsActive === name) {
+      defaultsActive = Object.keys(defaultPresets)[0];
+      channelDefaults =
+        defaultPresets[defaultsActive] || {};
+    }
+
+    saveDefaultsFile();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      active: defaultsActive
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/defaults/active"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+
+    if (!hasPreset(name)) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    defaultsActive = name;
+    channelDefaults = defaultPresets[name];
+    saveDefaultsFile();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      active: defaultsActive
+    });
     return true;
   }
 

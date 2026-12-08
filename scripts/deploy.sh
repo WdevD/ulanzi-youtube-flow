@@ -91,10 +91,11 @@ TARGET_REAL="$(cd "$TARGET_DIR" && pwd -P)"
 [ "$DEV_REAL" != "$TARGET_REAL" ] || die "origem e destino são a mesma pasta"
 
 # Runtime data that must survive a deploy.
-EXCLUDES=(
+SOURCE_EXCLUDES=(
   --exclude 'db.json'
   --exclude 'db.backup.json'
   --exclude 'global.json'
+  --exclude 'defaults.json'
   --exclude 'gui-token'
   --exclude 'gui-url.txt'
   --exclude 'cache/'
@@ -116,6 +117,18 @@ EXCLUDES=(
   --exclude 'global.example.json'
 )
 
+# Backups keep user presets but never the database, API key or GUI token.
+BACKUP_EXCLUDES=(
+  --exclude 'db.json'
+  --exclude 'db.backup.json'
+  --exclude 'global.json'
+  --exclude 'gui-token'
+  --exclude 'gui-url.txt'
+  --exclude 'cache/'
+  --exclude 'blobs/'
+  --exclude '.DS_Store'
+)
+
 if [ ! -d "$DEV_DIR/node_modules/ws" ]; then
   printf 'aviso: node_modules/ws não existe no projeto.\n' >&2
   printf '       o plugin pode falhar numa instalação limpa; ver README (dependências).\n' >&2
@@ -126,7 +139,7 @@ fi
 rsync_args() {
   RSYNC_ARGS=(-a -i)
   [ "$DELETE" -eq 1 ] && RSYNC_ARGS+=(--delete)
-  RSYNC_ARGS+=("${EXCLUDES[@]}")
+  RSYNC_ARGS+=("${SOURCE_EXCLUDES[@]}")
 }
 
 show_changes() {
@@ -150,7 +163,7 @@ backup_target() {
   stamp="$(date +%Y%m%d-%H%M%S)"
   dir="$BACKUP_ROOT/$stamp"
   mkdir -p "$dir"
-  rsync -a "${EXCLUDES[@]}" "$TARGET_DIR/" "$dir/"
+  rsync -a "${BACKUP_EXCLUDES[@]}" "$TARGET_DIR/" "$dir/"
   # Keep the five most recent backups.
   ls -1dt "$BACKUP_ROOT"/*/ 2>/dev/null | tail -n +6 | while read -r old; do
     rm -rf "$old"

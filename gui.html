@@ -335,7 +335,16 @@
   </section>
 
   <section id="tab-defaults" hidden>
-    <div class="detail-pane tall" id="defaults-pane"></div>
+    <div class="layout">
+      <div class="list-pane">
+        <div id="defaults-list"></div>
+        <button
+          id="preset-new"
+          style="margin:8px 10px; width:calc(100% - 20px);"
+        >+ New preset</button>
+      </div>
+      <div class="detail-pane" id="defaults-pane"></div>
+    </div>
   </section>
 
   <section id="tab-diagnostics" hidden>
@@ -419,7 +428,7 @@
       sectionBehavior: 'Press behavior',
       tabDefaults: 'Defaults',
       tabDiagnostics: 'Diagnostics',
-      defaultsHint: 'Default values for NEW channels (actions / hubs). Existing channels are never changed by this tab.',
+      defaultsHint: 'Named presets for NEW channels. The active preset is used when an action is first configured; existing channels are never changed by this tab.',
       defaultsSaved: 'Defaults saved — new channels will use these values.',
       globalsTitle: 'Global settings',
       globalsHint: 'Changes apply to every channel that leaves the field empty (inheritance).',
@@ -479,7 +488,7 @@
       sectionBehavior: 'Ação do pressionar',
       tabDefaults: 'Padrões',
       tabDiagnostics: 'Diagnósticos',
-      defaultsHint: 'Valores padrão para canais NOVOS (actions / hubs). Canais existentes nunca são alterados por esta aba.',
+      defaultsHint: 'Predefinições com nome para canais NOVOS. A predefinição ativa é usada quando uma ação é configurada pela primeira vez; canais existentes nunca são alterados por esta aba.',
       defaultsSaved: 'Padrões salvos — canais novos usarão estes valores.',
       globalsTitle: 'Configurações globais',
       globalsHint: 'Mudanças valem para todo canal que deixar o campo vazio (herança).',
@@ -2269,23 +2278,231 @@
     document.getElementById('lang').value = LANG;
   }
 
-  var defaultsState = null;
+  var defaultsState = {
+    active: null,
+    presets: []
+  };
+  var selectedPreset = null;
+
+  function currentPreset() {
+    return (defaultsState.presets || []).find(
+      function (preset) {
+        return preset.name === selectedPreset;
+      }
+    ) || null;
+  }
+
+  function renderDefaultsList() {
+    var list = document.getElementById('defaults-list');
+    list.innerHTML = '';
+
+    var newButton = document.getElementById('preset-new');
+
+    if (newButton) {
+      newButton.textContent = L(
+        '+ New preset',
+        '+ Nova predefinição'
+      )[LANG];
+    }
+
+    var presets = defaultsState.presets || [];
+
+    if (!presets.length) {
+      var empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.style.padding = '10px';
+      empty.textContent = L(
+        'No presets yet.',
+        'Ainda não há predefinições.'
+      )[LANG];
+      list.appendChild(empty);
+      return;
+    }
+
+    presets.forEach(function (preset) {
+      var div = document.createElement('div');
+      div.className =
+        'ch-item' +
+        (preset.name === selectedPreset ? ' selected' : '');
+
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = preset.name;
+      div.appendChild(name);
+
+      if (preset.name === defaultsState.active) {
+        var badge = document.createElement('span');
+        badge.className = 'count';
+        badge.style.color = '#6fdc8c';
+        badge.textContent = L('Active', 'Ativa')[LANG];
+        div.appendChild(badge);
+      }
+
+      div.onclick = function () {
+        selectedPreset = preset.name;
+        renderDefaultsList();
+        renderDefaults();
+      };
+
+      list.appendChild(div);
+    });
+  }
 
   function renderDefaults() {
-    var pane = document.getElementById(
-      'defaults-pane'
-    );
-
+    var pane = document.getElementById('defaults-pane');
     pane.innerHTML = '';
 
+    var preset = currentPreset();
+
+    if (!preset) {
+      var p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = L(
+        'Select a preset on the left.',
+        'Selecione uma predefinição à esquerda.'
+      )[LANG];
+      pane.appendChild(p);
+      return;
+    }
+
+    var head = document.createElement('div');
+    head.style.display = 'flex';
+    head.style.alignItems = 'center';
+    head.style.gap = '10px';
+    head.style.flexWrap = 'wrap';
+
     var h2 = document.createElement('h2');
-    h2.textContent = t('tabDefaults');
-    pane.appendChild(h2);
+    h2.textContent = preset.name;
+    h2.style.margin = '0';
+    head.appendChild(h2);
+
+    if (preset.name === defaultsState.active) {
+      var active = document.createElement('span');
+      active.className = 'badge';
+      active.style.color = '#6fdc8c';
+      active.textContent = L('Active', 'Ativa')[LANG];
+      head.appendChild(active);
+    }
+
+    pane.appendChild(head);
 
     var hint = document.createElement('p');
     hint.className = 'muted';
     hint.textContent = t('defaultsHint');
     pane.appendChild(hint);
+
+    var actions = document.createElement('div');
+    actions.style.display = 'flex';
+    actions.style.gap = '8px';
+    actions.style.flexWrap = 'wrap';
+    actions.style.margin = '8px 0 14px';
+
+    function actionButton(label, onClick) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.onclick = onClick;
+      actions.appendChild(button);
+      return button;
+    }
+
+    if (preset.name !== defaultsState.active) {
+      actionButton(
+        L('Use for new channels', 'Usar para canais novos')[LANG],
+        function () {
+          api('/api/defaults/active', {
+            name: preset.name
+          }).then(function (res) {
+            if (!res.ok) {
+              toast(t('error') + ': ' + (res.error || ''), true);
+              return;
+            }
+
+            loadDefaults();
+          });
+        }
+      );
+    }
+
+    actionButton(
+      L('Duplicate', 'Duplicar')[LANG],
+      function () {
+        var name = window.prompt(
+          L('Name for the copy:', 'Nome da cópia:')[LANG],
+          preset.name + ' copy'
+        );
+
+        if (!name) { return; }
+
+        api('/api/defaults/create', {
+          name: name,
+          copyFrom: preset.name
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          selectedPreset = res.name;
+          loadDefaults();
+        });
+      }
+    );
+
+    actionButton(
+      L('Rename', 'Renomear')[LANG],
+      function () {
+        var name = window.prompt(
+          L('New name:', 'Novo nome:')[LANG],
+          preset.name
+        );
+
+        if (!name || name === preset.name) { return; }
+
+        api('/api/defaults/rename', {
+          from: preset.name,
+          to: name
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          selectedPreset = res.name;
+          loadDefaults();
+        });
+      }
+    );
+
+    actionButton(
+      L('Delete', 'Eliminar')[LANG],
+      function () {
+        if (
+          !window.confirm(
+            L(
+              'Delete this preset?',
+              'Eliminar esta predefinição?'
+            )[LANG]
+          )
+        ) {
+          return;
+        }
+
+        api('/api/defaults/delete', {
+          name: preset.name
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          selectedPreset = null;
+          loadDefaults();
+        });
+      }
+    );
+
+    pane.appendChild(actions);
 
     SECTIONS.forEach(function (sec) {
       var fs = FIELDS.filter(function (f) {
@@ -2315,37 +2532,31 @@
 
         var input = makeFieldInput(
           f,
-          defaultsState ? defaultsState[f.key] : '',
+          preset.config[f.key],
           function (key, value) {
             saved.style.display = 'inline';
             saved.textContent = '...';
 
-            /*
-             * Send the COMPLETE defaults set —
-             * the file is the single source of
-             * truth for new channels.
-             */
-            if (defaultsState) {
-              defaultsState[key] = input.value;
-            }
+            preset.config[key] = input.value;
 
+            /*
+             * Send the COMPLETE preset — the
+             * server merges it over the current
+             * one, preserving fields that are not
+             * displayed (notably the API key).
+             */
             api('/api/defaults', {
-              fields: defaultsState || (
-                (function () {
-                  var o = {};
-                  o[key] = input.value;
-                  return o;
-                })()
-              )
+              name: preset.name,
+              fields: preset.config
             })
               .then(function (res) {
                 if (res.ok) {
-                  if (defaultsState) {
-                    defaultsState[key] = input.value;
-                  }
-
                   saved.textContent = t('saved');
                   toast(t('defaultsSaved'));
+
+                  if (key === 'apiKey' && input.value) {
+                    preset.config.apiKeySet = true;
+                  }
                 } else {
                   saved.textContent = t('error');
                   toast(
@@ -2363,7 +2574,7 @@
 
         if (f.key === 'apiKey') {
           input.placeholder =
-            defaultsState && defaultsState.apiKeySet
+            preset.config.apiKeySet
               ? '•••••••• (set — leave blank to keep)'
               : 'AIza...';
         }
@@ -2380,10 +2591,48 @@
 
   function loadDefaults() {
     return api('/api/defaults').then(function (s) {
-      defaultsState = s.defaults;
+      defaultsState = s;
+
+      if (
+        !selectedPreset ||
+        !(s.presets || []).some(function (preset) {
+          return preset.name === selectedPreset;
+        })
+      ) {
+        selectedPreset =
+          s.active ||
+          (s.presets && s.presets[0]
+            ? s.presets[0].name
+            : null);
+      }
+
+      renderDefaultsList();
       renderDefaults();
     });
   }
+
+  document
+    .getElementById('preset-new')
+    .onclick = function () {
+      var name = window.prompt(
+        L('Name for the new preset:', 'Nome da nova predefinição:')[LANG],
+        ''
+      );
+
+      if (!name) { return; }
+
+      api('/api/defaults/create', {
+        name: name
+      }).then(function (res) {
+        if (!res.ok) {
+          toast(t('error') + ': ' + (res.error || ''), true);
+          return;
+        }
+
+        selectedPreset = res.name;
+        loadDefaults();
+      });
+    };
 
   function loadState() {
     return api('/api/state').then(function (s) {
@@ -2442,6 +2691,8 @@
       renderDetail();
       renderGlobals();
       renderDiagnostics();
+      renderDefaultsList();
+      renderDefaults();
     };
 
   document
