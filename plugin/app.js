@@ -1427,6 +1427,7 @@ function serializeDb() {
       thumbCache,
       avatarBase64,
       avatarBlobOk,
+      qualityStatus,
       ...serializable
     } = rec;
 
@@ -5792,8 +5793,19 @@ function buildQualityJs(videoId, qualityTarget) {
   );
 }
 
-function runQualityJs(attempt, videoId, qualityTarget) {
+function runQualityJs(attempt, videoId, qualityTarget, rec) {
   const count = attempt || 0;
+
+  if (rec) {
+    rec.qualityStatus = {
+      at: Date.now(),
+      attempt: count,
+      target: qualityTarget,
+      chrome: null,
+      safari: null,
+      final: "running"
+    };
+  }
 
   const js = buildQualityJs(
     videoId,
@@ -5803,16 +5815,32 @@ function runQualityJs(attempt, videoId, qualityTarget) {
   const chromeScript =
     'tell application "Google Chrome"\n' +
     "if it is running then\n" +
-    `set r to execute active tab of front window javascript "${js}"\n` +
+    "repeat with w in windows\n" +
+    "repeat with t in tabs of w\n" +
+    "try\n" +
+    `if URL of t contains "${videoId}" then\n` +
+    `set r to execute t javascript "${js}"\n` +
     "return r\n" +
+    "end if\n" +
+    "end try\n" +
+    "end repeat\n" +
+    "end repeat\n" +
     "end if\n" +
     "end tell";
 
   const safariScript =
     'tell application "Safari"\n' +
     "if it is running then\n" +
-    `set r to do JavaScript "${js}" in front document\n` +
+    "repeat with w in windows\n" +
+    "repeat with t in tabs of w\n" +
+    "try\n" +
+    `if URL of t contains "${videoId}" then\n` +
+    `set r to do JavaScript "${js}" in t\n` +
     "return r\n" +
+    "end if\n" +
+    "end try\n" +
+    "end repeat\n" +
+    "end repeat\n" +
     "end if\n" +
     "end tell";
 
@@ -5865,7 +5893,17 @@ function runQualityJs(attempt, videoId, qualityTarget) {
     const chromeResult =
       await runOne("Chrome", chromeScript);
 
+    if (rec) {
+      rec.qualityStatus.chrome = chromeResult;
+    }
+
     if (isSettled(chromeResult)) {
+      if (rec) {
+        rec.qualityStatus.final = isFallback(chromeResult)
+          ? "fallback"
+          : "done";
+      }
+
       log(settleLog("Chrome", chromeResult));
       return;
     }
@@ -5879,7 +5917,17 @@ function runQualityJs(attempt, videoId, qualityTarget) {
     const safariResult =
       await runOne("Safari", safariScript);
 
+    if (rec) {
+      rec.qualityStatus.safari = safariResult;
+    }
+
     if (isSettled(safariResult)) {
+      if (rec) {
+        rec.qualityStatus.final = isFallback(safariResult)
+          ? "fallback"
+          : "done";
+      }
+
       log(settleLog("Safari", safariResult));
       return;
     }
@@ -5898,16 +5946,25 @@ function runQualityJs(attempt, videoId, qualityTarget) {
      * transient hiccup must never be terminal.
      */
     if (count < QUALITY_MAX_ATTEMPTS) {
+      if (rec) {
+        rec.qualityStatus.final = "retrying";
+      }
+
       setTimeout(
         () =>
           runQualityJs(
             count + 1,
             videoId,
-            qualityTarget
+            qualityTarget,
+            rec
           ),
         QUALITY_RETRY_MS
       );
       return;
+    }
+
+    if (rec) {
+      rec.qualityStatus.final = "failed";
     }
 
     log(
@@ -5953,7 +6010,8 @@ function applyVideoQuality(rec, url) {
     runQualityJs(
       0,
       match[1],
-      target
+      target,
+      rec
     );
   }, QUALITY_APPLY_DELAY_MS);
 }
@@ -8006,6 +8064,7 @@ function guiState() {
           confidence: rec.learnConfidence,
           historyImported: rec.historyImported,
           refreshAuto: rec.refreshMinutesAuto,
+          quality: rec.qualityStatus || null,
           bindings: [...rec.bindings.values()].map(
             (b) => ({ ...b })
           )
