@@ -85,6 +85,31 @@ test("pickQualityOption: plain 1080p target avoids the Premium option", () => {
   );
 });
 
+test("pickQualityOption: higher plain target prefers Premium at the closest height", () => {
+  const menu = [
+    { height: 1080, text: "1080p Premium" },
+    { height: 1080, text: "1080p" },
+    { height: 720, text: "720p" }
+  ];
+
+  assert.deepEqual(
+    pickQualityOption(menu, parseQualityTarget("2160")),
+    { index: 0, fallback: false }
+  );
+});
+
+test("pickQualityOption: higher plain target uses the closest plain height when Premium is lower", () => {
+  const menu = [
+    { height: 1080, text: "1080p" },
+    { height: 720, text: "720p Premium" }
+  ];
+
+  assert.deepEqual(
+    pickQualityOption(menu, parseQualityTarget("2160")),
+    { index: 0, fallback: false }
+  );
+});
+
 test("pickQualityOption: auto and empty menus", () => {
   assert.deepEqual(
     pickQualityOption(

@@ -93,9 +93,12 @@ TARGET_REAL="$(cd "$TARGET_DIR" && pwd -P)"
 # Runtime data that must survive a deploy.
 SOURCE_EXCLUDES=(
   --exclude 'db.json'
+  --exclude 'db.json.*'
   --exclude 'db.backup.json'
   --exclude 'global.json'
+  --exclude 'global.json.*'
   --exclude 'defaults.json'
+  --exclude 'defaults.json.*'
   --exclude 'gui-token'
   --exclude 'gui-url.txt'
   --exclude 'cache/'
@@ -120,8 +123,10 @@ SOURCE_EXCLUDES=(
 # Backups keep user presets but never the database, API key or GUI token.
 BACKUP_EXCLUDES=(
   --exclude 'db.json'
+  --exclude 'db.json.*'
   --exclude 'db.backup.json'
   --exclude 'global.json'
+  --exclude 'global.json.*'
   --exclude 'gui-token'
   --exclude 'gui-url.txt'
   --exclude 'cache/'

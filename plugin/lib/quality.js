@@ -152,16 +152,35 @@ export function pickQualityOption(options, target) {
     return { index: exact.index, fallback: false };
   }
 
-  const pool = plain.length ? plain : list;
-  const lower = pool
+  /*
+   * The exact resolution is not offered. Pick
+   * the closest available height across ALL
+   * options and, when both a plain and a
+   * Premium/60fps entry exist at that height,
+   * prefer the Premium one — it is the better
+   * quality and the video's true maximum.
+   */
+  const lower = list
     .filter((option) => option.height <= height)
     .sort((a, b) => b.height - a.height)[0];
-  const upper = pool
+  const upper = list
     .filter((option) => option.height >= height)
     .sort((a, b) => a.height - b.height)[0];
   const nearest = lower || upper || null;
 
-  return nearest
-    ? { index: nearest.index, fallback: false }
-    : null;
+  if (!nearest) {
+    return null;
+  }
+
+  const atHeight = list.filter(
+    (option) => option.height === nearest.height
+  );
+  const best =
+    atHeight.find(
+      (option) =>
+        option.text.indexOf('premium') !== -1 ||
+        option.text.indexOf('60') !== -1
+    ) || atHeight[0];
+
+  return { index: best.index, fallback: false };
 }

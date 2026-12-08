@@ -110,7 +110,9 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
 - **Quality:** standard qualities plus **1080p60 (YouTube Premium)**. The Premium/60fps target is
   distinct from plain 1080p and is preferred when available. If a video does not offer the
   Premium/60fps option, the plugin falls back to plain 1080p (or the nearest plain quality) and
-  logs the downgrade instead of failing.
+  logs the downgrade instead of failing. When a higher resolution is requested but unavailable,
+  the closest available resolution is used, preferring the Premium/60fps entry at that resolution
+  over the plain one.
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
 - **Defaults:** named presets for NEW channels, lives and hubs. Create, duplicate, rename, delete and

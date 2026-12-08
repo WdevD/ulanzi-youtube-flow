@@ -292,8 +292,9 @@ it; otherwise the plugin selects plain 1080p (or the closest plain quality) and 
 - macOS-only until Windows quality automation lands (B3 phase 2).
 
 **Status:** implemented — `1080p60 (YouTube Premium)` option added to GUI/PI above plain 1080p,
-distinct quality target, explicit fallback to plain 1080p when Premium/60fps is unavailable.
-Pending validation against the real YouTube menu label for the target account/browser.
+distinct quality target, explicit fallback to plain 1080p when Premium/60fps is unavailable, and
+closest-resolution fallback prefers the Premium/60fps entry over the plain one. Pending validation
+against the real YouTube menu label for the target account/browser.
 
 **Priority:** feature request; schedule after the current B3/B5/B6 work.
 
