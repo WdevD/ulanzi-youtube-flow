@@ -41,7 +41,7 @@ usage() {
 }
 
 die() {
-  printf 'erro: %s\n' "$*" >&2
+  printf 'error: %s\n' "$*" >&2
   exit 1
 }
 
@@ -54,41 +54,41 @@ for arg in "$@"; do
     --no-delete)  DELETE=0 ;;
     --no-backup)  BACKUP=0 ;;
     -h|--help)    usage; exit 0 ;;
-    *)            usage >&2; die "opção desconhecida: $arg" ;;
+    *)            usage >&2; die "unknown option: $arg" ;;
   esac
 done
 
 # --- sanity checks -----------------------------------------------------------
 
-[ -f "$DEV_DIR/manifest.json" ] || die "manifest.json não encontrado em $DEV_DIR"
-[ -f "$DEV_DIR/plugin/app.js" ] || die "plugin/app.js não encontrado em $DEV_DIR"
+[ -f "$DEV_DIR/manifest.json" ] || die "manifest.json not found in $DEV_DIR"
+[ -f "$DEV_DIR/plugin/app.js" ] || die "plugin/app.js not found in $DEV_DIR"
 
 # One-time migration: the plugin used to live in com.ulanzi.YTFlow.ulanziPlugin.
 # Moving the whole folder preserves db.json, global.json and cache/.
 if [ "$TARGET_DIR" = "$DEFAULT_TARGET" ] && [ ! -d "$TARGET_DIR" ] && [ -d "$LEGACY_TARGET" ]; then
   if [ "$DRY_RUN" -eq 1 ]; then
-    printf 'dry-run: migraria %s → %s\n' "$LEGACY_TARGET" "$TARGET_DIR"
+    printf 'dry-run: would migrate %s → %s\n' "$LEGACY_TARGET" "$TARGET_DIR"
     TARGET_DIR="$LEGACY_TARGET"
   else
     if pgrep -x UlanziDeck >/dev/null 2>&1; then
-      die "o Ulanzi Studio está aberto; fecha-o para migrar a pasta para $(basename "$TARGET_DIR")"
+      die "Ulanzi Studio is running; quit it before migrating the folder to $(basename "$TARGET_DIR")"
     fi
-    printf 'a migrar pasta de instalação:\n  %s\n  → %s\n' "$LEGACY_TARGET" "$TARGET_DIR"
+    printf 'migrating install folder:\n  %s\n  → %s\n' "$LEGACY_TARGET" "$TARGET_DIR"
     mv "$LEGACY_TARGET" "$TARGET_DIR"
   fi
 fi
 
-[ -d "$TARGET_DIR" ] || die "pasta de destino não existe: $TARGET_DIR"
-[ -f "$TARGET_DIR/manifest.json" ] || die "destino inválido (sem manifest.json): $TARGET_DIR"
+[ -d "$TARGET_DIR" ] || die "target folder does not exist: $TARGET_DIR"
+[ -f "$TARGET_DIR/manifest.json" ] || die "invalid target (no manifest.json): $TARGET_DIR"
 
 if ! grep -q "\"UUID\"[[:space:]]*:[[:space:]]*\"$EXPECTED_UUID\"" "$TARGET_DIR/manifest.json" \
    && ! grep -q "\"UUID\"[[:space:]]*:[[:space:]]*\"$LEGACY_UUID\"" "$TARGET_DIR/manifest.json"; then
-  die "o destino não é o plugin YouTube Flow (UUID diferente): $TARGET_DIR"
+  die "target is not the YouTube Flow plugin (unexpected UUID): $TARGET_DIR"
 fi
 
 DEV_REAL="$(cd "$DEV_DIR" && pwd -P)"
 TARGET_REAL="$(cd "$TARGET_DIR" && pwd -P)"
-[ "$DEV_REAL" != "$TARGET_REAL" ] || die "origem e destino são a mesma pasta"
+[ "$DEV_REAL" != "$TARGET_REAL" ] || die "source and target are the same folder"
 
 # Runtime data that must survive a deploy.
 SOURCE_EXCLUDES=(
@@ -135,8 +135,8 @@ BACKUP_EXCLUDES=(
 )
 
 if [ ! -d "$DEV_DIR/node_modules/ws" ]; then
-  printf 'aviso: node_modules/ws não existe no projeto.\n' >&2
-  printf '       o plugin pode falhar numa instalação limpa; ver README (dependências).\n' >&2
+  printf 'warning: node_modules/ws is missing from the project.\n' >&2
+  printf '         the plugin may fail on a clean install; see README (dependencies).\n' >&2
 fi
 
 # --- helpers -----------------------------------------------------------------
@@ -156,7 +156,7 @@ show_changes() {
   fi
 
   if [ -z "$visible" ]; then
-    printf 'sem alterações — destino já está atualizado.\n'
+    printf 'no changes — target is already up to date.\n'
     return
   fi
 
@@ -177,7 +177,7 @@ backup_target() {
 }
 
 restart_studio() {
-  printf 'a reiniciar o Ulanzi Studio...\n'
+  printf 'restarting Ulanzi Studio...\n'
   osascript -e 'tell application "Ulanzi Studio" to quit' >/dev/null 2>&1 || true
   sleep 1
   open -a "Ulanzi Studio"
@@ -201,19 +201,19 @@ if [ "$DRY_RUN" -eq 1 ]; then
 fi
 
 if [ "$ASSUME_YES" -eq 0 ]; then
-  printf 'destino: %s\n' "$TARGET_DIR"
-  printf 'continuar? [s/N] '
+  printf 'target: %s\n' "$TARGET_DIR"
+  printf 'continue? [y/N] '
   read -r answer
   case "$answer" in
     s|S|y|Y) ;;
-    *) printf 'cancelado.\n'; exit 0 ;;
+    *) printf 'cancelled.\n'; exit 0 ;;
   esac
 fi
 
 [ "$BACKUP" -eq 1 ] && backup_target
 
 if [ "$WATCH" -eq 1 ]; then
-  printf 'a vigiar %s (Ctrl+C para sair)\n' "$DEV_DIR"
+  printf 'watching %s (Ctrl+C to exit)\n' "$DEV_DIR"
   STAMP="$(mktemp -t ytflow-deploy)"
   while true; do
     printf '[%s] sync\n' "$(date +%H:%M:%S)"
@@ -235,10 +235,10 @@ if [ "$WATCH" -eq 1 ]; then
   done
 fi
 
-sync_once || die "rsync falhou"
+sync_once || die "rsync failed"
 
 if [ "$RESTART" -eq 1 ]; then
   restart_studio
 else
-  printf '\npronto. reinicia o Ulanzi Studio (ou usa --restart) para recarregar o plugin.\n'
+  printf '\ndone. restart Ulanzi Studio (or use --restart) to reload the plugin.\n'
 fi

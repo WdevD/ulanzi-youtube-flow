@@ -4127,13 +4127,12 @@ async function flashRefreshIcon(view) {
  */
 function channelInWindow(rec) {
   /*
-   * "Janela de atualização rápida" = the
-   * learned dynamic hunt (rapid polling near
-   * expected publish times). Static hours/days
-   * are the normal-cadence active period, not
-   * a fast window — outside the hunt the data
-   * may be a full interval old, which is
-   * exactly when a smart press should refresh.
+   * The learned "rapid update window" (YouTube's Portuguese label
+   * "Janela de atualização rápida") is the dynamic hunt: rapid
+   * polling near expected publish times. Static hours/days are the
+   * normal-cadence active period, not a fast window — outside the
+   * hunt the data may be a full interval old, which is exactly when
+   * a smart press should refresh.
    */
   return inDynamicWindow(rec, Date.now());
 }

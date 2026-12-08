@@ -1178,7 +1178,6 @@
         });
       }
     }
-    /* end of the image loader */
 
     form.addEventListener("change", (event) => {
       const name = event.target.name;
