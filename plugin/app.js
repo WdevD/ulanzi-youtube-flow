@@ -154,7 +154,7 @@ const DEFAULTS_FILE = path.join(ROOT_DIR, "defaults.json");
  */
 let channelDefaults = {};
 let defaultPresets = {};
-let defaultsActive = "Default";
+let defaultsActive = "Channel default";
 
 let liveDefaults = {};
 let livePresets = {};
@@ -277,6 +277,7 @@ function hasPreset(name, kind = "channel") {
 
 function loadDefaultsFile() {
   let raw = {};
+  let channelPresetRenamed = false;
 
   try {
     raw = JSON.parse(fs.readFileSync(DEFAULTS_FILE, "utf8"));
@@ -284,12 +285,13 @@ function loadDefaultsFile() {
 
   if (raw && raw.presets && typeof raw.presets === "object" && !Array.isArray(raw.presets)) {
     defaultPresets = Object.assign(Object.create(null), raw.presets);
-    defaultsActive = presetName(raw.active) || Object.keys(defaultPresets)[0] || "Default";
+    defaultsActive = presetName(raw.active) || Object.keys(defaultPresets)[0] || "Channel default";
   } else {
     defaultPresets = {
-      Default: raw || {}
+      "Channel default": raw || {}
     };
-    defaultsActive = "Default";
+    defaultsActive = "Channel default";
+    channelPresetRenamed = true;
   }
 
   for (const name of Object.keys(defaultPresets)) {
@@ -298,8 +300,24 @@ function loadDefaultsFile() {
     }
   }
 
+  /*
+   * Rename the legacy channel preset "Default" to "Channel default"
+   * so it matches the live/hub naming. Only migrate when the new
+   * name does not already exist, to never merge user presets.
+   */
+  if (defaultPresets.Default && !defaultPresets["Channel default"]) {
+    defaultPresets["Channel default"] = defaultPresets.Default;
+    delete defaultPresets.Default;
+
+    if (defaultsActive === "Default") {
+      defaultsActive = "Channel default";
+    }
+
+    channelPresetRenamed = true;
+  }
+
   if (!Object.keys(defaultPresets).length) {
-    defaultPresets.Default = {};
+    defaultPresets["Channel default"] = {};
   }
 
   if (!defaultPresets[defaultsActive]) {
@@ -378,6 +396,11 @@ function loadDefaultsFile() {
   }
 
   hubPresetDefaults = hubPresets[hubPresetsActive] || {};
+
+  if (channelPresetRenamed) {
+    saveDefaultsFile();
+    log('defaults: channel preset renamed to "Channel default"');
+  }
 }
 
 function saveDefaultsFile() {
