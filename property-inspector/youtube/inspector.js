@@ -222,6 +222,7 @@
             }
 
             item.hidden = !visible;
+            item.style.display = visible ? '' : 'none';
 
             /*
              * The help block is a sibling of the
@@ -234,6 +235,7 @@
                 next.classList.contains('uspi-info')
             ) {
                 next.hidden = !visible;
+                next.style.display = visible ? '' : 'none';
                 next = next.nextElementSibling;
             }
         }
