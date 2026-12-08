@@ -796,6 +796,21 @@
     background: linear-gradient(180deg, #75a7ff, #5790f3);
   }
 
+  button:disabled,
+  button:disabled:hover {
+    opacity: .45;
+    cursor: not-allowed;
+    border-color: var(--border);
+    background: var(--panel2);
+    filter: none;
+    box-shadow: none;
+  }
+
+  #bulk-preset-apply:not(:disabled) {
+    border-color: rgba(91, 147, 247, .65);
+    background: rgba(91, 147, 247, .12);
+  }
+
   #bulkbar {
     height: 56px;
     padding: 0 20px;
@@ -4327,6 +4342,7 @@
       )[LANG];
       select.appendChild(empty);
       select.disabled = true;
+      updateBulkBar(kind);
       return;
     }
 
