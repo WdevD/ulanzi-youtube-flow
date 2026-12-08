@@ -4251,10 +4251,7 @@
     return api('/api/state').then(function (s) {
       state = s;
       renderList();
-
-      if (selectedKey) {
-        renderDetail();
-      }
+      renderDetail();
 
       renderLiveList();
 
