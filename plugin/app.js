@@ -55,6 +55,15 @@ import { serializeDb as serializeDbLib } from "./lib/db-serialize.js";
 
 import { jsonResponse, readBody, startGuiServer } from "./lib/gui-server.js";
 
+import { chooseHubButtonImage, chooseHubIdleImage } from "./lib/hub-image.js";
+
+import {
+  navFooterText as navFooterTextLib,
+  pickDisplayVideo as pickDisplayVideoLib,
+  staleDataPrefix as staleDataPrefixLib,
+  statusText
+} from "./lib/render-text.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -3403,19 +3412,7 @@ function getNavList(rec) {
 }
 
 function navFooterText(rec, index) {
-  const unwatched = unwatchedList(rec);
-
-  if (rec.navMode === "new-only") {
-    return `${index + 1} of ${unwatched.length}`;
-  }
-
-  const restCount = rec.videos.length - unwatched.length;
-
-  if (index < unwatched.length) {
-    return `*${index + 1} of ${unwatched.length}`;
-  }
-
-  return `${index - unwatched.length + 1} of ${restCount}`;
+  return navFooterTextLib(rec, index, unwatchedList);
 }
 
 /* ---------- hub aggregation over records ---------- */
@@ -3489,46 +3486,8 @@ function hubNavFooterText(view, index) {
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
 
-function statusText(rec) {
-  if (rec.isLive) {
-    return "LIVE";
-  }
-
-  if (!rec.showCount) {
-    return "";
-  }
-
-  if (rec.unwatchedCount > 0) {
-    return `${rec.unwatchedCount} New`.slice(0, 16);
-  }
-
-  /*
-   * Nothing new: the configured idle
-   * title (the Studio custom title cannot
-   * be restored by the plugin once it has
-   * written to the footer).
-   */
-  return rec.idleTitle || "";
-}
-
 function pickDisplayVideo(rec) {
-  const unwatched = unwatchedList(rec);
-
-  rec.unwatchedCount = unwatched.length;
-
-  if (rec.livePriorityImage && rec.isLive && rec.liveVideo) {
-    return rec.liveVideo;
-  }
-
-  if (rec.displayMode === "avatar") {
-    return null;
-  }
-
-  if (rec.displayMode === "unwatched") {
-    return unwatched.length ? unwatched[unwatched.length - 1] : null;
-  }
-
-  return rec.videos[0] || null;
+  return pickDisplayVideoLib(rec, unwatchedList);
 }
 
 let titleApiMissing = false;
@@ -3581,20 +3540,10 @@ async function setFooterText(view, text) {
  * key before opening the PI.
  */
 function staleDataPrefix(rec) {
-  if (!rec.lastFetch) {
-    return "";
-  }
-
-  const intervalMin = Math.max(
-    MIN_INTERVAL_MIN,
-    Number(rec.refreshMinutes) || DEFAULT_INTERVAL_MIN
-  );
-
-  if (Date.now() - rec.lastFetch > intervalMin * 2 * 60 * 1000) {
-    return "! ";
-  }
-
-  return "";
+  return staleDataPrefixLib(rec, {
+    minInterval: MIN_INTERVAL_MIN,
+    defaultInterval: DEFAULT_INTERVAL_MIN
+  });
 }
 
 async function renderButton(view) {
@@ -3732,179 +3681,91 @@ async function sendConfiguredImage(view) {
   return true;
 }
 
+async function sendEntryThumb(view, entry, errorLabel) {
+  try {
+    const image = await thumbBase64(entry.rec, entry.video);
+
+    await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
+
+    return true;
+  } catch (error) {
+    log(`${errorLabel}: ${error.message}`, "error");
+
+    return false;
+  }
+}
+
 async function renderHubIdle(view) {
   await renderHubView(view);
 
   if (view.controller === "dial") {
-    if (view.hubIdleImage === "last") {
+    const choice = chooseHubIdleImage(view, hubNavList(view));
+
+    if (choice.type === "none") {
       return;
     }
 
-    /*
-     * "Configured image": idle shows the
-     * image set in the PI (no Studio icon —
-     * it would take absolute precedence).
-     * Pressing at idle opens the first
-     * video of the list.
-     */
-    if (view.hubIdleImage === "image") {
+    if (choice.type === "configured") {
       await sendConfiguredImage(view);
       return;
     }
 
-    /*
-     * "First new": thumb of the first
-     * unwatched video when there is one;
-     * with nothing new, the Custom image.
-     */
-    if (view.hubIdleImage === "new") {
-      const list = hubNavList(view);
+    const label = view.hubIdleImage === "new" ? "hub idle thumb failed" : "hub idle image error";
 
-      let entry = null;
+    const sent = await sendEntryThumb(view, choice.entry, label);
 
-      if (view.hubStarCount > 0) {
-        entry = list[view.hubLiveCount || 0] || null;
-      }
-
-      if (!entry) {
-        await sendConfiguredImage(view);
-        return;
-      }
-
-      try {
-        const image = await thumbBase64(entry.rec, entry.video);
-
-        await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
-      } catch (error) {
-        log(`hub idle thumb failed: ${error.message}`, "error");
-
-        await sendConfiguredImage(view);
-      }
-
-      return;
-    }
-
-    const list = hubNavList(view);
-    const entry = list[0];
-
-    if (!entry) {
-      return;
-    }
-
-    try {
-      const image = await thumbBase64(entry.rec, entry.video);
-
-      await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
-    } catch (error) {
-      log(`hub idle image error: ${error.message}`, "error");
+    if (!sent && view.hubIdleImage === "new") {
+      await sendConfiguredImage(view);
     }
 
     return;
   }
 
-  /*
-   * Button hub image (hubButtonImage):
-   *  - "list" (default): first video of
-   *    the navigation list (On press
-   *    order; fallback segment keeps it
-   *    non-empty even with 0 new);
-   *  - "new": first NEW (unwatched) video
-   *    of the list — falls back to "list"
-   *    when there is nothing new;
-   *  - "icon": never touch the image —
-   *    the Studio icon (user-defined or
-   *    default) always stays.
-   */
-  if (view.hubButtonImage === "icon") {
-    if (await sendConfiguredImage(view)) {
-      const t = "configured image";
+  const choice = chooseHubButtonImage(view, hubNavList(view));
 
-      if (view.hubImageLogged !== t) {
-        view.hubImageLogged = t;
-        log(`hub button image: ${t} [${view.context}]`);
-      }
+  if (choice.type === "configured") {
+    const sent = await sendConfiguredImage(view);
+
+    const chosenTitle =
+      choice.reason === "configured image"
+        ? sent
+          ? "configured image"
+          : "icon stays"
+        : sent
+          ? `${choice.reason} — configured image`
+          : `${choice.reason} — icon stays`;
+
+    if (view.hubImageLogged !== chosenTitle) {
+      view.hubImageLogged = chosenTitle;
+
+      log(`hub button image: ${chosenTitle} [${view.context}]`);
     }
 
     return;
   }
 
-  const list = hubNavList(view);
+  if (choice.type === "none") {
+    if (view.hubImageLogged !== choice.reason) {
+      view.hubImageLogged = choice.reason;
 
-  let entry = null;
-
-  if (view.hubButtonImage === "list") {
-    /*
-     * "First video": only the live or
-     * first NEW video the press would
-     * open. A watched fallback must never
-     * become the button image — with
-     * nothing live/new, use the configured
-     * image (or keep the Studio icon).
-     */
-    if (view.hubLiveCount > 0 || view.hubStarCount > 0) {
-      entry = list[0] || null;
+      log(`hub button image: ${choice.reason} [${view.context}]`);
     }
 
-    if (!entry) {
-      const sent = await sendConfiguredImage(view);
-
-      const chosenTitle = sent ? "no live/new — configured image" : "no live/new — icon stays";
-
-      if (view.hubImageLogged !== chosenTitle) {
-        view.hubImageLogged = chosenTitle;
-
-        log(`hub button image: ${chosenTitle} [${view.context}]`);
-      }
-
-      return;
-    }
+    return;
   }
 
-  if (view.hubButtonImage === "new") {
-    /*
-     * "First new": only when there IS a
-     * new video. With nothing new, NO image
-     * is sent — the user-defined key icon
-     * (or the Studio placeholder) stays.
-     */
-    if (view.hubStarCount > 0) {
-      entry = list[view.hubLiveCount || 0] || null;
-    }
-
-    if (!entry) {
-      /*
-       * Nothing new: show the configured
-       * fallback image when there is one.
-       */
-      const sent = await sendConfiguredImage(view);
-
-      const chosenTitle = sent ? "no new — configured image" : "no new — icon stays";
-
-      if (view.hubImageLogged !== chosenTitle) {
-        view.hubImageLogged = chosenTitle;
-
-        log(`hub button image: ${chosenTitle} [${view.context}]`);
-      }
-
-      return;
-    }
-  }
+  const entry = choice.entry;
 
   /*
-   * Log only when the chosen video changes
-   * — otherwise every channel cycle would
-   * repeat the same line for every hub.
+   * Log only when the chosen video changes — otherwise every channel
+   * cycle would repeat the same line for every hub.
    */
-  const chosenTitle = entry ? entry.video.title : "nothing to show";
+  const chosenTitle = entry.video.title;
 
   if (view.hubImageLogged !== chosenTitle) {
     view.hubImageLogged = chosenTitle;
 
     log(`hub button image: ${chosenTitle} [${view.context}]`);
-  }
-
-  if (!entry) {
-    return;
   }
 
   let image = null;
