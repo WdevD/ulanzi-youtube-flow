@@ -77,29 +77,36 @@ async function main() {
     throw new Error("Google Chrome not found; set CHROME_BIN");
   }
 
-  const chrome = spawn(
-    binary,
-    [
-      "--headless=new",
-      "--disable-gpu",
-      "--no-first-run",
-      "--no-default-browser-check",
-      `--remote-debugging-port=${debugPort}`,
-      "--remote-allow-origins=*",
-      `--user-data-dir=${profile}`,
-      "about:blank"
-    ],
-    { stdio: "ignore" }
-  );
+  const chromeArgs = [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-first-run",
+    "--no-default-browser-check",
+    `--remote-debugging-port=${debugPort}`,
+    "--remote-allow-origins=*",
+    `--user-data-dir=${profile}`,
+    "about:blank"
+  ];
+
+  if (process.platform === "linux") {
+    chromeArgs.unshift("--no-sandbox");
+  }
+
+  console.log(`chrome: ${binary}`);
+  const chrome = spawn(binary, chromeArgs, { stdio: "ignore" });
+
+  chrome.on("error", (error) => {
+    console.error(`chrome spawn failed: ${error.message}`);
+  });
 
   try {
     let version = null;
 
-    for (let i = 0; i < 40 && !version; i += 1) {
+    for (let i = 0; i < 60 && !version; i += 1) {
       try {
         version = await cdpJson(debugPort, "GET", "/json/version");
       } catch (_) {
-        await sleep(250);
+        await sleep(500);
       }
     }
 

@@ -32,8 +32,16 @@ jobs:
       - name: Syntax checks and tests
         run: ./scripts/verify.sh
 
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
       - name: GUI smoke test
         run: make smoke
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
 
       - name: Build package
         run: ./scripts/package.sh
