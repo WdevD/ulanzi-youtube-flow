@@ -57,7 +57,9 @@ rsync -a \
   --exclude 'dist/' \
   --exclude '.github/' \
   --exclude '.editorconfig' \
+  --exclude '.prettierignore' \
   --exclude '.prettierrc.json' \
+  --exclude 'eslint.config.js' \
   --exclude 'Makefile' \
   --exclude 'BACKLOG.md' \
   "$ROOT_DIR/" "$OUT_DIR/"
