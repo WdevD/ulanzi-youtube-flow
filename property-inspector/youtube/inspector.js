@@ -144,6 +144,191 @@
             form.insertBefore(row, form.firstChild);
         }
 
+        /* ------------------------------------------------------------ */
+        /* Basic / advanced visibility                                   */
+        /* ------------------------------------------------------------ */
+
+        const ADVANCED_FIELDS = new Set([
+            'activeHours',
+            'activeDays',
+            'dynamicWindows',
+            'windowIntervalMin',
+            'shortsMaxMinutes',
+            'ignoreKeywords',
+            'playbackSpeed',
+            'videoQuality',
+            'autoLike',
+            'autoFullscreen',
+            'browser',
+            'idleSeconds',
+            'navMode',
+            'livePriorityImage',
+            'livePriorityOpen',
+            'checkLive',
+            'showCount',
+            'thumbMinutes',
+            'defVideoCount',
+            'defWatchedDays',
+            'defRefreshMinutes',
+            'defIgnoreShorts',
+            'defCheckLive',
+            'hubButtonImage',
+            'hubKnobPress',
+            'hubIdleImage',
+            'hubIdleTitle'
+        ]);
+
+        const MAC_ONLY_FIELDS = new Set([
+            'videoQuality',
+            'autoLike',
+            'globalSafariWindow'
+        ]);
+
+        const isMacHost =
+            /Mac/i.test(
+                navigator.platform ||
+                    navigator.userAgent ||
+                    ''
+            );
+
+        const isPortuguese =
+            (navigator.language || '')
+                .toLowerCase()
+                .startsWith('pt');
+
+        const ADVANCED_KEY = 'ytflow-show-advanced';
+        let showAdvanced = false;
+
+        try {
+            showAdvanced =
+                localStorage.getItem(ADVANCED_KEY) === '1';
+        } catch (_) {}
+
+        function setFieldVisible(name, visible) {
+            const controls = form.querySelectorAll(
+                `[name="${name}"]`
+            );
+
+            if (!controls.length) {
+                return;
+            }
+
+            const item = controls[0].closest(
+                '.uspi-item'
+            );
+
+            if (!item) {
+                return;
+            }
+
+            item.hidden = !visible;
+
+            /*
+             * The help block is a sibling of the
+             * .uspi-item, not inside it.
+             */
+            let next = item.nextElementSibling;
+
+            while (
+                next &&
+                next.classList.contains('uspi-info')
+            ) {
+                next.hidden = !visible;
+                next = next.nextElementSibling;
+            }
+        }
+
+        function applyFieldVisibility() {
+            const names = new Set([
+                ...ADVANCED_FIELDS,
+                ...MAC_ONLY_FIELDS
+            ]);
+
+            names.forEach((name) => {
+                const macOnly =
+                    MAC_ONLY_FIELDS.has(name);
+                const advanced =
+                    ADVANCED_FIELDS.has(name);
+                const allowed =
+                    isMacHost || !macOnly;
+
+                setFieldVisible(
+                    name,
+                    allowed &&
+                        (!advanced || showAdvanced)
+                );
+            });
+
+            if (!isMacHost) {
+                form
+                    .querySelectorAll(
+                        'option[value="safari"]'
+                    )
+                    .forEach((option) => {
+                        option.hidden = true;
+                    });
+            }
+        }
+
+        if (!document.getElementById('toggle-advanced')) {
+            const row = document.createElement('div');
+            row.className = 'uspi-item';
+            row.id = 'advanced-row';
+            row.style.margin = '0 0 10px';
+            row.style.display = 'flex';
+            row.style.alignItems = 'center';
+            row.style.gap = '6px';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = 'toggle-advanced';
+            checkbox.checked = showAdvanced;
+
+            const label = document.createElement('label');
+            label.htmlFor = 'toggle-advanced';
+            label.style.fontSize = '12px';
+            label.style.cursor = 'pointer';
+            label.textContent = isPortuguese
+                ? 'Mostrar opções avançadas'
+                : 'Show advanced options';
+
+            checkbox.addEventListener(
+                'change',
+                () => {
+                    showAdvanced = checkbox.checked;
+
+                    try {
+                        localStorage.setItem(
+                            ADVANCED_KEY,
+                            showAdvanced ? '1' : '0'
+                        );
+                    } catch (_) {}
+
+                    applyFieldVisibility();
+                }
+            );
+
+            row.appendChild(checkbox);
+            row.appendChild(label);
+            form.insertBefore(row, form.firstChild);
+
+            if (!isMacHost) {
+                const note = document.createElement('div');
+                note.style.margin = '0 0 10px';
+                note.style.fontSize = '11px';
+                note.style.color = '#c9a227';
+                note.textContent = isPortuguese
+                    ? 'Windows: velocidade e fullscreen funcionam; qualidade e auto-like são exclusivos do macOS.'
+                    : 'Windows: speed and fullscreen work; quality and auto-like are macOS-only.';
+
+                form.insertBefore(
+                    note,
+                    row.nextSibling
+                );
+            }
+        }
+
+        applyFieldVisibility();
 
         /* ------------------------------------------------------------ */
         /* Fields                                                        */
