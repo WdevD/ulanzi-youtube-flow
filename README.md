@@ -112,7 +112,8 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
   Premium/60fps option, the plugin falls back to plain 1080p (or the nearest plain quality) and
   logs the downgrade instead of failing. When a higher resolution is requested but unavailable,
   the closest available resolution is used, preferring the Premium/60fps entry at that resolution
-  over the plain one.
+  over the plain one. A standard 60fps entry is treated as conventional, not Premium; an explicit
+  plain target never upgrades to the Premium option.
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
 - **Defaults:** named presets for NEW channels, lives and hubs. Create, duplicate, rename, delete and
