@@ -147,6 +147,20 @@ let channelDefaults = {};
 let defaultPresets = {};
 let defaultsActive = "Default";
 
+let liveDefaults = {};
+let livePresets = {};
+let liveDefaultsActive = "Live default";
+
+function defaultLiveConfig() {
+  return {
+    idleTitle: "",
+    thumbMinutes: 60,
+    videoQuality: "1080",
+    autoFullscreen: false,
+    browser: "system"
+  };
+}
+
 function presetName(value) {
   const name = String(value || "")
     .trim()
@@ -163,9 +177,44 @@ function presetName(value) {
   return name;
 }
 
-function hasPreset(name) {
+function presetMap(kind) {
+  return kind === "live"
+    ? livePresets
+    : defaultPresets;
+}
+
+function presetActive(kind) {
+  return kind === "live"
+    ? liveDefaultsActive
+    : defaultsActive;
+}
+
+function setPresetActive(kind, name) {
+  if (kind === "live") {
+    liveDefaultsActive = name;
+    liveDefaults = livePresets[name] || {};
+    return;
+  }
+
+  defaultsActive = name;
+  channelDefaults = defaultPresets[name] || {};
+}
+
+function presetBase(kind) {
+  return kind === "live"
+    ? defaultLiveConfig()
+    : defaultChannelConfig();
+}
+
+function presetFieldList(kind) {
+  return kind === "live"
+    ? LIVE_PRESET_FIELDS
+    : CHANNEL_CONFIG_FIELDS;
+}
+
+function hasPreset(name, kind = "channel") {
   return Object.prototype.hasOwnProperty.call(
-    defaultPresets,
+    presetMap(kind),
     name
   );
 }
@@ -219,6 +268,61 @@ function loadDefaultsFile() {
 
   channelDefaults =
     defaultPresets[defaultsActive] || {};
+
+  if (
+    raw &&
+    raw.livePresets &&
+    typeof raw.livePresets === "object" &&
+    !Array.isArray(raw.livePresets)
+  ) {
+    livePresets = Object.assign(
+      Object.create(null),
+      raw.livePresets
+    );
+    liveDefaultsActive =
+      presetName(raw.activeLive) ||
+      Object.keys(livePresets)[0] ||
+      "Live default";
+  } else {
+    const seed = defaultLiveConfig();
+
+    for (const field of [
+      "idleTitle",
+      "videoQuality",
+      "autoFullscreen",
+      "browser"
+    ]) {
+      if (channelDefaults[field] !== undefined) {
+        seed[field] = channelDefaults[field];
+      }
+    }
+
+    livePresets = {
+      "Live default": seed
+    };
+    liveDefaultsActive = "Live default";
+  }
+
+  for (const name of Object.keys(livePresets)) {
+    if (
+      !livePresets[name] ||
+      typeof livePresets[name] !== "object"
+    ) {
+      livePresets[name] = {};
+    }
+  }
+
+  if (!Object.keys(livePresets).length) {
+    livePresets["Live default"] = {};
+  }
+
+  if (!livePresets[liveDefaultsActive]) {
+    liveDefaultsActive =
+      Object.keys(livePresets)[0];
+  }
+
+  liveDefaults =
+    livePresets[liveDefaultsActive] || {};
 }
 
 function saveDefaultsFile() {
@@ -227,9 +331,11 @@ function saveDefaultsFile() {
       DEFAULTS_FILE,
       JSON.stringify(
         {
-          version: 2,
+          version: 3,
           active: defaultsActive,
-          presets: defaultPresets
+          presets: defaultPresets,
+          activeLive: liveDefaultsActive,
+          livePresets
         },
         null,
         2
@@ -472,6 +578,14 @@ const LIVE_CONFIG_FIELDS = [
   "browser"
 ];
 
+const LIVE_PRESET_FIELDS = [
+  "idleTitle",
+  "thumbMinutes",
+  "videoQuality",
+  "autoFullscreen",
+  "browser"
+];
+
 function normalizeLiveUrl(raw) {
   const value = String(raw || "").trim();
 
@@ -536,22 +650,16 @@ function createLiveRecord(url) {
   };
 
   /*
-   * Shared fields seed from the user
-   * defaults — same inheritance channel
-   * actions use.
+   * Live fields seed from the active LIVE
+   * preset (not the channel preset).
    */
-  for (const k of [
-    "idleTitle",
-    "videoQuality",
-    "autoFullscreen",
-    "browser"
-  ]) {
-    if (channelDefaults[k] !== undefined) {
+  for (const k of LIVE_PRESET_FIELDS) {
+    if (liveDefaults[k] !== undefined) {
       rec[k] =
         k === "autoFullscreen"
-          ? channelDefaults[k] === true ||
-            channelDefaults[k] === "true"
-          : channelDefaults[k];
+          ? liveDefaults[k] === true ||
+            liveDefaults[k] === "true"
+          : liveDefaults[k];
     }
   }
 
@@ -2215,6 +2323,21 @@ function defaultsSnapshot(config) {
   }
 
   snap.apiKeySet = Boolean(source.apiKey);
+
+  return snap;
+}
+
+function liveDefaultsSnapshot(config) {
+  const source = config || {};
+  const base = defaultLiveConfig();
+  const snap = {};
+
+  for (const field of LIVE_PRESET_FIELDS) {
+    snap[field] =
+      source[field] !== undefined
+        ? source[field]
+        : base[field];
+  }
 
   return snap;
 }
@@ -7823,17 +7946,205 @@ async function handleGuiApi(req, res, pathname) {
   }
 
   if (
+    req.method === "POST" &&
+    pathname === "/api/channel/preset"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+    const rec =
+      db.channels.get(body.key) ||
+      findRecord(body.key);
+
+    if (!rec) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "channel not found"
+      });
+      return true;
+    }
+
+    if (!hasPreset(name, "channel")) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    applyChannelFields(
+      rec,
+      defaultPresets[name]
+    );
+    rec.configured = true;
+    rec.listStale = true;
+    learnChannel(rec);
+    restartChannelTimer(rec);
+    notifyConsumers(rec);
+    saveDb();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/channel/preset-bulk"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+    const keys = Array.isArray(body.keys)
+      ? body.keys.slice(0, 500)
+      : [];
+
+    if (!hasPreset(name, "channel")) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    let applied = 0;
+
+    for (const key of keys) {
+      const rec =
+        db.channels.get(key) ||
+        findRecord(key);
+
+      if (!rec) {
+        continue;
+      }
+
+      applyChannelFields(
+        rec,
+        defaultPresets[name]
+      );
+      rec.configured = true;
+      rec.listStale = true;
+      learnChannel(rec);
+      restartChannelTimer(rec);
+      notifyConsumers(rec);
+      applied += 1;
+    }
+
+    saveDb();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name,
+      applied
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/live/preset"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+    const rec =
+      db.lives.get(body.key) ||
+      findLiveRecord(body.key);
+
+    if (!rec) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "live not found"
+      });
+      return true;
+    }
+
+    if (!hasPreset(name, "live")) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    applyLiveFields(rec, livePresets[name]);
+    rec.configured = true;
+    restartLiveTimer(rec);
+    refreshLive(rec);
+    saveDb();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/live/preset-bulk"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+    const keys = Array.isArray(body.keys)
+      ? body.keys.slice(0, 500)
+      : [];
+
+    if (!hasPreset(name, "live")) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    let applied = 0;
+
+    for (const key of keys) {
+      const rec =
+        db.lives.get(key) ||
+        findLiveRecord(key);
+
+      if (!rec) {
+        continue;
+      }
+
+      applyLiveFields(rec, livePresets[name]);
+      rec.configured = true;
+      restartLiveTimer(rec);
+      refreshLive(rec);
+      applied += 1;
+    }
+
+    saveDb();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name,
+      applied
+    });
+    return true;
+  }
+
+  if (
     req.method === "GET" &&
     pathname === "/api/defaults"
   ) {
     jsonResponse(res, 200, {
       ok: true,
       active: defaultsActive,
+      activeLive: liveDefaultsActive,
       defaults: defaultsSnapshot(channelDefaults),
+      liveDefaults: liveDefaultsSnapshot(liveDefaults),
       presets: Object.entries(defaultPresets).map(
         ([name, config]) => ({
           name,
           config: defaultsSnapshot(config)
+        })
+      ),
+      livePresets: Object.entries(livePresets).map(
+        ([name, config]) => ({
+          name,
+          config: liveDefaultsSnapshot(config)
         })
       )
     });
@@ -7845,10 +8156,12 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults"
   ) {
     const body = await readBody(req);
+    const kind = body.kind === "live" ? "live" : "channel";
+    const store = presetMap(kind);
     const name =
-      presetName(body.name) || defaultsActive;
+      presetName(body.name) || presetActive(kind);
 
-    if (!hasPreset(name)) {
+    if (!hasPreset(name, kind)) {
       jsonResponse(res, 404, {
         ok: false,
         error: "preset not found"
@@ -7865,34 +8178,35 @@ async function handleGuiApi(req, res, pathname) {
      * submitted fields, then persist.
      */
     const merged = {
-      ...defaultChannelConfig(),
-      ...defaultPresets[name],
+      ...presetBase(kind),
+      ...store[name],
       ...fields
     };
 
     const clean = {};
 
-    for (const key of CHANNEL_CONFIG_FIELDS) {
+    for (const key of presetFieldList(kind)) {
       if (merged[key] !== undefined) {
         clean[key] = merged[key];
       }
     }
 
-    defaultPresets[name] = clean;
+    store[name] = clean;
 
-    if (name === defaultsActive) {
-      channelDefaults = clean;
+    if (name === presetActive(kind)) {
+      setPresetActive(kind, name);
     }
 
     saveDefaultsFile();
 
     log(
-      `defaults preset saved via GUI: ${name} ` +
+      `defaults ${kind} preset saved via GUI: ${name} ` +
       `(${Object.keys(clean).join(", ") || "(empty)"})`
     );
 
     jsonResponse(res, 200, {
       ok: true,
+      kind,
       name
     });
     return true;
@@ -7903,6 +8217,8 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/create"
   ) {
     const body = await readBody(req);
+    const kind = body.kind === "live" ? "live" : "channel";
+    const store = presetMap(kind);
     const name = presetName(body.name);
 
     if (!name) {
@@ -7913,7 +8229,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    if (hasPreset(name)) {
+    if (hasPreset(name, kind)) {
       jsonResponse(res, 409, {
         ok: false,
         error: "preset already exists"
@@ -7922,24 +8238,25 @@ async function handleGuiApi(req, res, pathname) {
     }
 
     let base = {
-      ...defaultChannelConfig()
+      ...presetBase(kind)
     };
 
     if (
       body.copyFrom &&
-      defaultPresets[body.copyFrom]
+      hasPreset(body.copyFrom, kind)
     ) {
       base = {
-        ...defaultChannelConfig(),
-        ...defaultPresets[body.copyFrom]
+        ...presetBase(kind),
+        ...store[body.copyFrom]
       };
     }
 
-    defaultPresets[name] = base;
+    store[name] = base;
     saveDefaultsFile();
 
     jsonResponse(res, 200, {
       ok: true,
+      kind,
       name
     });
     return true;
@@ -7950,6 +8267,8 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/rename"
   ) {
     const body = await readBody(req);
+    const kind = body.kind === "live" ? "live" : "channel";
+    const store = presetMap(kind);
     const from = presetName(body.from);
     const to = presetName(body.to);
 
@@ -7961,7 +8280,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    if (!hasPreset(from)) {
+    if (!hasPreset(from, kind)) {
       jsonResponse(res, 404, {
         ok: false,
         error: "preset not found"
@@ -7969,7 +8288,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    if (to !== from && hasPreset(to)) {
+    if (to !== from && hasPreset(to, kind)) {
       jsonResponse(res, 409, {
         ok: false,
         error: "preset already exists"
@@ -7977,18 +8296,18 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    defaultPresets[to] = defaultPresets[from];
-    delete defaultPresets[from];
+    store[to] = store[from];
+    delete store[from];
 
-    if (defaultsActive === from) {
-      defaultsActive = to;
-      channelDefaults = defaultPresets[to];
+    if (presetActive(kind) === from) {
+      setPresetActive(kind, to);
     }
 
     saveDefaultsFile();
 
     jsonResponse(res, 200, {
       ok: true,
+      kind,
       name: to
     });
     return true;
@@ -7999,9 +8318,11 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/delete"
   ) {
     const body = await readBody(req);
+    const kind = body.kind === "live" ? "live" : "channel";
+    const store = presetMap(kind);
     const name = presetName(body.name);
 
-    if (Object.keys(defaultPresets).length <= 1) {
+    if (Object.keys(store).length <= 1) {
       jsonResponse(res, 400, {
         ok: false,
         error: "at least one preset is required"
@@ -8009,7 +8330,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    if (!hasPreset(name)) {
+    if (!hasPreset(name, kind)) {
       jsonResponse(res, 404, {
         ok: false,
         error: "preset not found"
@@ -8017,19 +8338,18 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    delete defaultPresets[name];
+    delete store[name];
 
-    if (defaultsActive === name) {
-      defaultsActive = Object.keys(defaultPresets)[0];
-      channelDefaults =
-        defaultPresets[defaultsActive] || {};
+    if (presetActive(kind) === name) {
+      setPresetActive(kind, Object.keys(store)[0]);
     }
 
     saveDefaultsFile();
 
     jsonResponse(res, 200, {
       ok: true,
-      active: defaultsActive
+      kind,
+      active: presetActive(kind)
     });
     return true;
   }
@@ -8039,9 +8359,10 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/active"
   ) {
     const body = await readBody(req);
+    const kind = body.kind === "live" ? "live" : "channel";
     const name = presetName(body.name);
 
-    if (!hasPreset(name)) {
+    if (!hasPreset(name, kind)) {
       jsonResponse(res, 404, {
         ok: false,
         error: "preset not found"
@@ -8049,13 +8370,13 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    defaultsActive = name;
-    channelDefaults = defaultPresets[name];
+    setPresetActive(kind, name);
     saveDefaultsFile();
 
     jsonResponse(res, 200, {
       ok: true,
-      active: defaultsActive
+      kind,
+      active: presetActive(kind)
     });
     return true;
   }

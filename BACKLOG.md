@@ -213,8 +213,8 @@ clear effect and validation.
 
 **Status:** complete for the current actions — dead fields removed, collapsible **Advanced options**
 section, macOS-only fields hidden on Windows, Safari option hidden where unsupported, numeric
-validation. Named presets live in the GUI **Defaults** tab (create/duplicate/rename/delete and pick
-the active preset for new channels).
+validation. Named channel/live presets live in the GUI **Defaults** tab, with apply-to-existing
+controls in the channel/live detail and channel bulk bar.
 
 ---
 

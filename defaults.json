@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "active": "Default",
   "presets": {
     "Default": {
@@ -26,6 +26,16 @@
       "playbackSpeed": 1,
       "videoQuality": "1080",
       "autoLike": false,
+      "autoFullscreen": false,
+      "browser": "system"
+    }
+  },
+  "activeLive": "Live default",
+  "livePresets": {
+    "Live default": {
+      "idleTitle": "",
+      "thumbMinutes": 60,
+      "videoQuality": "1080",
       "autoFullscreen": false,
       "browser": "system"
     }

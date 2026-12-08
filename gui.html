@@ -337,6 +337,10 @@
   <section id="tab-defaults" hidden>
     <div class="layout">
       <div class="list-pane">
+        <div id="defaults-kind" style="display:flex; gap:6px; padding:10px 10px 0;">
+          <button type="button" data-kind="channel" class="active">Channels</button>
+          <button type="button" data-kind="live">Lives</button>
+        </div>
         <div id="defaults-list"></div>
         <button
           id="preset-new"
@@ -360,6 +364,8 @@
     <input id="bulk-value" data-i18n-ph="bulkValuePh" placeholder="value">
   </span>
   <button id="bulk-apply" class="primary" disabled data-i18n="bulkApply">Apply to selected</button>
+  <select id="bulk-preset"></select>
+  <button id="bulk-preset-apply" disabled>Apply preset</button>
   <span id="bulk-status" class="muted"></span>
 </div>
 
@@ -428,7 +434,7 @@
       sectionBehavior: 'Press behavior',
       tabDefaults: 'Defaults',
       tabDiagnostics: 'Diagnostics',
-      defaultsHint: 'Named presets for NEW channels. The active preset is used when an action is first configured; existing channels are never changed by this tab.',
+      defaultsHint: 'Named presets for NEW channels and lives. The active preset for the selected kind is used when an action is first configured; existing records are never changed by this tab.',
       defaultsSaved: 'Defaults saved — new channels will use these values.',
       globalsTitle: 'Global settings',
       globalsHint: 'Changes apply to every channel that leaves the field empty (inheritance).',
@@ -488,7 +494,7 @@
       sectionBehavior: 'Ação do pressionar',
       tabDefaults: 'Padrões',
       tabDiagnostics: 'Diagnósticos',
-      defaultsHint: 'Predefinições com nome para canais NOVOS. A predefinição ativa é usada quando uma ação é configurada pela primeira vez; canais existentes nunca são alterados por esta aba.',
+      defaultsHint: 'Predefinições com nome para canais e lives NOVOS. A predefinição ativa do tipo selecionado é usada quando uma ação é configurada pela primeira vez; registos existentes nunca são alterados por esta aba.',
       defaultsSaved: 'Padrões salvos — canais novos usarão estes valores.',
       globalsTitle: 'Configurações globais',
       globalsHint: 'Mudanças valem para todo canal que deixar o campo vazio (herança).',
@@ -1283,6 +1289,60 @@
 
     pane.appendChild(meta);
 
+    var channelPresets =
+      (defaultsState && defaultsState.presets) || [];
+
+    if (channelPresets.length) {
+      var presetRow = document.createElement('div');
+      presetRow.className = 'frow';
+
+      var presetLabel = document.createElement('label');
+      presetLabel.textContent = L(
+        'Apply preset',
+        'Aplicar predefinição'
+      )[LANG];
+      presetRow.appendChild(presetLabel);
+
+      var presetWrap = document.createElement('div');
+      presetWrap.style.display = 'flex';
+      presetWrap.style.gap = '8px';
+
+      var presetSelect = document.createElement('select');
+      presetSelect.id = 'apply-channel-preset';
+      channelPresets.forEach(function (preset) {
+        var option = document.createElement('option');
+        option.value = preset.name;
+        option.textContent = preset.name;
+        presetSelect.appendChild(option);
+      });
+      presetWrap.appendChild(presetSelect);
+
+      var presetButton = document.createElement('button');
+      presetButton.type = 'button';
+      presetButton.textContent = L('Apply', 'Aplicar')[LANG];
+      presetButton.onclick = function () {
+        api('/api/channel/preset', {
+          key: ch.key,
+          name: presetSelect.value
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          toast(L(
+            'Preset applied.',
+            'Predefinição aplicada.'
+          )[LANG]);
+          loadState();
+        });
+      };
+      presetWrap.appendChild(presetButton);
+
+      presetRow.appendChild(presetWrap);
+      pane.appendChild(presetRow);
+    }
+
     SECTIONS.forEach(function (sec) {
       var fs = FIELDS.filter(function (f) {
         return f.section === sec;
@@ -1352,30 +1412,7 @@
 
       pane.appendChild(fieldset);
     });
-
-    var del = document.createElement('button');
-    del.textContent = t('deleteRecord');
-    del.style.marginTop = '12px';
-    del.style.borderColor = 'var(--err)';
-    del.style.color = 'var(--err)';
-    del.onclick = function () {
-      if (!window.confirm(t('deleteConfirm'))) { return; }
-      api('/api/channel/delete', { key: ch.key }).then(function (res) {
-        if (res.ok) {
-          selectedKey = null;
-          toast(t('deleteDone'));
-          loadState();
-        } else {
-          toast(t('error') + ': ' + (res.error || ''), true);
-        }
-      });
-    };
-    pane.appendChild(del);
   }
-
-  /* ------------------------------------------------------------ */
-  /* Lives tab                                                     */
-  /* ------------------------------------------------------------ */
 
   var LIVE_FIELDS = [
     { key: 'liveUrl', type: 'text',
@@ -1528,6 +1565,95 @@
     }
 
     pane.appendChild(meta);
+
+    var livePresets =
+      (defaultsState && defaultsState.livePresets) || [];
+
+    if (livePresets.length) {
+      var presetRow = document.createElement('div');
+      presetRow.className = 'frow';
+
+      var presetLabel = document.createElement('label');
+      presetLabel.textContent = L(
+        'Apply live preset',
+        'Aplicar predefinição de live'
+      )[LANG];
+      presetRow.appendChild(presetLabel);
+
+      var presetWrap = document.createElement('div');
+      presetWrap.style.display = 'flex';
+      presetWrap.style.gap = '8px';
+      presetWrap.style.flexWrap = 'wrap';
+
+      var presetSelect = document.createElement('select');
+      presetSelect.id = 'apply-live-preset';
+      livePresets.forEach(function (preset) {
+        var option = document.createElement('option');
+        option.value = preset.name;
+        option.textContent = preset.name;
+        presetSelect.appendChild(option);
+      });
+      presetWrap.appendChild(presetSelect);
+
+      var presetButton = document.createElement('button');
+      presetButton.type = 'button';
+      presetButton.textContent = L('Apply', 'Aplicar')[LANG];
+      presetButton.onclick = function () {
+        api('/api/live/preset', {
+          key: lv.key,
+          name: presetSelect.value
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          toast(L(
+            'Live preset applied.',
+            'Predefinição de live aplicada.'
+          )[LANG]);
+          loadState();
+        });
+      };
+      presetWrap.appendChild(presetButton);
+
+      var allButton = document.createElement('button');
+      allButton.type = 'button';
+      allButton.textContent = L(
+        'Apply to all lives',
+        'Aplicar a todas as lives'
+      )[LANG];
+      allButton.onclick = function () {
+        if (!window.confirm(L(
+          'Apply this preset to ALL live records?',
+          'Aplicar esta predefinição a TODAS as lives?'
+        )[LANG])) {
+          return;
+        }
+
+        api('/api/live/preset-bulk', {
+          name: presetSelect.value,
+          keys: (state.lives || []).map(function (l) {
+            return l.key;
+          })
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          toast(L(
+            'Live preset applied to ' + res.applied + ' live(s).',
+            'Predefinição aplicada a ' + res.applied + ' live(s).'
+          )[LANG]);
+          loadState();
+        });
+      };
+      presetWrap.appendChild(allButton);
+
+      presetRow.appendChild(presetWrap);
+      pane.appendChild(presetRow);
+    }
 
     var fieldset = document.createElement('fieldset');
     var legend = document.createElement('legend');
@@ -2124,6 +2250,50 @@
     document
       .getElementById('bulk-apply')
       .disabled = n === 0;
+
+    var presetButton = document.getElementById(
+      'bulk-preset-apply'
+    );
+
+    if (presetButton) {
+      presetButton.disabled =
+        n === 0 ||
+        !((defaultsState && defaultsState.presets) || [])
+          .length;
+    }
+  }
+
+  function fillBulkPreset() {
+    var select = document.getElementById('bulk-preset');
+
+    if (!select) { return; }
+
+    select.innerHTML = '';
+
+    var presets =
+      (defaultsState && defaultsState.presets) || [];
+
+    if (!presets.length) {
+      var empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = L(
+        'No presets',
+        'Sem predefinições'
+      )[LANG];
+      select.appendChild(empty);
+      select.disabled = true;
+      return;
+    }
+
+    presets.forEach(function (preset) {
+      var option = document.createElement('option');
+      option.value = preset.name;
+      option.textContent = preset.name;
+      select.appendChild(option);
+    });
+
+    select.disabled = false;
+    updateBulkBar();
   }
 
   function fillBulkField() {
@@ -2278,14 +2448,33 @@
     document.getElementById('lang').value = LANG;
   }
 
+  var LIVE_PRESET_FIELDS = LIVE_FIELDS.filter(function (field) {
+    return field.key !== 'liveUrl';
+  });
+
   var defaultsState = {
     active: null,
-    presets: []
+    activeLive: null,
+    presets: [],
+    livePresets: []
   };
   var selectedPreset = null;
+  var defaultsKind = 'channel';
+
+  function presetsForKind() {
+    return defaultsKind === 'live'
+      ? (defaultsState.livePresets || [])
+      : (defaultsState.presets || []);
+  }
+
+  function activePresetName() {
+    return defaultsKind === 'live'
+      ? defaultsState.activeLive
+      : defaultsState.active;
+  }
 
   function currentPreset() {
-    return (defaultsState.presets || []).find(
+    return presetsForKind().find(
       function (preset) {
         return preset.name === selectedPreset;
       }
@@ -2296,6 +2485,18 @@
     var list = document.getElementById('defaults-list');
     list.innerHTML = '';
 
+    var kindButtons = document.querySelectorAll(
+      '#defaults-kind button'
+    );
+
+    kindButtons.forEach(function (button) {
+      var kind = button.getAttribute('data-kind');
+      button.className = kind === defaultsKind ? 'active' : '';
+      button.textContent = kind === 'live'
+        ? L('Lives', 'Lives')[LANG]
+        : L('Channels', 'Canais')[LANG];
+    });
+
     var newButton = document.getElementById('preset-new');
 
     if (newButton) {
@@ -2305,7 +2506,7 @@
       )[LANG];
     }
 
-    var presets = defaultsState.presets || [];
+    var presets = presetsForKind();
 
     if (!presets.length) {
       var empty = document.createElement('p');
@@ -2330,7 +2531,7 @@
       name.textContent = preset.name;
       div.appendChild(name);
 
-      if (preset.name === defaultsState.active) {
+      if (preset.name === activePresetName()) {
         var badge = document.createElement('span');
         badge.className = 'count';
         badge.style.color = '#6fdc8c';
@@ -2376,7 +2577,7 @@
     h2.style.margin = '0';
     head.appendChild(h2);
 
-    if (preset.name === defaultsState.active) {
+    if (preset.name === activePresetName()) {
       var active = document.createElement('span');
       active.className = 'badge';
       active.style.color = '#6fdc8c';
@@ -2406,11 +2607,14 @@
       return button;
     }
 
-    if (preset.name !== defaultsState.active) {
+    if (preset.name !== activePresetName()) {
       actionButton(
-        L('Use for new channels', 'Usar para canais novos')[LANG],
+        defaultsKind === 'live'
+          ? L('Use for new lives', 'Usar para lives novas')[LANG]
+          : L('Use for new channels', 'Usar para canais novos')[LANG],
         function () {
           api('/api/defaults/active', {
+            kind: defaultsKind,
             name: preset.name
           }).then(function (res) {
             if (!res.ok) {
@@ -2435,6 +2639,7 @@
         if (!name) { return; }
 
         api('/api/defaults/create', {
+          kind: defaultsKind,
           name: name,
           copyFrom: preset.name
         }).then(function (res) {
@@ -2460,6 +2665,7 @@
         if (!name || name === preset.name) { return; }
 
         api('/api/defaults/rename', {
+          kind: defaultsKind,
           from: preset.name,
           to: name
         }).then(function (res) {
@@ -2489,6 +2695,7 @@
         }
 
         api('/api/defaults/delete', {
+          kind: defaultsKind,
           name: preset.name
         }).then(function (res) {
           if (!res.ok) {
@@ -2504,112 +2711,147 @@
 
     pane.appendChild(actions);
 
-    SECTIONS.forEach(function (sec) {
-      var fs = FIELDS.filter(function (f) {
-        return f.section === sec;
-      });
+    function addPresetField(fieldset, f) {
+      var row = document.createElement('div');
+      row.className = 'frow';
 
-      if (!fs.length) { return; }
+      var label = document.createElement('label');
+      label.textContent = fieldLabel(f);
+      row.appendChild(label);
 
-      var fieldset = document.createElement('fieldset');
-      var legend = document.createElement('legend');
-      legend.textContent = t('section' + sec);
-      fieldset.appendChild(legend);
+      var wrap = document.createElement('div');
 
-      fs.forEach(function (f) {
-        var row = document.createElement('div');
-        row.className = 'frow';
+      var saved = document.createElement('span');
+      saved.className = 'saved';
+      saved.style.display = 'none';
 
-        var label = document.createElement('label');
-        label.textContent = fieldLabel(f);
-        row.appendChild(label);
+      var input = makeFieldInput(
+        f,
+        preset.config[f.key],
+        function (key, value) {
+          saved.style.display = 'inline';
+          saved.textContent = '...';
 
-        var wrap = document.createElement('div');
+          preset.config[key] = input.value;
 
-        var saved = document.createElement('span');
-        saved.className = 'saved';
-        saved.style.display = 'none';
+          api('/api/defaults', {
+            kind: defaultsKind,
+            name: preset.name,
+            fields: preset.config
+          })
+            .then(function (res) {
+              if (res.ok) {
+                saved.textContent = t('saved');
+                toast(t('defaultsSaved'));
 
-        var input = makeFieldInput(
-          f,
-          preset.config[f.key],
-          function (key, value) {
-            saved.style.display = 'inline';
-            saved.textContent = '...';
-
-            preset.config[key] = input.value;
-
-            /*
-             * Send the COMPLETE preset — the
-             * server merges it over the current
-             * one, preserving fields that are not
-             * displayed (notably the API key).
-             */
-            api('/api/defaults', {
-              name: preset.name,
-              fields: preset.config
-            })
-              .then(function (res) {
-                if (res.ok) {
-                  saved.textContent = t('saved');
-                  toast(t('defaultsSaved'));
-
-                  if (key === 'apiKey' && input.value) {
-                    preset.config.apiKeySet = true;
-                  }
-                } else {
-                  saved.textContent = t('error');
-                  toast(
-                    t('error') + ': ' + (res.error || 'save failed'),
-                    true
-                  );
+                if (key === 'apiKey' && input.value) {
+                  preset.config.apiKeySet = true;
                 }
+              } else {
+                saved.textContent = t('error');
+                toast(
+                  t('error') + ': ' + (res.error || 'save failed'),
+                  true
+                );
+              }
 
-                setTimeout(function () {
-                  saved.style.display = 'none';
-                }, 1500);
-              });
-          }
-        );
-
-        if (f.key === 'apiKey') {
-          input.placeholder =
-            preset.config.apiKeySet
-              ? '•••••••• (set — leave blank to keep)'
-              : 'AIza...';
+              setTimeout(function () {
+                saved.style.display = 'none';
+              }, 1500);
+            });
         }
+      );
 
-        wrap.appendChild(input);
-        wrap.appendChild(saved);
-        row.appendChild(wrap);
-        fieldset.appendChild(row);
+      if (f.key === 'apiKey') {
+        input.placeholder =
+          preset.config.apiKeySet
+            ? '•••••••• (set — leave blank to keep)'
+            : 'AIza...';
+      }
+
+      wrap.appendChild(input);
+      wrap.appendChild(saved);
+      row.appendChild(wrap);
+      fieldset.appendChild(row);
+    }
+
+    if (defaultsKind === 'live') {
+      var liveFieldset = document.createElement('fieldset');
+      var liveLegend = document.createElement('legend');
+      liveLegend.textContent = L(
+        'Live preset fields',
+        'Campos da predefinição de live'
+      )[LANG];
+      liveFieldset.appendChild(liveLegend);
+
+      LIVE_PRESET_FIELDS.forEach(function (f) {
+        addPresetField(liveFieldset, f);
       });
 
-      pane.appendChild(fieldset);
-    });
+      pane.appendChild(liveFieldset);
+    } else {
+      SECTIONS.forEach(function (sec) {
+        var fs = FIELDS.filter(function (f) {
+          return f.section === sec;
+        });
+
+        if (!fs.length) { return; }
+
+        var fieldset = document.createElement('fieldset');
+        var legend = document.createElement('legend');
+        legend.textContent = t('section' + sec);
+        fieldset.appendChild(legend);
+
+        fs.forEach(function (f) {
+          addPresetField(fieldset, f);
+        });
+
+        pane.appendChild(fieldset);
+      });
+    }
   }
 
   function loadDefaults() {
     return api('/api/defaults').then(function (s) {
       defaultsState = s;
 
+      var list = defaultsKind === 'live'
+        ? (s.livePresets || [])
+        : (s.presets || []);
+
+      var active = defaultsKind === 'live'
+        ? s.activeLive
+        : s.active;
+
       if (
         !selectedPreset ||
-        !(s.presets || []).some(function (preset) {
+        !list.some(function (preset) {
           return preset.name === selectedPreset;
         })
       ) {
         selectedPreset =
-          s.active ||
-          (s.presets && s.presets[0]
-            ? s.presets[0].name
-            : null);
+          active ||
+          (list[0] ? list[0].name : null);
       }
 
       renderDefaultsList();
       renderDefaults();
+      fillBulkPreset();
     });
   }
+
+  document
+    .querySelectorAll('#defaults-kind button')
+    .forEach(function (button) {
+      button.onclick = function () {
+        defaultsKind =
+          button.getAttribute('data-kind') === 'live'
+            ? 'live'
+            : 'channel';
+        selectedPreset = null;
+        loadDefaults();
+      };
+    });
 
   document
     .getElementById('preset-new')
@@ -2622,6 +2864,7 @@
       if (!name) { return; }
 
       api('/api/defaults/create', {
+        kind: defaultsKind,
         name: name
       }).then(function (res) {
         if (!res.ok) {
@@ -2748,6 +2991,32 @@
   document
     .getElementById('bulk-apply')
     .onclick = applyBulk;
+
+  document
+    .getElementById('bulk-preset-apply')
+    .onclick = function () {
+      var keys = Object.keys(selectedSet);
+      var name = document.getElementById('bulk-preset').value;
+
+      if (!keys.length || !name) { return; }
+
+      api('/api/channel/preset-bulk', {
+        name: name,
+        keys: keys
+      }).then(function (res) {
+        if (!res.ok) {
+          toast(t('error') + ': ' + (res.error || ''), true);
+          return;
+        }
+
+        toast(L(
+          'Preset applied to ' + res.applied + ' channel(s).',
+          'Predefinição aplicada a ' + res.applied + ' canal(is).'
+        )[LANG]);
+
+        loadState();
+      });
+    };
 
   document
     .getElementById('sel-all')
