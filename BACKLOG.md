@@ -199,8 +199,9 @@ header/nav, card surfaces, denser lists, clearer selections, an info toggle on e
 a persisted **System / Light / Dark** theme selector, responsive breakpoints and focus-visible
 states. Added first-run onboarding (API key, first channel action, PI steps), inline GUI
 validation for numbers, hours/days, live URLs and API keys, channel and hub avatars in the lists
-and detail header, a live **Saving / Saved / Unsaved changes / Save failed** status, bulk-edit
-confirmation and undo, and keyboard/ARIA support for list rows and tabs. Accessibility audit
+and detail header, a live **Saving / Saved / Unsaved changes / Save failed** status, filters and
+bulk edit with confirmation and undo on **Channels, Hubs and Lives**, and keyboard/ARIA support
+for list rows and tabs. Accessibility audit
 completed: every GUI and PI control has an accessible name, tabs expose roles/selection, list rows
 are keyboard-operable, and save/connection statuses use live regions. The only optional future
 enhancement is an explicit save mode; the current GUI remains auto-save with undo.

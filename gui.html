@@ -95,32 +95,32 @@
     max-height: calc(100vh - 190px);
     margin-bottom: 48px;
   }
-  #search {
+  .list-search {
     margin: 10px;
     width: calc(100% - 20px);
   }
-  #filter-row {
+  .filter-row {
     display: flex;
     gap: 6px;
     padding: 0 10px 8px;
     align-items: center;
   }
-  #filter-field {
+  .filter-field {
     max-width: 42%;
   }
-  #filter-value-wrap {
+  .filter-value-wrap {
     flex: 1;
     display: flex;
     min-width: 0;
   }
-  #filter-value-wrap > * {
+  .filter-value-wrap > * {
     width: 100%;
     min-width: 0;
   }
-  #filter-row button {
+  .filter-row button {
     flex-shrink: 0;
   }
-  #list-header {
+  .list-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -129,14 +129,13 @@
     font-size: 12px;
     color: var(--muted);
   }
-  #list-header label {
+  .list-header label {
     display: flex;
     align-items: center;
     gap: 6px;
     cursor: pointer;
   }
-  #ch-list { overflow-y: auto; flex: 1; }
-  #live-list { overflow-y: auto; flex: 1; }
+  .list-body { overflow-y: auto; flex: 1; }
   .ch-item {
     display: flex;
     align-items: center;
@@ -1050,22 +1049,22 @@
   <section id="tab-channels" role="tabpanel" aria-labelledby="tab-btn-channels">
     <div class="layout">
       <div class="list-pane">
-        <input id="search" data-i18n-ph="searchPh" placeholder="Search channels..." aria-label="Search channels">
-        <div id="filter-row">
-          <select id="filter-field" aria-label="Filter by field"></select>
-          <span id="filter-value-wrap">
+        <input id="search" class="list-search" data-i18n-ph="searchPh" placeholder="Search channels..." aria-label="Search channels">
+        <div id="filter-row" class="filter-row">
+          <select id="filter-field" class="filter-field" aria-label="Filter by field"></select>
+          <span id="filter-value-wrap" class="filter-value-wrap">
             <input id="filter-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Filter value">
           </span>
           <button id="filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
         </div>
-        <div id="list-header">
+        <div id="list-header" class="list-header">
           <label>
             <input type="checkbox" id="sel-all">
             <span data-i18n="selectAll">Select all (filtered)</span>
           </label>
           <button id="sel-clear" data-i18n="clearSel">Clear</button>
         </div>
-        <div id="ch-list"></div>
+        <div id="ch-list" class="list-body"></div>
       </div>
       <div class="detail-pane" id="detail">
         <p class="muted" data-i18n="selectChannel">Select a channel on the left.</p>
@@ -1076,7 +1075,22 @@
   <section id="tab-hubs" role="tabpanel" aria-labelledby="tab-btn-hubs" hidden>
     <div class="layout">
       <div class="list-pane">
-        <div id="hub-list"></div>
+        <input id="hub-search" class="list-search" data-i18n-ph="searchHubsPh" placeholder="Search hubs..." aria-label="Search hubs">
+        <div id="hub-filter-row" class="filter-row">
+          <select id="hub-filter-field" class="filter-field" aria-label="Filter hubs by field"></select>
+          <span id="hub-filter-value-wrap" class="filter-value-wrap">
+            <input id="hub-filter-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Filter value">
+          </span>
+          <button id="hub-filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
+        </div>
+        <div id="hub-list-header" class="list-header">
+          <label>
+            <input type="checkbox" id="hub-sel-all">
+            <span data-i18n="selectAll">Select all (filtered)</span>
+          </label>
+          <button id="hub-sel-clear" data-i18n="clearSel">Clear</button>
+        </div>
+        <div id="hub-list" class="list-body"></div>
       </div>
       <div class="detail-pane" id="hub-detail">
         <p class="muted" data-i18n="selectHub">Select a hub on the left.</p>
@@ -1086,7 +1100,22 @@
   <section id="tab-lives" role="tabpanel" aria-labelledby="tab-btn-lives" hidden>
     <div class="layout">
       <div class="list-pane">
-        <div id="live-list"></div>
+        <input id="live-search" class="list-search" data-i18n-ph="searchLivesPh" placeholder="Search lives..." aria-label="Search lives">
+        <div id="live-filter-row" class="filter-row">
+          <select id="live-filter-field" class="filter-field" aria-label="Filter lives by field"></select>
+          <span id="live-filter-value-wrap" class="filter-value-wrap">
+            <input id="live-filter-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Filter value">
+          </span>
+          <button id="live-filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
+        </div>
+        <div id="live-list-header" class="list-header">
+          <label>
+            <input type="checkbox" id="live-sel-all">
+            <span data-i18n="selectAll">Select all (filtered)</span>
+          </label>
+          <button id="live-sel-clear" data-i18n="clearSel">Clear</button>
+        </div>
+        <div id="live-list" class="list-body"></div>
       </div>
       <div class="detail-pane" id="live-detail">
         <p class="muted" data-i18n="selectLive">Select a live on the left.</p>
@@ -1161,6 +1190,8 @@
       offline: 'offline',
       tabGlobals: 'Globals',
       searchPh: 'Search channels...',
+      searchHubsPh: 'Search hubs...',
+      searchLivesPh: 'Search lives...',
       selectChannel: 'Select a channel on the left.',
       saved: 'saved',
       error: 'error',
@@ -1224,6 +1255,8 @@
       offline: 'fora do ar',
       tabGlobals: 'Globais',
       searchPh: 'Buscar canais...',
+      searchHubsPh: 'Buscar hubs...',
+      searchLivesPh: 'Buscar lives...',
       selectChannel: 'Selecione um canal à esquerda.',
       saved: 'salvo',
       error: 'erro',
@@ -1667,8 +1700,9 @@
 
   var state = null;
   var selectedKey = null;
-  var selectedSet = {};
-  var lastBulkUndo = null;
+  var selectedSets = { channel: {}, hub: {}, live: {} };
+  var activeTab = 'channels';
+  var lastBulkUndo = {};
   var selectedHubContext = null;
 
   var saveStatusTimer = null;
@@ -1933,29 +1967,55 @@
    * global default); text/password ->
    * case-insensitive "contains".
    */
-  function matchFilter(ch) {
+  function kindDescriptor(kind) {
+    return LIST_KINDS[kind] || LIST_KINDS.channel;
+  }
+
+  function selectionFor(kind) {
+    return selectedSets[kind] || selectedSets.channel;
+  }
+
+  function itemsFor(kind) {
+    var d = kindDescriptor(kind);
+    return (state && state[d.stateKey]) || [];
+  }
+
+  function itemKey(kind, item) {
+    return kindDescriptor(kind).key(item);
+  }
+
+  function itemConfig(kind, item) {
+    return kindDescriptor(kind).config(item);
+  }
+
+  /*
+   * Config filter: keeps only items whose config[field] matches the
+   * filter value. bool/select -> exact match; number -> numeric match
+   * (empty filter value means "field is empty", i.e. following the
+   * global default); text/password -> case-insensitive "contains".
+   */
+  function matchFilterFor(kind, item) {
+    var d = kindDescriptor(kind);
     var fieldKey = document
-      .getElementById('filter-field')
+      .getElementById(d.filterFieldId)
       .value;
 
     if (!fieldKey) { return true; }
 
     /*
-     * Pseudo-field: key binding status.
-     * bound/unbound come from the PERSISTED
-     * bindings; seen/unseen are session-
-     * scoped (the host only adds visible
-     * keys, so a bound-but-unseen record
-     * lives on another page/folder). Runs
-     * BEFORE the FIELDS lookup (it is not
-     * a config field).
+     * Pseudo-field: key binding status. bound/unbound come from the
+     * PERSISTED bindings; seen/unseen are session-scoped (the host
+     * only adds visible keys, so a bound-but-unseen record lives on
+     * another page/folder). Runs BEFORE the field lookup.
      */
     if (fieldKey === '__bound') {
+      if (!d.binding) { return true; }
+
       var rawB = document
-        .getElementById('filter-value')
+        .getElementById(d.valueId)
         .value;
 
-      var bs = ch.meta.bindings || [];
+      var bs = (item.meta && item.meta.bindings) || [];
       var seenNow = bs.some(function (b) {
         return b.seen;
       });
@@ -1970,17 +2030,17 @@
       return true;
     }
 
-    var f = FIELDS.find(function (x) {
+    var f = d.fields().find(function (x) {
       return x.key === fieldKey;
     });
 
     if (!f) { return true; }
 
     var raw = document
-      .getElementById('filter-value')
+      .getElementById(d.valueId)
       .value;
 
-    var cur = ch.config[f.key];
+    var cur = itemConfig(kind, item)[f.key];
 
     if (f.type === 'bool') {
       return cur === (raw === 'true');
@@ -2011,10 +2071,115 @@
     );
   }
 
-  function populateFilterField() {
-    var sel = document
-      .getElementById('filter-field');
+  function matchFilter(ch) {
+    return matchFilterFor('channel', ch);
+  }
 
+  function matchesSearch(kind, item, q) {
+    if (!q) { return true; }
+
+    if (kind === 'hub') {
+      return (
+        hubDisplayName(item) +
+        ' ' +
+        (item.settings.hubChannels || '') +
+        ' ' +
+        (item.controller || '')
+      )
+        .toLowerCase()
+        .indexOf(q) !== -1;
+    }
+
+    if (kind === 'live') {
+      return (
+        item.videoTitle ||
+        item.liveUrl ||
+        item.videoId ||
+        ''
+      )
+        .toLowerCase()
+        .indexOf(q) !== -1;
+    }
+
+    return (
+      (
+        item.channelName ||
+        item.channelId ||
+        ''
+      ).toLowerCase().indexOf(q) !== -1 ||
+      (item.channelId || '')
+        .toLowerCase()
+        .indexOf(q) !== -1
+    );
+  }
+
+  function filteredItems(kind) {
+    kind = kind || 'channel';
+
+    var d = kindDescriptor(kind);
+    var q = document
+      .getElementById(d.searchId)
+      .value
+      .toLowerCase();
+
+    return itemsFor(kind)
+      .filter(function (item) {
+        return (
+          matchFilterFor(kind, item) &&
+          matchesSearch(kind, item, q)
+        );
+      })
+      .sort(function (a, b) {
+        if (kind === 'hub') {
+          var byName = hubDisplayName(a)
+            .localeCompare(hubDisplayName(b));
+
+          if (byName) { return byName; }
+
+          return (a.position || '')
+            .localeCompare(b.position || '');
+        }
+
+        if (kind === 'live') {
+          return (a.videoTitle || a.liveUrl || '')
+            .localeCompare(
+              b.videoTitle || b.liveUrl || ''
+            );
+        }
+
+        return (a.channelName || a.channelId)
+          .localeCompare(
+            b.channelName || b.channelId
+          );
+      });
+  }
+
+  function filteredChannels() {
+    return filteredItems('channel');
+  }
+
+  function filteredHubs() {
+    return filteredItems('hub');
+  }
+
+  function filteredLives() {
+    return filteredItems('live');
+  }
+
+  function renderKindList(kind) {
+    kind = kind || 'channel';
+
+    if (kind === 'hub') { renderHubList(); return; }
+    if (kind === 'live') { renderLiveList(); return; }
+
+    renderList();
+  }
+
+  function populateFilterField(kind) {
+    kind = kind || 'channel';
+
+    var d = kindDescriptor(kind);
+    var sel = document.getElementById(d.filterFieldId);
     var prev = sel.value;
 
     sel.innerHTML = '';
@@ -2024,51 +2189,51 @@
     none.textContent = t('filterNone');
     sel.appendChild(none);
 
-    FIELDS.forEach(function (f) {
+    d.fields().forEach(function (f) {
       var o = document.createElement('option');
       o.value = f.key;
       o.textContent = fieldLabel(f);
       sel.appendChild(o);
     });
 
-    var bnd = document.createElement('option');
-    bnd.value = '__bound';
-    bnd.textContent = t('filterBinding');
-    sel.appendChild(bnd);
+    if (d.binding) {
+      var bnd = document.createElement('option');
+      bnd.value = '__bound';
+      bnd.textContent = t('filterBinding');
+      sel.appendChild(bnd);
+    }
 
     sel.value = prev || '';
 
     sel.onchange = function () {
-      renderFilterValue();
-      renderList();
+      renderFilterValue(kind);
+      renderKindList(kind);
     };
   }
 
   /*
-   * The filter value control mirrors the
-   * selected field's type (same approach as
-   * the bulk bar): selects/bools get their
-   * real options, everything else a text box.
+   * The filter value control mirrors the selected field's type (same
+   * approach as the bulk bar): selects/bools get their real options,
+   * everything else a text box.
    */
-  function renderFilterValue() {
-    var f = FIELDS.find(function (x) {
-      return (
-        x.key ===
-        document.getElementById('filter-field').value
-      );
+  function renderFilterValue(kind) {
+    kind = kind || 'channel';
+
+    var d = kindDescriptor(kind);
+    var fieldKey = document.getElementById(
+      d.filterFieldId
+    ).value;
+
+    var f = d.fields().find(function (x) {
+      return x.key === fieldKey;
     });
 
-    var wrap = document
-      .getElementById('filter-value-wrap');
-
+    var wrap = document.getElementById(d.valueWrapId);
     wrap.innerHTML = '';
 
     var el;
 
-    if (
-      document.getElementById('filter-field')
-        .value === '__bound'
-    ) {
+    if (fieldKey === '__bound') {
       el = document.createElement('select');
 
       [
@@ -2083,7 +2248,9 @@
         el.appendChild(o);
       });
 
-      el.onchange = renderList;
+      el.onchange = function () {
+        renderKindList(kind);
+      };
     } else if (
       f &&
       (f.type === 'select' || f.type === 'bool')
@@ -2110,15 +2277,19 @@
         el.appendChild(o);
       });
 
-      el.onchange = renderList;
+      el.onchange = function () {
+        renderKindList(kind);
+      };
     } else {
       el = document.createElement('input');
       el.type = 'text';
       el.placeholder = t('bulkValuePh');
-      el.oninput = renderList;
+      el.oninput = function () {
+        renderKindList(kind);
+      };
     }
 
-    el.id = 'filter-value';
+    el.id = d.valueId;
     el.setAttribute(
       'aria-label',
       f
@@ -2129,38 +2300,6 @@
         : L('Filter value', 'Valor do filtro')[LANG]
     );
     wrap.appendChild(el);
-  }
-
-  function filteredChannels() {
-    var q = document
-      .getElementById('search')
-      .value
-      .toLowerCase();
-
-    return (state.channels || [])
-      .filter(function (ch) {
-        if (!matchFilter(ch)) { return false; }
-        if (!q) { return true; }
-
-        var name = (
-          ch.channelName ||
-          ch.channelId ||
-          ''
-        ).toLowerCase();
-
-        var id = (ch.channelId || '').toLowerCase();
-
-        return (
-          name.indexOf(q) !== -1 ||
-          id.indexOf(q) !== -1
-        );
-      })
-      .sort(function (a, b) {
-        return (a.channelName || a.channelId)
-          .localeCompare(
-            b.channelName || b.channelId
-          );
-      });
   }
 
   function renderList() {
@@ -2184,13 +2323,16 @@
 
         var cb = document.createElement('input');
         cb.type = 'checkbox';
-        cb.checked = !!selectedSet[ch.key];
+        cb.checked = !!selectionFor('channel')[ch.key];
         cb.onclick = function (ev) {
           ev.stopPropagation();
-          selectedSet[ch.key] = cb.checked;
 
-          if (!cb.checked) {
-            delete selectedSet[ch.key];
+          var set = selectionFor('channel');
+
+          if (cb.checked) {
+            set[ch.key] = true;
+          } else {
+            delete set[ch.key];
           }
 
           updateBulkBar();
@@ -3007,94 +3149,218 @@
       ] }
   ];
 
+  /*
+   * Per-tab list descriptors: everything the generic filter and bulk
+   * helpers need. Field arrays are looked up lazily so declaration
+   * order does not matter.
+   */
+  var LIST_KINDS = {
+    channel: {
+      tab: 'channels',
+      stateKey: 'channels',
+      fields: function () { return FIELDS; },
+      searchId: 'search',
+      filterFieldId: 'filter-field',
+      valueWrapId: 'filter-value-wrap',
+      valueId: 'filter-value',
+      filterClearId: 'filter-clear',
+      listId: 'ch-list',
+      selAllId: 'sel-all',
+      selClearId: 'sel-clear',
+      binding: true,
+      key: function (item) { return item.key; },
+      config: function (item) { return item.config; },
+      api: '/api/channel',
+      bodyKey: 'key',
+      presets: function () {
+        return (defaultsState && defaultsState.presets) || [];
+      },
+      presetApi: '/api/channel/preset-bulk',
+      presetBodyKey: 'keys',
+      noun: function () { return L('channel(s)', 'canal(is)'); }
+    },
+    hub: {
+      tab: 'hubs',
+      stateKey: 'hubs',
+      fields: function () { return HUB_FIELDS; },
+      searchId: 'hub-search',
+      filterFieldId: 'hub-filter-field',
+      valueWrapId: 'hub-filter-value-wrap',
+      valueId: 'hub-filter-value',
+      filterClearId: 'hub-filter-clear',
+      listId: 'hub-list',
+      selAllId: 'hub-sel-all',
+      selClearId: 'hub-sel-clear',
+      binding: false,
+      key: function (item) { return item.context; },
+      config: function (item) { return item.settings; },
+      api: '/api/hub',
+      bodyKey: 'context',
+      presets: function () {
+        return (defaultsState && defaultsState.hubPresets) || [];
+      },
+      presetApi: '/api/hub/preset-bulk',
+      presetBodyKey: 'contexts',
+      noun: function () { return L('hub(s)', 'hub(s)'); }
+    },
+    live: {
+      tab: 'lives',
+      stateKey: 'lives',
+      fields: function () { return LIVE_FIELDS; },
+      searchId: 'live-search',
+      filterFieldId: 'live-filter-field',
+      valueWrapId: 'live-filter-value-wrap',
+      valueId: 'live-filter-value',
+      filterClearId: 'live-filter-clear',
+      listId: 'live-list',
+      selAllId: 'live-sel-all',
+      selClearId: 'live-sel-clear',
+      binding: true,
+      key: function (item) { return item.key; },
+      config: function (item) { return item.config; },
+      api: '/api/live',
+      bodyKey: 'key',
+      presets: function () {
+        return (defaultsState && defaultsState.livePresets) || [];
+      },
+      presetApi: '/api/live/preset-bulk',
+      presetBodyKey: 'keys',
+      noun: function () { return L('live(s)', 'live(s)'); }
+    }
+  };
+
+  function kindForTab(tab) {
+    if (tab === 'hubs') { return 'hub'; }
+    if (tab === 'lives') { return 'live'; }
+    return 'channel';
+  }
+
+  function hubDisplayName(h) {
+    var name = h.settings.hubIdleTitle;
+
+    if (!name) {
+      var ids = String(
+        h.settings.hubChannels || ''
+      ).split(',');
+      name = (ids[0] || '').trim();
+    }
+
+    return name || h.context;
+  }
+
   var selectedLiveKey = null;
 
   function renderLiveList() {
     var list = document.getElementById('live-list');
     list.innerHTML = '';
 
-    (state.lives || [])
-      .slice()
-      .sort(function (a, b) {
-        return (a.videoTitle || a.liveUrl)
-          .localeCompare(
-            b.videoTitle || b.liveUrl
-          );
-      })
-      .forEach(function (lv) {
-        var div = document.createElement('div');
-        div.className =
-          'ch-item' +
-          (lv.key === selectedLiveKey
-            ? ' selected'
-            : '');
+    var lives = filteredLives();
+    var total = (state.lives || []).length;
 
-        var dot = document.createElement('span');
-        dot.className = (function () {
-          if (lv.meta.isOffline) { return 'dot live'; }
+    lives.forEach(function (lv) {
+      var div = document.createElement('div');
+      div.className =
+        'ch-item' +
+        (lv.key === selectedLiveKey
+          ? ' selected'
+          : '');
 
-          var bs = lv.meta.bindings || [];
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!selectionFor('live')[lv.key];
+      cb.onclick = function (ev) {
+        ev.stopPropagation();
 
-          if (bs.some(function (b) { return b.seen; })) {
-            return 'dot fresh';
-          }
+        var set = selectionFor('live');
 
-          return bs.length ? 'dot stale' : 'dot';
-        })();
+        if (cb.checked) {
+          set[lv.key] = true;
+        } else {
+          delete set[lv.key];
+        }
 
-        var name = document.createElement('span');
-        name.className = 'name';
-        name.textContent =
-          lv.videoTitle ||
-          lv.liveUrl;
+        updateBulkBar();
+      };
+      cb.setAttribute(
+        'aria-label',
+        L(
+          'Select ' + (lv.videoTitle || lv.liveUrl),
+          'Selecionar ' + (lv.videoTitle || lv.liveUrl)
+        )[LANG]
+      );
 
-        var count = document.createElement('span');
-        count.className = 'count';
-        count.textContent = lv.meta.isOffline
-          ? t('offline')
-          : String(lv.videoId || '');
+      var dot = document.createElement('span');
+      dot.className = (function () {
+        if (lv.meta.isOffline) { return 'dot live'; }
 
-        div.appendChild(dot);
-        div.appendChild(name);
-        div.appendChild(count);
+        var bs = lv.meta.bindings || [];
 
-        div.tabIndex = 0;
-        div.setAttribute('role', 'button');
-        div.setAttribute(
-          'aria-label',
-          lv.videoTitle || lv.liveUrl
-        );
-        div.setAttribute(
-          'aria-pressed',
-          lv.key === selectedLiveKey
-            ? 'true'
-            : 'false'
-        );
+        if (bs.some(function (b) { return b.seen; })) {
+          return 'dot fresh';
+        }
 
-        div.onclick = function () {
-          selectedLiveKey = lv.key;
-          renderLiveList();
-          renderLiveDetail();
-        };
+        return bs.length ? 'dot stale' : 'dot';
+      })();
 
-        div.onkeydown = function (ev) {
-          if (ev.key === 'Enter' || ev.key === ' ') {
-            ev.preventDefault();
-            div.click();
-          }
-        };
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent =
+        lv.videoTitle ||
+        lv.liveUrl;
 
-        list.appendChild(div);
-      });
+      var count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = lv.meta.isOffline
+        ? t('offline')
+        : String(lv.videoId || '');
 
-    if (!(state.lives || []).length) {
+      div.appendChild(cb);
+      div.appendChild(dot);
+      div.appendChild(name);
+      div.appendChild(count);
+
+      div.tabIndex = 0;
+      div.setAttribute('role', 'button');
+      div.setAttribute(
+        'aria-label',
+        lv.videoTitle || lv.liveUrl
+      );
+      div.setAttribute(
+        'aria-pressed',
+        lv.key === selectedLiveKey
+          ? 'true'
+          : 'false'
+      );
+
+      div.onclick = function () {
+        selectedLiveKey = lv.key;
+        renderLiveList();
+        renderLiveDetail();
+      };
+
+      div.onkeydown = function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          div.click();
+        }
+      };
+
+      list.appendChild(div);
+    });
+
+    if (!lives.length) {
       var emptyLive = document.createElement('p');
       emptyLive.className = 'muted';
       emptyLive.style.padding = '10px';
-      emptyLive.textContent = L(
-        'No live actions yet. Add a YouTube Flow (Live) action in Ulanzi Studio and set its live URL.',
-        'Ainda não há ações Live. Adicione uma ação YouTube Flow (Live) no Ulanzi Studio e defina a URL da live.'
-      )[LANG];
+      emptyLive.textContent = total
+        ? L(
+            'No lives match the current search or filter.',
+            'Nenhuma live corresponde à pesquisa ou filtro atual.'
+          )[LANG]
+        : L(
+            'No live actions yet. Add a YouTube Flow (Live) action in Ulanzi Studio and set its live URL.',
+            'Ainda não há ações Live. Adicione uma ação YouTube Flow (Live) no Ulanzi Studio e defina a URL da live.'
+          )[LANG];
       list.appendChild(emptyLive);
     }
   }
@@ -3351,7 +3617,9 @@
     var el = document.getElementById('hub-list');
     el.innerHTML = '';
 
-    if (!state.hubs || state.hubs.length === 0) {
+    var total = (state.hubs || []).length;
+
+    if (!total) {
       var p = document.createElement('p');
       p.className = 'muted';
       p.setAttribute('data-i18n', 'noHubs');
@@ -3360,7 +3628,9 @@
       return;
     }
 
-    state.hubs.forEach(function (h) {
+    var hubs = filteredHubs();
+
+    hubs.forEach(function (h) {
       var d = document.createElement('div');
       d.className =
         'ch-item hub-item' +
@@ -3368,14 +3638,31 @@
           ? ' selected'
           : '');
 
-      var hubName = h.settings.hubIdleTitle;
+      var hubName = hubDisplayName(h);
 
-      if (!hubName) {
-        var ids = String(
-          h.settings.hubChannels || ''
-        ).split(',');
-        hubName = (ids[0] || '').trim();
-      }
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!selectionFor('hub')[h.context];
+      cb.onclick = function (ev) {
+        ev.stopPropagation();
+
+        var set = selectionFor('hub');
+
+        if (cb.checked) {
+          set[h.context] = true;
+        } else {
+          delete set[h.context];
+        }
+
+        updateBulkBar();
+      };
+      cb.setAttribute(
+        'aria-label',
+        L(
+          'Select ' + hubName,
+          'Selecionar ' + hubName
+        )[LANG]
+      );
 
       var title = document.createElement('div');
       title.className = 'name';
@@ -3421,6 +3708,7 @@
         avatarWrap.insertBefore(avatar, placeholder);
       }
 
+      head.appendChild(cb);
       head.appendChild(avatarWrap);
 
       var textCol = document.createElement('div');
@@ -3454,6 +3742,17 @@
 
       el.appendChild(d);
     });
+
+    if (!hubs.length) {
+      var empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.style.padding = '10px';
+      empty.textContent = L(
+        'No hubs match the current search or filter.',
+        'Nenhum hub corresponde à pesquisa ou filtro atual.'
+      )[LANG];
+      el.appendChild(empty);
+    }
   }
 
   function hubIconRow(hub, container) {
@@ -3980,8 +4279,14 @@
   /* Bulk edit                                                     */
   /* ------------------------------------------------------------ */
 
-  function updateBulkBar() {
-    var n = Object.keys(selectedSet).length;
+  function activeBulkKind() {
+    return kindForTab(activeTab);
+  }
+
+  function updateBulkBar(kind) {
+    kind = kind || activeBulkKind();
+
+    var n = Object.keys(selectionFor(kind)).length;
 
     document
       .getElementById('bulk-count')
@@ -3998,20 +4303,20 @@
     if (presetButton) {
       presetButton.disabled =
         n === 0 ||
-        !((defaultsState && defaultsState.presets) || [])
-          .length;
+        !kindDescriptor(kind).presets().length;
     }
   }
 
-  function fillBulkPreset() {
+  function fillBulkPreset(kind) {
+    kind = kind || activeBulkKind();
+
     var select = document.getElementById('bulk-preset');
 
     if (!select) { return; }
 
     select.innerHTML = '';
 
-    var presets =
-      (defaultsState && defaultsState.presets) || [];
+    var presets = kindDescriptor(kind).presets();
 
     if (!presets.length) {
       var empty = document.createElement('option');
@@ -4033,31 +4338,36 @@
     });
 
     select.disabled = false;
-    updateBulkBar();
+    updateBulkBar(kind);
   }
 
-  function fillBulkField() {
+  function fillBulkField(kind) {
+    kind = kind || activeBulkKind();
+
     var sel = document.getElementById('bulk-field');
     sel.innerHTML = '';
 
-    FIELDS.forEach(function (f) {
+    kindDescriptor(kind).fields().forEach(function (f) {
       var o = document.createElement('option');
       o.value = f.key;
       o.textContent = fieldLabel(f);
       sel.appendChild(o);
     });
 
-    sel.onchange = renderBulkValue;
-    renderBulkValue();
+    sel.onchange = function () {
+      renderBulkValue(kind);
+    };
+    renderBulkValue(kind);
   }
 
   /*
-   * The bulk value control mirrors the
-   * selected field's type: selects/bools
-   * get their real options (no typos).
+   * The bulk value control mirrors the selected field's type:
+   * selects/bools get their real options (no typos).
    */
-  function renderBulkValue() {
-    var f = FIELDS.find(function (x) {
+  function renderBulkValue(kind) {
+    kind = kind || activeBulkKind();
+
+    var f = kindDescriptor(kind).fields().find(function (x) {
       return (
         x.key ===
         document.getElementById('bulk-field').value
@@ -4109,9 +4419,10 @@
     wrap.appendChild(el);
   }
 
-  function undoBulk(undo) {
+  function undoBulk(kind, undo) {
     if (!undo) { return; }
 
+    var d = kindDescriptor(kind);
     var chain = Promise.resolve();
 
     undo.previous.forEach(function (item) {
@@ -4119,10 +4430,11 @@
         var fields = {};
         fields[undo.fieldKey] = item.value;
 
-        return api('/api/channel', {
-          key: item.key,
-          fields: fields
-        });
+        var body = {};
+        body[d.bodyKey] = item.id;
+        body.fields = fields;
+
+        return api(d.api, body);
       });
     });
 
@@ -4136,8 +4448,11 @@
     });
   }
 
-  function applyBulk() {
-    var keys = Object.keys(selectedSet);
+  function applyBulk(kind) {
+    kind = kind || activeBulkKind();
+
+    var d = kindDescriptor(kind);
+    var keys = Object.keys(selectionFor(kind));
     var fieldKey = document
       .getElementById('bulk-field')
       .value;
@@ -4147,7 +4462,7 @@
 
     if (!keys.length) { return; }
 
-    var f = FIELDS.find(function (x) {
+    var f = d.fields().find(function (x) {
       return x.key === fieldKey;
     });
 
@@ -4164,10 +4479,11 @@
     var display = raw === ''
       ? L('(empty)', '(vazio)')[LANG]
       : raw;
+    var noun = d.noun()[LANG];
 
     if (!window.confirm(L(
-      'Apply "' + label + '" = "' + display + '" to ' + keys.length + ' channel(s)?',
-      'Aplicar "' + label + '" = "' + display + '" a ' + keys.length + ' canal(is)?'
+      'Apply "' + label + '" = "' + display + '" to ' + keys.length + ' ' + noun + '?',
+      'Aplicar "' + label + '" = "' + display + '" a ' + keys.length + ' ' + noun + '?'
     )[LANG])) {
       return;
     }
@@ -4180,12 +4496,12 @@
 
     var previous = keys
       .map(function (key) {
-        var ch = (state.channels || []).find(function (c) {
-          return c.key === key;
+        var item = itemsFor(kind).find(function (it) {
+          return d.key(it) === key;
         });
 
-        return ch
-          ? { key: key, value: ch.config[fieldKey] }
+        return item
+          ? { id: key, value: d.config(item)[fieldKey] }
           : null;
       })
       .filter(Boolean);
@@ -4203,10 +4519,11 @@
         var fields = {};
         fields[fieldKey] = value;
 
-        return api('/api/channel', {
-          key: key,
-          fields: fields
-        }).then(function (res) {
+        var body = {};
+        body[d.bodyKey] = key;
+        body.fields = fields;
+
+        return api(d.api, body).then(function (res) {
           if (res.ok) { done += 1; }
           else { failed += 1; }
 
@@ -4234,14 +4551,14 @@
         previous: previous
       };
 
-      lastBulkUndo = undo;
+      lastBulkUndo[kind] = undo;
 
       toastAction(
         done + ' ' + t('bulkDone') +
         (failed ? ', ' + failed + ' ' + t('bulkFail') : ''),
         L('Undo', 'Desfazer')[LANG],
         function () {
-          undoBulk(undo);
+          undoBulk(kind, undo);
         },
         failed > 0
       );
@@ -4779,30 +5096,19 @@
     .onclick = loadState;
 
   document
-    .getElementById('search')
-    .oninput = renderList;
-
-  document
-    .getElementById('filter-clear')
-    .onclick = function () {
-      document
-        .getElementById('filter-field')
-        .value = '';
-
-      renderFilterValue();
-      renderList();
-    };
-
-  document
     .getElementById('lang')
     .onchange = function (ev) {
       LANG = ev.target.value;
       localStorage.setItem('ytflow-gui-lang', LANG);
       applyI18n();
       fillBulkField();
-      populateFilterField();
-      renderFilterValue();
-      renderList();
+      fillBulkPreset();
+      updateBulkBar();
+      ['channel', 'hub', 'live'].forEach(function (kind) {
+        populateFilterField(kind);
+        renderFilterValue(kind);
+        renderKindList(kind);
+      });
       renderDetail();
       renderLiveDetail();
       renderHubDetail();
@@ -4829,6 +5135,7 @@
         btn.className = 'active';
 
         var tab = btn.getAttribute('data-tab');
+        activeTab = tab;
 
         document
           .getElementById('tab-channels')
@@ -4857,12 +5164,22 @@
           renderDiagnostics();
         }
 
+        var hasBulk =
+          tab === 'channels' ||
+          tab === 'lives' ||
+          tab === 'hubs';
+
         document
           .getElementById('bulkbar')
           .style.display =
-            tab === 'channels'
-              ? 'flex'
-              : 'none';
+            hasBulk ? 'flex' : 'none';
+
+        if (hasBulk) {
+          document.getElementById('bulk-status').textContent = '';
+          fillBulkField();
+          fillBulkPreset();
+          updateBulkBar();
+        }
       };
     });
 
@@ -4873,54 +5190,84 @@
   document
     .getElementById('bulk-preset-apply')
     .onclick = function () {
-      var keys = Object.keys(selectedSet);
+      var kind = activeBulkKind();
+      var d = kindDescriptor(kind);
+      var keys = Object.keys(selectionFor(kind));
       var name = document.getElementById('bulk-preset').value;
 
       if (!keys.length || !name) { return; }
 
-      api('/api/channel/preset-bulk', {
-        name: name,
-        keys: keys
-      }).then(function (res) {
+      var body = { name: name };
+      body[d.presetBodyKey] = keys;
+
+      api(d.presetApi, body).then(function (res) {
         if (!res.ok) {
           toast(t('error') + ': ' + (res.error || ''), true);
           return;
         }
 
+        var noun = d.noun()[LANG];
+
         toast(L(
-          'Preset applied to ' + res.applied + ' channel(s).',
-          'Predefinição aplicada a ' + res.applied + ' canal(is).'
+          'Preset applied to ' + res.applied + ' ' + noun + '.',
+          'Predefinição aplicada a ' + res.applied + ' ' + noun + '.'
         )[LANG]);
 
         loadState();
       });
     };
 
-  document
-    .getElementById('sel-all')
-    .onchange = function (ev) {
-      var checked = ev.target.checked;
+  function wireListSelection(kind) {
+    var d = kindDescriptor(kind);
 
-      filteredChannels().forEach(function (ch) {
-        if (checked) {
-          selectedSet[ch.key] = true;
-        } else {
-          delete selectedSet[ch.key];
-        }
-      });
+    document
+      .getElementById(d.selAllId)
+      .onchange = function (ev) {
+        var checked = ev.target.checked;
+        var set = selectionFor(kind);
 
-      renderList();
-      updateBulkBar();
-    };
+        filteredItems(kind).forEach(function (item) {
+          var key = d.key(item);
 
-  document
-    .getElementById('sel-clear')
-    .onclick = function () {
-      selectedSet = {};
-      document.getElementById('sel-all').checked = false;
-      renderList();
-      updateBulkBar();
-    };
+          if (checked) {
+            set[key] = true;
+          } else {
+            delete set[key];
+          }
+        });
+
+        renderKindList(kind);
+        updateBulkBar(kind);
+      };
+
+    document
+      .getElementById(d.selClearId)
+      .onclick = function () {
+        selectedSets[kind] = {};
+        document.getElementById(d.selAllId).checked = false;
+        renderKindList(kind);
+        updateBulkBar(kind);
+      };
+
+    document
+      .getElementById(d.searchId)
+      .oninput = function () {
+        renderKindList(kind);
+      };
+
+    document
+      .getElementById(d.filterClearId)
+      .onclick = function () {
+        document.getElementById(d.filterFieldId).value = '';
+
+        renderFilterValue(kind);
+        renderKindList(kind);
+      };
+  }
+
+  wireListSelection('channel');
+  wireListSelection('hub');
+  wireListSelection('live');
 
   var THEME_KEY = 'ytflow-theme';
   var themeSelect = document.getElementById('theme-select');
@@ -4947,8 +5294,12 @@
   watchFieldPanes();
   applyI18n();
   fillBulkField();
-  populateFilterField();
-  renderFilterValue();
+  fillBulkPreset();
+  updateBulkBar();
+  ['channel', 'hub', 'live'].forEach(function (kind) {
+    populateFilterField(kind);
+    renderFilterValue(kind);
+  });
   loadState();
   loadDefaults();
 
