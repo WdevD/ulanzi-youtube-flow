@@ -1045,7 +1045,7 @@
     </select>
     <select id="lang" aria-label="Language">
       <option value="en">EN</option>
-      <option value="pt">PT</option>
+      <option value="pt_PT">PT</option>
     </select>
   </div>
 </header>
@@ -1189,138 +1189,30 @@
   /* i18n                                                          */
   /* ------------------------------------------------------------ */
 
-  var T = {
-    en: {
-      tabChannels: 'Channels',
-      tabLives: 'Lives',
-      tabHubs: 'Hubs',
-      selectHub: 'Select a hub on the left.',
-      hubControllerKey: 'Keypad',
-      hubControllerDial: 'Encoder',
-      hubChannelsCount: 'channels',
-      hubIconLabel: 'Custom image',
-      hubIconClear: 'clear',
-      hubIconHint: 'Stored with the hub config (128px). Used by Button image = Custom image, Idle image = Custom image and as the fallback of First new video.',
-      noHubs: 'No hub actions visible. Add a YouTube Flow (hub) action to a key or knob in the Studio — only hubs on the current page appear here.',
-      selectLive: 'Select a live on the left.',
-      offline: 'offline',
-      tabGlobals: 'Globals',
-      searchPh: 'Search channels...',
-      searchHubsPh: 'Search hubs...',
-      searchLivesPh: 'Search lives...',
-      selectChannel: 'Select a channel on the left.',
-      saved: 'saved',
-      error: 'error',
-      stale: 'stale',
-      live: 'LIVE',
-      lastFetch: 'Last fetch',
-      learned: 'Learned',
-      videos: 'videos',
-      unwatched: 'unwatched',
-      consumers: 'consumers',
-      managedBy: 'managed by',
-      never: 'never',
-      bulkTitle: 'Bulk edit',
-      bulkValuePh: 'value',
-      yes: 'Yes',
-      no: 'No',
-      buttons: 'buttons',
-      selectAll: 'Select all (filtered)',
-      clearSel: 'Clear',
-      deleteRecord: 'Delete record',
-      deleteConfirm: 'Delete this record from the database? If a key still references it, it re-registers on restart.',
-      deleteDone: 'Record deleted',
-      filterBinding: 'Key binding',
-      fbBound: 'Bound (any key)',
-      fbUnbound: 'Unbound',
-      fbSeen: 'Seen this session',
-      fbUnseen: 'Not seen this session',
-      filterNone: 'No config filter',
-      bulkApply: 'Apply to selected',
-      bulkDone: 'done',
-      bulkFail: 'failed',
-      sectionSchedule: 'Schedule',
-      sectionFilters: 'Filters',
-      sectionDisplay: 'Display',
-      sectionAutomation: 'Automation',
-      sectionBehavior: 'Press behavior',
-      tabDefaults: 'Defaults',
-      tabDiagnostics: 'Diagnostics',
-      defaultsHint: 'Named presets for NEW channels, lives and hubs. The active preset for the selected kind is used when an action is first configured; existing records are never changed by this tab.',
-      defaultsSaved: 'Defaults saved — new channels will use these values.',
-      globalsTitle: 'Global settings',
-      globalsHint: 'Changes apply to every channel that leaves the field empty (inheritance).',
-      refreshNow: 'Data refreshes live; use the button to reload.',
-      themeSystem: 'System',
-      themeDark: 'Dark',
-      themeLight: 'Light'
-    },
-    pt: {
-      tabChannels: 'Canais',
-      tabLives: 'Lives',
-      tabHubs: 'Hubs',
-      selectHub: 'Selecione um hub à esquerda.',
-      hubControllerKey: 'Botão',
-      hubControllerDial: 'Knob',
-      hubChannelsCount: 'canais',
-      hubIconLabel: 'Imagem personalizada',
-      hubIconClear: 'limpar',
-      hubIconHint: 'Gravada na config do hub (128px). Usada por Imagem do botão = Imagem personalizada, Imagem em idle = Imagem personalizada e como reserva de Primeiro vídeo novo.',
-      noHubs: 'Nenhuma ação hub visível. Adicione uma ação YouTube Flow (hub) a um botão ou knob no Studio — só aparecem os hubs da página atual.',
-      selectLive: 'Selecione uma live à esquerda.',
-      offline: 'fora do ar',
-      tabGlobals: 'Globais',
-      searchPh: 'Buscar canais...',
-      searchHubsPh: 'Buscar hubs...',
-      searchLivesPh: 'Buscar lives...',
-      selectChannel: 'Selecione um canal à esquerda.',
-      saved: 'salvo',
-      error: 'erro',
-      stale: 'velho',
-      live: 'AO VIVO',
-      lastFetch: 'Último fetch',
-      learned: 'Aprendido',
-      videos: 'vídeos',
-      unwatched: 'não assistidos',
-      consumers: 'consumidores',
-      managedBy: 'gerido por',
-      never: 'nunca',
-      bulkTitle: 'Edição em massa',
-      bulkValuePh: 'valor',
-      yes: 'Sim',
-      no: 'Não',
-      buttons: 'botões',
-      selectAll: 'Selecionar todos (filtrados)',
-      clearSel: 'Limpar',
-      deleteRecord: 'Excluir registro',
-      deleteConfirm: 'Excluir este registro do banco de dados? Se alguma tecla ainda o referenciar, ele será recadastrado ao reiniciar.',
-      deleteDone: 'Registro excluído',
-      filterBinding: 'Vínculo com teclas',
-      fbBound: 'Vinculado (alguma tecla)',
-      fbUnbound: 'Desvinculado',
-      fbSeen: 'Visto nesta sessão',
-      fbUnseen: 'Não visto nesta sessão',
-      filterNone: 'Sem filtro de config',
-      bulkApply: 'Aplicar nos selecionados',
-      bulkDone: 'concluído',
-      bulkFail: 'falhou',
-      sectionSchedule: 'Agendamento',
-      sectionFilters: 'Filtros',
-      sectionDisplay: 'Exibição',
-      sectionAutomation: 'Automação',
-      sectionBehavior: 'Ação do pressionar',
-      tabDefaults: 'Padrões',
-      tabDiagnostics: 'Diagnósticos',
-      defaultsHint: 'Predefinições com nome para canais, lives e hubs NOVOS. A predefinição ativa do tipo selecionado é usada quando uma ação é configurada pela primeira vez; registos existentes nunca são alterados por esta aba.',
-      defaultsSaved: 'Padrões salvos — canais novos usarão estes valores.',
-      globalsTitle: 'Configurações globais',
-      globalsHint: 'Mudanças valem para todo canal que deixar o campo vazio (herança).',
-      refreshNow: 'Os dados atualizam ao vivo; use o botão para recarregar.',
-      themeSystem: 'Sistema',
-      themeDark: 'Escuro',
-      themeLight: 'Claro'
-    }
-  };
+  var T = { en: {}, pt_PT: {} };
+
+  function setLocales(locales) {
+    if (!locales) { return; }
+
+    T = {
+      en: locales.en || {},
+      pt_PT: locales.pt_PT || {}
+    };
+  }
+
+  var storedLang =
+    localStorage.getItem('ytflow-gui-lang') || 'en';
+
+  /* "pt" was the old value; accept it so saved preferences survive. */
+  if (storedLang === 'pt') {
+    storedLang = 'pt_PT';
+
+    try {
+      localStorage.setItem('ytflow-gui-lang', storedLang);
+    } catch (_) {}
+  }
+
+  var LANG = storedLang;
 
   var LANG = localStorage.getItem('ytflow-gui-lang') || 'en';
 
@@ -1332,7 +1224,10 @@
   /* Field schema (shared by detail, bulk edit and globals layout) */
   /* ------------------------------------------------------------ */
 
-  function L(en, pt) { return { en: en, pt: pt }; }
+  function L(en, pt) {
+    /* pt_PT is the current key; pt stays as a legacy alias. */
+    return { en: en, pt: pt, pt_PT: pt };
+  }
 
   var FIELD_HELP = {
     refreshMinutes: L(
@@ -1869,7 +1764,14 @@
 
     var d = new Date(ms);
 
-    return d.toLocaleString(LANG === 'pt' ? 'pt-BR' : 'en-GB', {
+    var locale =
+      LANG === 'pt_BR'
+        ? 'pt-BR'
+        : LANG === 'pt_PT'
+          ? 'pt-PT'
+          : 'en-GB';
+
+    return d.toLocaleString(locale, {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
@@ -4590,7 +4492,7 @@
 
   function applyI18n() {
     document.documentElement.lang =
-      LANG === 'pt' ? 'pt' : 'en';
+      LANG === 'en' ? 'en' : 'pt-PT';
 
     var search = document.getElementById('search');
     if (search) {
@@ -5308,20 +5210,32 @@
     };
   }
 
-  watchFieldPanes();
-  applyI18n();
-  fillBulkField();
-  fillBulkPreset();
-  updateBulkBar();
-  ['channel', 'hub', 'live'].forEach(function (kind) {
-    populateFilterField(kind);
-    renderFilterValue(kind);
-  });
-  loadState();
-  loadDefaults();
+  function loadLocales() {
+    return api('/api/locales')
+      .then(function (res) {
+        if (res && res.locales) {
+          setLocales(res.locales);
+        }
+      })
+      .catch(function () {});
+  }
 
-  /* Live data: refresh every 60s */
-  setInterval(loadState, 60000);
+  loadLocales().then(function () {
+    watchFieldPanes();
+    applyI18n();
+    fillBulkField();
+    fillBulkPreset();
+    updateBulkBar();
+    ['channel', 'hub', 'live'].forEach(function (kind) {
+      populateFilterField(kind);
+      renderFilterValue(kind);
+    });
+    loadState();
+    loadDefaults();
+
+    /* Live data: refresh every 60s */
+    setInterval(loadState, 60000);
+  });
 })();
 </script>
 

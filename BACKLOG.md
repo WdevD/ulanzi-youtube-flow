@@ -168,6 +168,13 @@ still relevant? Ulanzi Studio does not officially ship for Linux.
 **Acceptance:** no hardcoded user-facing Portuguese in source; switching locale changes all strings;
 pt_PT/pt_BR are reviewed by native speakers.
 
+**Status:** phase 1 started. The GUI base dictionary (`T`) now lives in
+`resources/locales/gui.en.json` and `gui.pt_PT.json`, served by the authenticated
+`/api/locales` route and loaded at boot. The language preference is normalised from the legacy
+`pt` value to `pt_PT`, and `L(en, pt)` keeps `pt_PT` as an alias until the inline pairs are
+migrated. Remaining: migrate the `L(...)` field labels/help/options, the Property Inspector
+bilingual string and then translate `pt_BR` after feature freeze.
+
 **Open questions:** do we also ship `en_GB`/`en_US` variants, or is a single English base enough?
 Who reviews pt_BR?
 

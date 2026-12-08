@@ -103,8 +103,14 @@ done
 "$NODE" --check "$OUT_DIR/plugin/lib/images.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/render.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/db-store.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/locales.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/view-browse.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
+
+for locale in en pt_PT; do
+  python3 -c 'import json,sys; json.load(open(sys.argv[1]))' \
+    "$OUT_DIR/resources/locales/gui.$locale.json"
+done
 
 (
   cd "$DIST_DIR"

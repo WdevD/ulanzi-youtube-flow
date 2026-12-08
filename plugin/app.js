@@ -62,6 +62,8 @@ import { createRenderers } from "./lib/render.js";
 
 import { createImagePipeline } from "./lib/images.js";
 
+import { loadGuiLocales } from "./lib/locales.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -5296,7 +5298,25 @@ function guiState() {
   };
 }
 
+let guiLocalesCache = null;
+
+function guiLocales() {
+  if (!guiLocalesCache) {
+    guiLocalesCache = loadGuiLocales(ROOT_DIR, ["en", "pt_PT"]);
+  }
+
+  return guiLocalesCache;
+}
+
 async function handleGuiApi(req, res, pathname) {
+  if (req.method === "GET" && pathname === "/api/locales") {
+    jsonResponse(res, 200, {
+      ok: true,
+      locales: guiLocales()
+    });
+    return true;
+  }
+
   if (req.method === "GET" && pathname === "/api/state") {
     jsonResponse(res, 200, guiState());
     return true;
