@@ -1,7 +1,7 @@
 {
   "Author": "WD",
   "Name": "YouTube Flow",
-  "Description": "A personalized YouTube experience for Ulanzi Studio decks",
+  "Description": "A personalized YouTube experience for Ulanzi Studio decks. Quality/auto-like automation: Chrome, Brave, Edge or Safari; Firefox opens videos only.",
   "Icon": "resources/icon.png",
   "Version": "0.9.14",
   "Category": "YouTube",

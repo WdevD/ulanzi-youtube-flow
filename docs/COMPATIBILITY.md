@@ -40,6 +40,9 @@ only.
   `SendKeys`/`keybd_event`. Both paths are implemented; the Windows path is not yet validated.
 - **macOS-only:** video quality, auto-like and Safari window targeting. These use page JavaScript
   or AppleScript; other platforms log a clear "macOS-only" message and do nothing.
+- **Browser automation on macOS:** Chrome, Brave, Edge and Safari support quality/auto-like through
+  their AppleScript JavaScript bridge. Firefox opens videos but does not expose a tab/JavaScript
+  AppleScript bridge, so quality/auto-like are skipped there.
 - **Default-browser detection:** macOS uses LaunchServices (`plutil`), Windows uses the
   `UserChoice` registry key. Other platforms fall back to the SDK's system URL opener.
 - **All platforms:** opening URLs through the SDK or an explicitly selected browser. Safari is only
@@ -47,11 +50,29 @@ only.
 - The live action fetches the public YouTube watch page directly; this is platform-independent but
   depends on YouTube's HTML structure.
 
+## Browser automation (macOS)
+
+| Browser | Open videos | Quality / Auto like | Bridge |
+|---|---|---|---|
+| Google Chrome | yes | yes | Chromium AppleScript |
+| Brave | yes | yes | Chromium AppleScript |
+| Microsoft Edge | yes | yes | Chromium AppleScript |
+| Safari | yes | yes | Safari AppleScript |
+| Firefox | yes | **no** | no tab/JavaScript AppleScript bridge |
+
+Firefox is shown as **Firefox (open only)** in the GUI and Property Inspectors. Speed and fullscreen
+still work through keyboard shortcuts. A companion browser extension would be required to support
+quality/auto-like in Firefox; that is not part of this release.
+
 ## Known gaps
 
 - Only the D200X on macOS arm64 has been exercised end-to-end.
 - Windows speed/fullscreen and URL opening are implemented but not validated on a real device.
 - Windows quality/auto-like are not implemented (macOS-only today).
+- Firefox quality/auto-like are not implemented: Firefox has no tab/JavaScript AppleScript bridge.
+  A companion extension or remote debugging would be required.
+- Brave and Edge use the Chromium AppleScript bridge but have not been validated on real hardware in
+  this project; validate them if they are part of the target setup.
 - macOS Intel should work but has not been validated.
 - Encoder rotation events are assumed to be consistent across Ulanzi devices; this needs
   confirmation per device.
@@ -71,7 +92,9 @@ For each new device/OS combination:
 7. On Windows/macOS, verify URL opening with system default and explicit browsers.
 8. On Windows, verify playback speed and fullscreen with the browser focused.
 9. On macOS, verify automation permissions and the Safari active-window setting.
-9. Record the result in the table above and note any device-specific quirks.
+10. On macOS, if Chrome, Brave or Edge is used, enable **View → Developer → Allow JavaScript from
+    Apple Events** and verify quality/auto-like land in the exact tab the plugin opened.
+11. Record the result in the table above and note any device-specific quirks.
 
 ## Reporting
 

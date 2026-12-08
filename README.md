@@ -152,12 +152,26 @@ Playback **speed** and **fullscreen** are supported on macOS and Windows:
 they log a clear "macOS-only" message and do nothing; a future release may add a CDP/UI-automation
 implementation.
 
+### Browser support (macOS automation)
+
+| Browser | Open videos | Quality / Auto like | Notes |
+|---|---|---|---|
+| Google Chrome | yes | yes | Chromium AppleScript bridge |
+| Brave | yes | yes | same Chromium bridge as Chrome |
+| Microsoft Edge | yes | yes | same Chromium bridge as Chrome |
+| Safari | yes | yes | Safari AppleScript bridge |
+| Firefox | yes | **no** | opens only; no tab/JavaScript AppleScript bridge |
+
+Firefox is listed as **Firefox (open only)**. Quality and Auto like are skipped there with a clear
+log message; playback speed and fullscreen still work through keyboard shortcuts. Supporting Firefox
+would require a companion extension (or remote debugging), which is not part of this release.
+
 macOS one-time setup:
 
 - **System Settings → Privacy & Security → Accessibility:** enable Ulanzi Studio.
-- **System Settings → Privacy & Security → Automation:** allow Ulanzi Studio to control
-  Google Chrome and Safari.
-- **Chrome:** View → Developer → Allow JavaScript from Apple Events.
+- **System Settings → Privacy & Security → Automation:** allow Ulanzi Studio to control each
+  browser you use — Google Chrome, Brave, Microsoft Edge and/or Safari.
+- **Chrome / Brave / Edge:** View → Developer → Allow JavaScript from Apple Events.
 - **Safari:** Settings → Advanced → Show Develop menu, then Develop → Allow JavaScript from
   Apple Events.
 
