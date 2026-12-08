@@ -5321,14 +5321,13 @@ function guiState() {
   };
 }
 
-let guiLocalesCache = null;
-
 function guiLocales() {
-  if (!guiLocalesCache) {
-    guiLocalesCache = loadGuiLocales(ROOT_DIR, ["en", "pt_PT", "pt_BR"]);
-  }
-
-  return guiLocalesCache;
+  /*
+   * Locale files are small and only read when the GUI opens; reading
+   * them per request keeps deploys/hot edits from serving a stale
+   * dictionary until the plugin restarts.
+   */
+  return loadGuiLocales(ROOT_DIR, ["en", "pt_PT", "pt_BR"]);
 }
 
 async function handleGuiApi(req, res, pathname) {

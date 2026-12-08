@@ -1028,7 +1028,7 @@
 
 <header>
   <div class="header-title">
-    <h1>YouTube Flow Config</h1>
+    <h1 data-i18n="appTitle">YouTube Flow Config</h1>
     <span
       id="save-status"
       class="save-status"
@@ -1037,13 +1037,13 @@
     ></span>
   </div>
   <div class="controls">
-    <button id="btn-refresh" title="Refresh" aria-label="Refresh">&#8635;</button>
-    <select id="theme-select" title="Theme" aria-label="Theme">
+    <button id="btn-refresh" data-i18n-title="refresh" data-i18n-aria="refresh" title="Refresh" aria-label="Refresh">&#8635;</button>
+    <select id="theme-select" data-i18n-title="theme" data-i18n-aria="theme" title="Theme" aria-label="Theme">
       <option value="system" data-i18n="themeSystem">System</option>
       <option value="dark" data-i18n="themeDark">Dark</option>
       <option value="light" data-i18n="themeLight">Light</option>
     </select>
-    <select id="lang" aria-label="Language">
+    <select id="lang" data-i18n-aria="language" aria-label="Language">
       <option value="en">EN</option>
       <option value="pt_PT">PT</option>
       <option value="pt_BR">PT-BR</option>
@@ -1053,7 +1053,7 @@
 
 <div id="api-warning" class="api-warning" role="status" aria-live="polite" hidden></div>
 
-<nav role="tablist" aria-label="Sections">
+<nav role="tablist" data-i18n-aria="sections" aria-label="Sections">
   <button id="tab-btn-channels" data-tab="channels" class="active" role="tab" aria-selected="true" aria-controls="tab-channels" data-i18n="tabChannels">Channels</button>
   <button id="tab-btn-lives" data-tab="lives" role="tab" aria-selected="false" aria-controls="tab-lives" data-i18n="tabLives">Lives</button>
   <button id="tab-btn-hubs" data-tab="hubs" role="tab" aria-selected="false" aria-controls="tab-hubs" data-i18n="tabHubs">Hubs</button>
@@ -1066,13 +1066,13 @@
   <section id="tab-channels" role="tabpanel" aria-labelledby="tab-btn-channels">
     <div class="layout">
       <div class="list-pane">
-        <input id="search" class="list-search" data-i18n-ph="searchPh" placeholder="Search channels..." aria-label="Search channels">
+        <input id="search" class="list-search" data-i18n-ph="searchPh" data-i18n-aria="searchChannels" placeholder="Search channels..." aria-label="Search channels">
         <div id="filter-row" class="filter-row">
-          <select id="filter-field" class="filter-field" aria-label="Filter by field"></select>
+          <select id="filter-field" class="filter-field" data-i18n-aria="filterByField" aria-label="Filter by field"></select>
           <span id="filter-value-wrap" class="filter-value-wrap">
-            <input id="filter-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Filter value">
+            <input id="filter-value" data-i18n-ph="bulkValuePh" data-i18n-aria="filterValue" placeholder="value" aria-label="Filter value">
           </span>
-          <button id="filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
+          <button id="filter-clear" data-i18n-title="clearFilter" data-i18n-aria="clearFilter" title="Clear filter" aria-label="Clear filter">&#10005;</button>
         </div>
         <div id="list-header" class="list-header">
           <label>
@@ -1092,13 +1092,13 @@
   <section id="tab-hubs" role="tabpanel" aria-labelledby="tab-btn-hubs" hidden>
     <div class="layout">
       <div class="list-pane">
-        <input id="hub-search" class="list-search" data-i18n-ph="searchHubsPh" placeholder="Search hubs..." aria-label="Search hubs">
+        <input id="hub-search" class="list-search" data-i18n-ph="searchHubsPh" data-i18n-aria="searchHubs" placeholder="Search hubs..." aria-label="Search hubs">
         <div id="hub-filter-row" class="filter-row">
-          <select id="hub-filter-field" class="filter-field" aria-label="Filter hubs by field"></select>
+          <select id="hub-filter-field" class="filter-field" data-i18n-aria="filterByField" aria-label="Filter hubs by field"></select>
           <span id="hub-filter-value-wrap" class="filter-value-wrap">
-            <input id="hub-filter-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Filter value">
+            <input id="hub-filter-value" data-i18n-ph="bulkValuePh" data-i18n-aria="filterValue" placeholder="value" aria-label="Filter value">
           </span>
-          <button id="hub-filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
+          <button id="hub-filter-clear" data-i18n-title="clearFilter" data-i18n-aria="clearFilter" title="Clear filter" aria-label="Clear filter">&#10005;</button>
         </div>
         <div id="hub-list-header" class="list-header">
           <label>
@@ -1117,13 +1117,13 @@
   <section id="tab-lives" role="tabpanel" aria-labelledby="tab-btn-lives" hidden>
     <div class="layout">
       <div class="list-pane">
-        <input id="live-search" class="list-search" data-i18n-ph="searchLivesPh" placeholder="Search lives..." aria-label="Search lives">
+        <input id="live-search" class="list-search" data-i18n-ph="searchLivesPh" data-i18n-aria="searchLives" placeholder="Search lives..." aria-label="Search lives">
         <div id="live-filter-row" class="filter-row">
-          <select id="live-filter-field" class="filter-field" aria-label="Filter lives by field"></select>
+          <select id="live-filter-field" class="filter-field" data-i18n-aria="filterByField" aria-label="Filter lives by field"></select>
           <span id="live-filter-value-wrap" class="filter-value-wrap">
-            <input id="live-filter-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Filter value">
+            <input id="live-filter-value" data-i18n-ph="bulkValuePh" data-i18n-aria="filterValue" placeholder="value" aria-label="Filter value">
           </span>
-          <button id="live-filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
+          <button id="live-filter-clear" data-i18n-title="clearFilter" data-i18n-aria="clearFilter" title="Clear filter" aria-label="Clear filter">&#10005;</button>
         </div>
         <div id="live-list-header" class="list-header">
           <label>
@@ -1148,13 +1148,14 @@
     <div class="layout">
       <div class="list-pane">
         <div id="defaults-kind" style="display:flex; gap:6px; padding:10px 10px 0;">
-          <button type="button" data-kind="channel" class="active">Channels</button>
-          <button type="button" data-kind="live">Lives</button>
-          <button type="button" data-kind="hub">Hubs</button>
+          <button type="button" data-kind="channel" class="active" data-i18n="tabChannels">Channels</button>
+          <button type="button" data-kind="live" data-i18n="tabLives">Lives</button>
+          <button type="button" data-kind="hub" data-i18n="tabHubs">Hubs</button>
         </div>
         <div id="defaults-list"></div>
         <button
           id="preset-new"
+          data-i18n="newPreset"
           style="margin:8px 10px; width:calc(100% - 20px);"
         >+ New preset</button>
       </div>
@@ -1170,13 +1171,13 @@
 <div id="bulkbar">
   <strong data-i18n="bulkTitle">Bulk edit</strong>
   <span id="bulk-count" class="badge">0</span>
-  <select id="bulk-field" aria-label="Bulk field"></select>
+  <select id="bulk-field" data-i18n-aria="bulkField" aria-label="Bulk field"></select>
   <span id="bulk-value-wrap">
-    <input id="bulk-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Bulk value">
+    <input id="bulk-value" data-i18n-ph="bulkValuePh" data-i18n-aria="bulkValue" placeholder="value" aria-label="Bulk value">
   </span>
   <button id="bulk-apply" class="primary" disabled data-i18n="bulkApply">Apply to selected</button>
-  <select id="bulk-preset" aria-label="Preset"></select>
-  <button id="bulk-preset-apply" disabled>Apply preset</button>
+  <select id="bulk-preset" data-i18n-aria="preset" aria-label="Preset"></select>
+  <button id="bulk-preset-apply" disabled data-i18n="applyPreset">Apply preset</button>
   <span id="bulk-status" class="muted" role="status" aria-live="polite"></span>
 </div>
 
@@ -2850,8 +2851,8 @@
 
         if (f.key === 'apiKey') {
           input.placeholder = ch.config.apiKeySet
-            ? '•••••••• (set — leave blank to keep)'
-            : 'AIza... (empty = global)';
+            ? tr('•••••••• (set — leave blank to keep)')
+            : tr('AIza... (empty = global)');
         }
 
         wrap.appendChild(input);
@@ -3959,7 +3960,7 @@
 
       if (f.key === 'apiKey') {
         input.placeholder = state.globals.apiKeySet
-          ? '•••••••• (set — leave blank to keep)'
+          ? tr('•••••••• (set — leave blank to keep)')
           : 'AIza...';
       }
 
@@ -4294,6 +4295,24 @@
           t(el.getAttribute('data-i18n-ph'));
       });
 
+    document
+      .querySelectorAll('[data-i18n-aria]')
+      .forEach(function (el) {
+        el.setAttribute(
+          'aria-label',
+          t(el.getAttribute('data-i18n-aria'))
+        );
+      });
+
+    document
+      .querySelectorAll('[data-i18n-title]')
+      .forEach(function (el) {
+        el.setAttribute(
+          'title',
+          t(el.getAttribute('data-i18n-title'))
+        );
+      });
+
     document.getElementById('lang').value = LANG;
   }
 
@@ -4621,7 +4640,7 @@
       if (f.key === 'apiKey') {
         input.placeholder =
           preset.config.apiKeySet
-            ? '•••••••• (set — leave blank to keep)'
+            ? tr('•••••••• (set — leave blank to keep)')
             : 'AIza...';
       }
 

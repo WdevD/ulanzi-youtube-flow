@@ -174,8 +174,8 @@ keys with `pt_PT` translations loaded from the same files (dynamic messages use 
 templates). The GUI and Property Inspector auto-detect `pt-BR` → `pt_BR`, other Portuguese →
 `pt_PT`, and fall back to English for other languages; the legacy `pt` preference is migrated to
 `pt_PT`. PI strings live in `property-inspector/youtube/pi-i18n.js`. A first `pt_BR` pass covers
-the GUI, PI and Studio locale (`pt_BR.json`); native review is still required, plus optional
-dev-script message cleanup.
+the GUI, PI and Studio locale (`pt_BR.json`); static GUI text, aria-labels and titles are all
+keyed. Native review is still required, plus optional dev-script message cleanup.
 
 **Open questions:** do we also ship `en_GB`/`en_US` variants, or is a single English base enough?
 Who reviews pt_BR?

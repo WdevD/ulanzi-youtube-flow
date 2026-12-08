@@ -61,5 +61,21 @@
   "refreshNow": "Data refreshes live; use the button to reload.",
   "themeSystem": "System",
   "themeDark": "Dark",
-  "themeLight": "Light"
+  "themeLight": "Light",
+  "appTitle": "YouTube Flow Config",
+  "refresh": "Refresh",
+  "theme": "Theme",
+  "language": "Language",
+  "sections": "Sections",
+  "searchChannels": "Search channels",
+  "searchHubs": "Search hubs",
+  "searchLives": "Search lives",
+  "filterByField": "Filter by field",
+  "filterValue": "Filter value",
+  "clearFilter": "Clear filter",
+  "bulkField": "Bulk field",
+  "bulkValue": "Bulk value",
+  "preset": "Preset",
+  "applyPreset": "Apply preset",
+  "newPreset": "+ New preset"
 }
