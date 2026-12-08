@@ -102,6 +102,7 @@ done
 "$NODE" --check "$OUT_DIR/plugin/lib/hub-image.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/images.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/render.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/db-store.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/view-browse.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 

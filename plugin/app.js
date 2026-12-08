@@ -52,6 +52,8 @@ import {
 
 import { serializeDb as serializeDbLib } from "./lib/db-serialize.js";
 
+import { createDbStore } from "./lib/db-store.js";
+
 import { jsonResponse, readBody, startGuiServer } from "./lib/gui-server.js";
 
 import { pickDisplayVideo as pickDisplayVideoLib } from "./lib/render-text.js";
@@ -1219,9 +1221,6 @@ function findRecord(channelId) {
  */
 const SAVE_DEBOUNCE_MS = 1500;
 
-let saveDbTimer = null;
-let saveDbPending = false;
-
 function serializeDb() {
   return serializeDbLib(db, {
     capWatched,
@@ -1229,89 +1228,14 @@ function serializeDb() {
   });
 }
 
-let dbWriteRunning = false;
-let dbWriteQueued = false;
-
-async function writeDb() {
-  if (dbWriteRunning) {
-    dbWriteQueued = true;
-    return;
-  }
-
-  dbWriteRunning = true;
-
-  try {
-    const json = serializeDb();
-    const tmpFile = DB_FILE + ".tmp";
-
-    /*
-     * Atomic write: a crash mid-write can
-     * never leave a truncated db.json. The
-     * write is async so a multi-MB snapshot
-     * does not block the event loop.
-     */
-    await fs.promises.writeFile(tmpFile, json);
-
-    await fs.promises.rename(tmpFile, DB_FILE);
-  } catch (error) {
-    log(`db save failed: ${error.message}`, "error");
-  } finally {
-    dbWriteRunning = false;
-
-    if (dbWriteQueued) {
-      dbWriteQueued = false;
-      void writeDb();
-    }
-  }
-}
-
-/*
- * Last-chance synchronous snapshot used
- * only by the process "exit" handler, where
- * promises cannot be awaited.
- */
-function writeDbSync() {
-  try {
-    const tmpFile = DB_FILE + ".exit.tmp";
-
-    fs.writeFileSync(tmpFile, serializeDb());
-
-    fs.renameSync(tmpFile, DB_FILE);
-  } catch (error) {
-    log(`db save failed (exit): ${error.message}`, "error");
-  }
-}
-
-function saveDb() {
-  saveDbPending = true;
-
-  if (saveDbTimer) {
-    return;
-  }
-
-  saveDbTimer = setTimeout(() => {
-    saveDbTimer = null;
-
-    if (!saveDbPending) {
-      return;
-    }
-
-    saveDbPending = false;
-
-    writeDb();
-  }, SAVE_DEBOUNCE_MS);
-}
-
-/*
- * Flush any pending save on exit (the
- * debounce timer never gets to fire
- * when the process is being torn down).
- */
-process.on("exit", () => {
-  if (saveDbPending || dbWriteRunning || dbWriteQueued) {
-    writeDbSync();
-  }
+const dbStore = createDbStore({
+  file: DB_FILE,
+  serialize: serializeDb,
+  log,
+  debounceMs: SAVE_DEBOUNCE_MS
 });
+
+const saveDb = dbStore.save;
 
 function loadDb() {
   try {
