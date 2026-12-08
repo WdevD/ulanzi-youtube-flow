@@ -13,7 +13,7 @@ import {
   guiHostAllowed,
   guiOriginAllowed,
   startGuiServer
-} from "../plugin/lib/gui-server.js";
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/gui-server.js";
 
 test("requestCookies: parses and decodes", () => {
   assert.deepEqual(

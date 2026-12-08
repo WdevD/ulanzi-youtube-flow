@@ -5,7 +5,7 @@ import {
   serializeChannelRecord,
   serializeLiveRecord,
   serializeDb
-} from "../plugin/lib/db-serialize.js";
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/db-serialize.js";
 
 const capWatched = (watched, max) => [...watched].slice(0, max);
 

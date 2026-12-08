@@ -11,7 +11,7 @@ import {
   readBlobFile,
   hydrateRecordBlob,
   writeBlobFile
-} from "../plugin/lib/blobs.js";
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/blobs.js";
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "ytflow-blob-"));

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { createImagePipeline } from "../plugin/lib/images.js";
+import { createImagePipeline } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/images.js";
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "ytflow-images-"));

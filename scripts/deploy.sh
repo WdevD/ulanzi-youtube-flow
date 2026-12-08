@@ -22,6 +22,7 @@
 set -euo pipefail
 
 DEV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SRC_DIR="$DEV_DIR/com.ulanzi.YouTubeFlow.ulanziPlugin"
 DEFAULT_TARGET="$HOME/Library/Application Support/Ulanzi/UlanziDeck/Plugins/com.ulanzi.YouTubeFlow.ulanziPlugin"
 LEGACY_TARGET="$HOME/Library/Application Support/Ulanzi/UlanziDeck/Plugins/com.ulanzi.YTFlow.ulanziPlugin"
 TARGET_DIR="${YTFLOW_TARGET:-$DEFAULT_TARGET}"
@@ -60,8 +61,8 @@ done
 
 # --- sanity checks -----------------------------------------------------------
 
-[ -f "$DEV_DIR/manifest.json" ] || die "manifest.json not found in $DEV_DIR"
-[ -f "$DEV_DIR/plugin/app.js" ] || die "plugin/app.js not found in $DEV_DIR"
+[ -f "$SRC_DIR/manifest.json" ] || die "manifest.json not found in $SRC_DIR"
+[ -f "$SRC_DIR/plugin/app.js" ] || die "plugin/app.js not found in $SRC_DIR"
 
 # One-time migration: the plugin used to live in com.ulanzi.YTFlow.ulanziPlugin.
 # Moving the whole folder preserves db.json, global.json and cache/.
@@ -86,9 +87,9 @@ if ! grep -q "\"UUID\"[[:space:]]*:[[:space:]]*\"$EXPECTED_UUID\"" "$TARGET_DIR/
   die "target is not the YouTube Flow plugin (unexpected UUID): $TARGET_DIR"
 fi
 
-DEV_REAL="$(cd "$DEV_DIR" && pwd -P)"
+SRC_REAL="$(cd "$SRC_DIR" && pwd -P)"
 TARGET_REAL="$(cd "$TARGET_DIR" && pwd -P)"
-[ "$DEV_REAL" != "$TARGET_REAL" ] || die "source and target are the same folder"
+[ "$SRC_REAL" != "$TARGET_REAL" ] || die "source and target are the same folder"
 
 # Runtime data that must survive a deploy.
 SOURCE_EXCLUDES=(
@@ -134,7 +135,7 @@ BACKUP_EXCLUDES=(
   --exclude '.DS_Store'
 )
 
-if [ ! -d "$DEV_DIR/node_modules/ws" ]; then
+if [ ! -d "$SRC_DIR/node_modules/ws" ]; then
   printf 'warning: node_modules/ws is missing from the project.\n' >&2
   printf '         the plugin may fail on a clean install; see README (dependencies).\n' >&2
 fi
@@ -186,7 +187,7 @@ restart_studio() {
 sync_once() {
   local output
   rsync_args
-  output="$(rsync "${RSYNC_ARGS[@]}" "$DEV_DIR/" "$TARGET_DIR/")"
+  output="$(rsync "${RSYNC_ARGS[@]}" "$SRC_DIR/" "$TARGET_DIR/")"
   show_changes "$output"
 }
 
@@ -195,8 +196,8 @@ sync_once() {
 rsync_args
 
 if [ "$DRY_RUN" -eq 1 ]; then
-  printf 'dry-run: %s → %s\n' "$DEV_DIR" "$TARGET_DIR"
-  show_changes "$(rsync "${RSYNC_ARGS[@]}" --dry-run "$DEV_DIR/" "$TARGET_DIR/")"
+  printf 'dry-run: %s → %s\n' "$SRC_DIR" "$TARGET_DIR"
+  show_changes "$(rsync "${RSYNC_ARGS[@]}" --dry-run "$SRC_DIR/" "$TARGET_DIR/")"
   exit 0
 fi
 
@@ -213,7 +214,7 @@ fi
 [ "$BACKUP" -eq 1 ] && backup_target
 
 if [ "$WATCH" -eq 1 ]; then
-  printf 'watching %s (Ctrl+C to exit)\n' "$DEV_DIR"
+  printf 'watching %s (Ctrl+C to exit)\n' "$SRC_DIR"
   STAMP="$(mktemp -t ytflow-deploy)"
   while true; do
     printf '[%s] sync\n' "$(date +%H:%M:%S)"
@@ -221,10 +222,10 @@ if [ "$WATCH" -eq 1 ]; then
     touch "$STAMP"
     while true; do
       sleep 2
-      changed="$(find "$DEV_DIR" -type f -newer "$STAMP" \
-        ! -path "$DEV_DIR/.git/*" \
-        ! -path "$DEV_DIR/cache/*" \
-        ! -path "$DEV_DIR/node_modules/*" \
+      changed="$(find "$SRC_DIR" -type f -newer "$STAMP" \
+        ! -path "$SRC_DIR/.git/*" \
+        ! -path "$SRC_DIR/cache/*" \
+        ! -path "$SRC_DIR/node_modules/*" \
         ! -name 'db.json' \
         ! -name 'db.backup.json' \
         ! -name 'global.json' \

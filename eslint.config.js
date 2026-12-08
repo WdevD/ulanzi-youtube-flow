@@ -6,10 +6,12 @@
 export default [
   {
     files: [
-      "plugin/**/*.js",
+      "com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/**/*.js",
       "tests/**/*.js",
+      "tests/**/*.mjs",
       "scripts/**/*.js",
-      "property-inspector/youtube/*.js"
+      "scripts/**/*.mjs",
+      "com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/*.js"
     ],
     languageOptions: {
       ecmaVersion: "latest",
@@ -57,6 +59,11 @@ export default [
     }
   },
   {
-    ignores: ["node_modules/**", "dist/**", "libs/**", "**/*.min.js"]
+    ignores: [
+      "**/node_modules/**",
+      "dist/**",
+      "com.ulanzi.YouTubeFlow.ulanziPlugin/libs/**",
+      "**/*.min.js"
+    ]
   }
 ];

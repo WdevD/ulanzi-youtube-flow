@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { createDbStore } from "../plugin/lib/db-store.js";
+import { createDbStore } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/db-store.js";
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "ytflow-db-"));

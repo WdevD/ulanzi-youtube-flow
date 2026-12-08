@@ -32,6 +32,9 @@ jobs:
       - name: Syntax checks and tests
         run: ./scripts/verify.sh
 
+      - name: GUI smoke test
+        run: make smoke
+
       - name: Build package
         run: ./scripts/package.sh
 

@@ -1846,6 +1846,14 @@ function applyChannelFields(rec, settings = {}, options = {}) {
     false
   );
 
+  if (
+    options.fromHost !== true &&
+    (settings.videoCount !== undefined || settings.ignoreShorts !== undefined)
+  ) {
+    rec.scanBackoffUntil = 0;
+    rec.lastScan = null;
+  }
+
   rec.configured = true;
 
   if (dataAffected) {
@@ -2843,6 +2851,7 @@ function filterVideoBatch(rec, videos, details) {
  * with clips, so a single page would otherwise produce a tiny count.
  */
 const MAX_SCAN_PAGES = 24;
+const SCAN_BACKOFF_MS = 6 * 60 * 60 * 1000;
 
 async function fetchVideosAdaptive(rec) {
   const target = effectiveVideoCount(rec);
@@ -2852,7 +2861,9 @@ async function fetchVideosAdaptive(rec) {
    * uploads per regular video, with an absolute page cap to bound
    * quota usage.
    */
-  const scanPages = Math.min(MAX_SCAN_PAGES, Math.max(6, Math.ceil((target * 12) / 50)));
+  const plannedPages = Math.min(MAX_SCAN_PAGES, Math.max(6, Math.ceil((target * 12) / 50)));
+  const backoff = Number(rec.scanBackoffUntil) > Date.now();
+  const scanPages = backoff ? Math.min(plannedPages, 6) : plannedPages;
   const kept = [];
   const shorts = new Set();
   const upcoming = new Set();
@@ -2893,16 +2904,31 @@ async function fetchVideosAdaptive(rec) {
   }
 
   const videos = kept.slice(0, target);
+  const capped = videos.length < target;
+  const now = Date.now();
 
-  if (pages > 1 || shorts.size || upcoming.size) {
+  rec.lastScan = {
+    pages,
+    shorts: shorts.size,
+    upcoming: upcoming.size,
+    target,
+    kept: videos.length,
+    capped,
+    backoff,
+    at: now
+  };
+
+  rec.scanBackoffUntil = capped ? now + SCAN_BACKOFF_MS : 0;
+
+  if (pages > 1 || shorts.size || upcoming.size || capped || backoff) {
     log(
-      `scan: ${pages} page(s), ${shorts.size} shorts${rec.ignoreShorts ? "" : " (off)"}, ${upcoming.size} upcoming — kept ${videos.length} (target ${target}) [${rec.channelId}]`
+      `scan: ${pages} page(s), ${shorts.size} shorts${rec.ignoreShorts ? "" : " (off)"}, ${upcoming.size} upcoming — kept ${videos.length} (target ${target})${capped ? " capped" : ""}${backoff ? " backoff" : ""} [${rec.channelId}]`
     );
   }
 
   return {
     videos,
-    details: { liveVideo, shorts, upcoming },
+    details: { liveVideo, shorts, upcoming, scan: rec.lastScan },
     pages
   };
 }
@@ -3104,6 +3130,23 @@ async function refreshChannel(rec) {
 
         details = await getVideoDetails(rec, videos);
         videos = filterVideoBatch(rec, videos, details).slice(0, effectiveVideoCount(rec));
+
+        const historyTarget = effectiveVideoCount(rec);
+        const historyCapped = videos.length < historyTarget;
+
+        rec.lastScan = {
+          pages: 0,
+          shorts: details.shorts.size,
+          upcoming: details.upcoming.size,
+          target: historyTarget,
+          kept: videos.length,
+          capped: historyCapped,
+          backoff: false,
+          history: true,
+          at: Date.now()
+        };
+
+        rec.scanBackoffUntil = historyCapped ? Date.now() + SCAN_BACKOFF_MS : 0;
 
         if (details.shorts.size || details.upcoming.size) {
           log(
@@ -5332,6 +5375,8 @@ function guiState() {
         historyImported: rec.historyImported,
         refreshAuto: rec.refreshMinutesAuto,
         quality: rec.qualityStatus || null,
+        scan: rec.lastScan || null,
+        scanBackoffUntil: rec.scanBackoffUntil || 0,
         avatar: Boolean(rec.avatarUrl || rec.avatarBase64 || rec.avatarBlobOk),
         avatarVersion: rec.avatarFetchedAt || 0,
         bindings: [...rec.bindings.values()].map((b) => ({ ...b }))

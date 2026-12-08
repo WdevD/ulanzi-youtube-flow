@@ -3798,6 +3798,39 @@
       pane.appendChild(div);
     });
 
+    var scanChannels = (state.channels || []).filter(function (ch) {
+      var scan = ch.meta && ch.meta.scan;
+      return scan && (scan.pages > 1 || scan.capped || scan.backoff || scan.history);
+    });
+
+    if (scanChannels.length) {
+      var scanTitle = document.createElement('h3');
+      scanTitle.textContent = tr('Scan cost');
+      pane.appendChild(scanTitle);
+
+      scanChannels.forEach(function (ch) {
+        var scan = ch.meta.scan;
+        var flags = '';
+
+        if (scan.capped) { flags += tr(' (capped)'); }
+        if (scan.backoff) { flags += tr(' (backoff)'); }
+        if (scan.history) { flags += tr(' (history import)'); }
+
+        var p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent =
+          trf('{name}: {pages} pages, {shorts} Shorts, {upcoming} upcoming — kept {kept}/{target}', {
+            name: ch.channelName || ch.channelId || ch.key,
+            pages: scan.pages,
+            shorts: scan.shorts,
+            upcoming: scan.upcoming,
+            kept: scan.kept,
+            target: scan.target
+          }) + flags;
+        pane.appendChild(p);
+      });
+    }
+
     if (channelErrors.length) {
       var h3 = document.createElement('h3');
       h3.textContent = tr('Channel errors');
@@ -3849,6 +3882,13 @@
           lives: (state.lives || []).length,
           hubs: (state.hubs || []).length
         },
+        scans: scanChannels.map(function (ch) {
+          return {
+            name: ch.channelName || ch.channelId || ch.key,
+            scan: ch.meta.scan,
+            backoffUntil: ch.meta.scanBackoffUntil || 0
+          };
+        }),
         channelErrors: channelErrors.map(function (ch) {
           return {
             channelId: ch.channelId,

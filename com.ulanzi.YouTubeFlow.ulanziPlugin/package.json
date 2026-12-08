@@ -1,0 +1,9 @@
+{
+  "name": "com.ulanzi.YouTubeFlow.ulanziPlugin",
+  "version": "0.9.14",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}

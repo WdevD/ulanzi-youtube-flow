@@ -39,6 +39,11 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 - [x] Deployment script with runtime-data preservation and one-time folder migration.
 - [x] Shorts-heavy channels: refreshes scan multiple upload pages until they collect the configured
   number of regular videos, so the unwatched count is no longer limited to a single page.
+- [x] Community Store layout: `com.ulanzi.YouTubeFlow.ulanziPlugin/` at the repository root,
+  `store.json`, `resources/` cover/screenshots, release workflow and `docs/RELEASE.md`.
+- [x] Headless GUI smoke test covering tabs, filters, bulk selection, locales, validation and
+  diagnostics; wired into CI (`make smoke`).
+- [x] Quota/backoff diagnostics for Shorts-heavy scans, visible in the Diagnostics tab.
 
 ---
 
@@ -51,11 +56,11 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 - [x] Stop storing avatar/live-thumbnail base64 inside `db.json`; use a blob/cache directory.
   Migrated to `blobs/`; `db.json` dropped from ~7.2 MB to ~3.8 MB.
 - [x] Cap and prune stored history/thumbnails so the DB cannot grow without bound.
-  Existing caps kept (watched 400, publish times 300, videos 50); orphan blobs older than one day
+  Existing caps kept (watched 400, publish times 300, videos 99); orphan blobs older than one day
   are removed.
 - [x] Fix `parseHours` for overnight ranges (`22:00-02:00` now means 22,23,0,1,2).
 - [x] Build a real `.ulanziPlugin` package (manifest, code, dependencies, no runtime data).
-  `make package` → `dist/com.ulanzi.YouTubeFlow.ulanziPlugin` + versioned zip.
+  `make package` → `dist/com.ulanzi.YouTubeFlow.ulanziPlugin.zip` + versioned zip.
 - [x] Add `README.md`, `LICENSE`, repository initialization and a clean `.gitignore`.
   MIT license, initial git commit, runtime data ignored.
 - [x] Add tests for pure logic.
@@ -65,7 +70,7 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 
 ### P2 — Quality and maintainability
 
-- [x] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
+- [x] Split `com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
       `platform`). Extracted: `schedule`, `channels`, `text`, `watched`, `learning`, `quality`,
       `browser-target`, `hub-nav`, `youtube`, `blobs`, `db-serialize`, `db-store`, `gui-server`,
       `render-text`, `hub-image`, `images`, `view-browse` and `render`. `app.js` is down to
@@ -127,6 +132,18 @@ diagnostics can be added with B5/B3.
 
 ---
 
+### Publication — Ulanzi Community Store
+
+**Why:** ship the plugin through the community catalog with one-click install and automatic
+updates.
+
+**Status:** repository layout, `store.json`, store screenshots, release workflow, release
+checklist (`docs/RELEASE.md`) and package validation are ready. Remaining: create/push the GitHub
+repository, bump the version, push the first tag/release and submit the repository URL to the
+store. Native translation review and the B3 hardware matrix remain pre-release gates.
+
+---
+
 ### B3 — Compatibility with other Ulanzi devices and operating systems
 
 **Why:** the plugin should be usable beyond the D200X/macOS-arm64 combination.
@@ -144,7 +161,7 @@ diagnostics can be added with B5/B3.
 **Acceptance:** a documented compatibility matrix; unsupported capabilities degrade cleanly instead
 of throwing or silently doing nothing.
 
-**Status:** audit + platform abstraction implemented (`plugin/lib/platform.js`, `docs/COMPATIBILITY.md`,
+**Status:** audit + platform abstraction implemented (`com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/platform.js`, `docs/COMPATIBILITY.md`,
 manifest description/OS minimums). Windows phase 1 (speed, fullscreen, default-browser detection)
 implemented but unvalidated; Windows quality/auto-like remain macOS-only. Real device and Windows
 validation still pending hardware.
@@ -175,7 +192,7 @@ hold the GUI chrome keys; the former inline `L(en, pt)` strings now use English 
 keys with `pt_PT` translations loaded from the same files (dynamic messages use `{placeholder}`
 templates). The GUI and Property Inspector auto-detect `pt-BR` → `pt_BR`, other Portuguese →
 `pt_PT`, and fall back to English for other languages; the legacy `pt` preference is migrated to
-`pt_PT`. PI strings live in `property-inspector/youtube/pi-i18n.js`. A first `pt_BR` pass covers
+`pt_PT`. PI strings live in `com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/pi-i18n.js`. A first `pt_BR` pass covers
 the GUI, PI and Studio locale (`pt_BR.json`); static GUI text, aria-labels and titles are all
 keyed, and the dev scripts now speak English too. Native review is still required.
 
@@ -214,8 +231,8 @@ and detail header, a live **Saving / Saved / Unsaved changes / Save failed** sta
 bulk edit with confirmation and undo on **Channels, Hubs and Lives**, and keyboard/ARIA support
 for list rows and tabs. Accessibility audit
 completed: every GUI and PI control has an accessible name, tabs expose roles/selection, list rows
-are keyboard-operable, and save/connection statuses use live regions. The only optional future
-enhancement is an explicit save mode; the current GUI remains auto-save with undo.
+are keyboard-operable, and save/connection statuses use live regions. Auto-save with undo is the
+chosen model; there is no separate explicit save mode.
 
 ---
 
@@ -289,7 +306,7 @@ accounts, instead of the plain 1080p entry. The UI must make the Premium require
 - `videoQuality` is a numeric string (`2160`, `1440`, `1080`, …, `auto`).
 - `buildQualityJs` picks the first menu option whose numeric prefix matches the target; it cannot
   distinguish `1080p`, `1080p60` and a Premium-labelled variant.
-- Quality lists are duplicated in `gui.html` (channel + live) and the channel/knob/live Property
+- Quality lists are duplicated in `com.ulanzi.YouTubeFlow.ulanziPlugin/gui.html` (channel + live) and the channel/knob/live Property
   Inspectors; there is no Premium label or help text.
 - Quality automation is macOS-only today (Windows needs CDP/UI automation).
 

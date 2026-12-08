@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createRenderers } from "../plugin/lib/render.js";
+import { createRenderers } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/render.js";
 
 function makeHarness(overrides = {}) {
   const calls = [];

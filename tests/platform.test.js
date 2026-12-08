@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { PLATFORM, IS_MAC, IS_WINDOWS, CAPABILITIES } from "../plugin/lib/platform.js";
+import {
+  PLATFORM,
+  IS_MAC,
+  IS_WINDOWS,
+  CAPABILITIES
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/platform.js";
 
 test("platform flags match the current runtime", () => {
   assert.equal(PLATFORM, process.platform);

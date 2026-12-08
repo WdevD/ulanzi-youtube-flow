@@ -1,0 +1,73 @@
+name: release-plugin
+
+# Builds and publishes a GitHub Release whenever the manifest version changes
+# on main, or when started manually. The Ulanzi Community Store picks the
+# latest release asset named *.ulanziPlugin.zip.
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'com.ulanzi.YouTubeFlow.ulanziPlugin/manifest.json'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (defaults to manifest Version, e.g. 0.9.14)'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Resolve version from manifest
+        id: meta
+        run: |
+          version="${{ github.event.inputs.version }}"
+          version="${version#v}"
+          if [ -z "$version" ]; then
+            version=$(jq -r .Version com.ulanzi.YouTubeFlow.ulanziPlugin/manifest.json)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check if release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.meta.outputs.version }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.meta.outputs.version }} already exists — skipping."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate
+        if: steps.check.outputs.exists == 'false'
+        run: ./scripts/verify.sh
+
+      - name: Build and validate package
+        if: steps.check.outputs.exists == 'false'
+        run: ./scripts/package.sh
+
+      - name: Create GitHub Release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "v$VERSION" \
+            --notes-file release_notes.md \
+            --latest \
+            "dist/com.ulanzi.YouTubeFlow.ulanziPlugin.zip" \
+            "dist/com.ulanzi.YouTubeFlow.ulanziPlugin-$VERSION.zip"

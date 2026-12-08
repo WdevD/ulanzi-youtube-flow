@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { loadGuiLocales } from "../plugin/lib/locales.js";
+import { loadGuiLocales } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/locales.js";
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "ytflow-locales-"));
@@ -52,7 +52,13 @@ test("loadGuiLocales: missing or invalid files are skipped", () => {
 
 function readLocale(lang) {
   return JSON.parse(
-    fs.readFileSync(new URL(`../resources/locales/gui.${lang}.json`, import.meta.url), "utf8")
+    fs.readFileSync(
+      new URL(
+        `../com.ulanzi.YouTubeFlow.ulanziPlugin/resources/locales/gui.${lang}.json`,
+        import.meta.url
+      ),
+      "utf8"
+    )
   );
 }
 
@@ -97,7 +103,10 @@ test("GUI translation templates keep their placeholders", () => {
 
 test("PI translations auto-detect pt_BR, pt_PT and English fallback", () => {
   const source = fs.readFileSync(
-    new URL("../property-inspector/youtube/pi-i18n.js", import.meta.url),
+    new URL(
+      "../com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/pi-i18n.js",
+      import.meta.url
+    ),
     "utf8"
   );
 

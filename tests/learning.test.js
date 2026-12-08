@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { autoIntervalMinutes, deriveWindows, median } from "../plugin/lib/learning.js";
+import {
+  autoIntervalMinutes,
+  deriveWindows,
+  median
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/learning.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;

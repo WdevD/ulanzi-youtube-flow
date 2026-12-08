@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildYoutubeUrl, mapPlaylistItem } from "../plugin/lib/youtube.js";
+import {
+  buildYoutubeUrl,
+  mapPlaylistItem
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/youtube.js";
 
 test("buildYoutubeUrl: endpoint, params and key", () => {
   const url = buildYoutubeUrl(

@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parseTabTarget, youtubeNeedle, buildTargetScripts } from "../plugin/lib/browser-target.js";
+import {
+  parseTabTarget,
+  youtubeNeedle,
+  buildTargetScripts
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/browser-target.js";
 
 test("parseTabTarget: Chromium browsers return tabId", () => {
   for (const browser of ["chrome", "brave", "edge"]) {

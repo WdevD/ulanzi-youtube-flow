@@ -1,6 +1,10 @@
 # YouTube Flow
 
+[![Available on Ulanzi Community Store](https://raw.githubusercontent.com/narlei/ulanzicommunitystore/main/docs/badges/ulanzi-community-store.svg)](https://ulanzicommunitystore.narlei.com)
+
 A YouTube monitoring plugin for **Ulanzi Studio** and the **Ulanzi D200X** deck.
+
+![YouTube Flow configuration GUI](resources/screenshot-channels.png)
 
 YouTube Flow keeps an eye on your channels and puts the useful information on your keys and
 knobs: unwatched videos, LIVE state, thumbnails, and quick access to the latest upload.
@@ -51,14 +55,34 @@ features are skipped with a log message instead of failing the whole action.
 
 ## Installation
 
-1. Copy the `com.ulanzi.YouTubeFlow.ulanziPlugin` folder into the Ulanzi Studio plugins folder, or
-   import the packaged plugin from the Community Store when available.
+### From the Community Store
+
+1. Open the [Ulanzi Community Store](https://ulanzicommunitystore.narlei.com) and search for
+   **YouTube Flow**.
+2. Install it, or use the store desktop app for one-click updates.
+3. Restart Ulanzi Studio.
+
+### Manual
+
+1. Copy the `com.ulanzi.YouTubeFlow.ulanziPlugin` folder from a release zip into the Ulanzi Studio
+   plugins folder.
 2. Restart Ulanzi Studio.
 3. Add a **YouTube Flow** action to a key.
 4. Open its Property Inspector and click **Open configuration GUI**.
 
 The configuration GUI is served locally at `http://127.0.0.1:47123/` and protected by a local
 token. The Property Inspector button opens the authenticated URL for you; no terminal is needed.
+
+### Languages
+
+The GUI and Property Inspector auto-detect the system language:
+
+- `pt-BR` → Portuguese (Brazil);
+- other `pt-*` → Portuguese (Portugal);
+- anything else → English.
+
+Translations live in `com.ulanzi.YouTubeFlow.ulanziPlugin/resources/locales/`, with the Studio
+manifest strings in `pt_PT.json` / `pt_BR.json`.
 
 ---
 
@@ -194,7 +218,20 @@ macOS one-time setup:
 
 ---
 
-## Development
+## Repository layout
+
+```
+com.ulanzi.YouTubeFlow.ulanziPlugin/   plugin folder submitted to the Community Store
+  manifest.json
+  plugin/app.js, plugin/lib/          service and extracted modules
+  property-inspector/                 Studio Property Inspectors
+  gui.html, resources/, locales       config GUI and assets
+  node_modules/ws                     vendored runtime dependency
+resources/                            store screenshots/cover
+scripts/                              deploy, package and screenshot helpers
+tests/                                unit tests + headless GUI smoke test
+store.json                            Community Store listing metadata
+```
 
 The repository is the source of truth; the installed plugin folder is a deployment target.
 
@@ -208,19 +245,23 @@ make deploy         # sync code/assets to the installed plugin folder
 make deploy-dry     # show what would change
 make deploy-restart # deploy and restart Ulanzi Studio
 make gui-url        # print the authenticated config-GUI URL
-make package        # build dist/com.ulanzi.YouTubeFlow.ulanziPlugin + zip
+make smoke          # headless GUI smoke test (requires Chrome)
+make bump-patch     # bump manifest + package version (also bump-minor/bump-major)
+make package        # build dist/com.ulanzi.YouTubeFlow.ulanziPlugin.zip + versioned zip
 ```
 
 CI installs ESLint and Prettier temporarily; they are not runtime dependencies and are never
 included in the plugin package. HTML and CSS are intentionally excluded from Prettier for now.
 
-Runtime data is never deployed or packaged:
+Runtime data is never deployed or packaged. It lives inside the plugin folder:
 
-- `db.json` — plugin database
-- `blobs/` — cached avatars and live thumbnails
-- `global.json` — global settings (including the API key)
-- `cache/` — legacy cache
-- `gui-token`, `gui-url.txt` — local GUI authentication
+- `com.ulanzi.YouTubeFlow.ulanziPlugin/db.json` — plugin database
+- `com.ulanzi.YouTubeFlow.ulanziPlugin/blobs/` — cached avatars and live thumbnails
+- `com.ulanzi.YouTubeFlow.ulanziPlugin/global.json` — global settings (including the API key)
+- `com.ulanzi.YouTubeFlow.ulanziPlugin/cache/` — legacy cache
+- `com.ulanzi.YouTubeFlow.ulanziPlugin/gui-token`, `gui-url.txt` — local GUI authentication
+
+See [docs/RELEASE.md](docs/RELEASE.md) for the Community Store publishing checklist.
 
 ---
 

@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { idleSeconds, resetBrowsing, scheduleIdle } from "../plugin/lib/view-browse.js";
+import {
+  idleSeconds,
+  resetBrowsing,
+  scheduleIdle
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/view-browse.js";
 
 test("idleSeconds: hub and channel defaults", () => {
   assert.equal(idleSeconds({ isHub: true }), 30);

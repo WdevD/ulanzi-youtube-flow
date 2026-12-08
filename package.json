@@ -9,12 +9,9 @@
   "engines": {
     "node": ">=20"
   },
-  "dependencies": {
-    "ws": "^8.18.0"
-  },
   "scripts": {
-    "lint": "eslint plugin/app.js plugin/lib tests property-inspector/youtube/inspector.js",
-    "format": "prettier --write plugin/app.js \"plugin/lib/**/*.js\" \"tests/**/*.js\" property-inspector/youtube/inspector.js eslint.config.js package.json",
-    "format:check": "prettier --check plugin/app.js \"plugin/lib/**/*.js\" \"tests/**/*.js\" property-inspector/youtube/inspector.js eslint.config.js package.json"
+    "lint": "eslint com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/app.js com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib tests com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/inspector.js com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/pi-i18n.js",
+    "format": "prettier --write com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/app.js \"com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/**/*.js\" \"tests/**/*.js\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/inspector.js com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/pi-i18n.js eslint.config.js package.json store.json com.ulanzi.YouTubeFlow.ulanziPlugin/package.json",
+    "format:check": "prettier --check com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/app.js \"com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/**/*.js\" \"tests/**/*.js\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/inspector.js com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/pi-i18n.js eslint.config.js package.json store.json com.ulanzi.YouTubeFlow.ulanziPlugin/package.json"
   }
 }

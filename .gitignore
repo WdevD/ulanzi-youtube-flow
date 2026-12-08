@@ -1,16 +1,28 @@
-# Runtime data — never commit (contains personal channels, avatars and API key)
+# Runtime data inside the plugin folder — never commit (personal channels,
+# avatars, API key and GUI token).
+com.ulanzi.YouTubeFlow.ulanziPlugin/db.json
+com.ulanzi.YouTubeFlow.ulanziPlugin/db.backup.json
+com.ulanzi.YouTubeFlow.ulanziPlugin/global.json
+com.ulanzi.YouTubeFlow.ulanziPlugin/cache/
+com.ulanzi.YouTubeFlow.ulanziPlugin/blobs/
+com.ulanzi.YouTubeFlow.ulanziPlugin/gui-token
+com.ulanzi.YouTubeFlow.ulanziPlugin/gui-url.txt
+
+# Legacy root runtime paths (before the Community Store layout).
 db.json
 db.backup.json
 global.json
 cache/
 blobs/
-dist/
 gui-token
 gui-url.txt
+
+# Build output and logs
+dist/
 *.log
 
 # macOS
 .DS_Store
 
-# Note: node_modules/ is intentionally not ignored yet — ws is vendored so the
-# plugin runs without npm. Switch to a lockfile-based install when packaging.
+# node_modules is intentionally vendored inside the plugin folder so the
+# plugin runs without npm. eslint/prettier are dev-only and never shipped.

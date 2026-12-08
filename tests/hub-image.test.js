@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { chooseHubIdleImage, chooseHubButtonImage } from "../plugin/lib/hub-image.js";
+import {
+  chooseHubIdleImage,
+  chooseHubButtonImage
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/hub-image.js";
 
 const entry = (id) => ({ video: { id }, rec: {} });
 

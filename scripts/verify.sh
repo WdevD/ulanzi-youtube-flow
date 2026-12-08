@@ -21,9 +21,10 @@ fi
 "$NODE" --version
 
 for file in \
-  plugin/app.js \
-  plugin/lib/*.js \
-  property-inspector/youtube/inspector.js
+  com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/app.js \
+  com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/*.js \
+  com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/inspector.js \
+  com.ulanzi.YouTubeFlow.ulanziPlugin/property-inspector/youtube/pi-i18n.js
 do
   "$NODE" --check "$file"
 done

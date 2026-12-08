@@ -5,7 +5,7 @@ import {
   normalizeVideoQuality,
   parseQualityTarget,
   pickQualityOption
-} from "../plugin/lib/quality.js";
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/quality.js";
 
 test("normalizeVideoQuality: standard values", () => {
   assert.equal(normalizeVideoQuality("1080"), "1080");

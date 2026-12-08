@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parseHours, parseDays } from "../plugin/lib/schedule.js";
+import {
+  parseHours,
+  parseDays
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/schedule.js";
 
 function hours(value) {
   return [...parseHours(value)].sort((a, b) => a - b);

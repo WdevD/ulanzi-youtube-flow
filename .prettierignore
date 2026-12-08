@@ -2,6 +2,6 @@
 *.html
 *.css
 
-node_modules/
+**/node_modules/
 dist/
-libs/
+com.ulanzi.YouTubeFlow.ulanziPlugin/libs/

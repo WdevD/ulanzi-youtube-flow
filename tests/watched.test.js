@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { capWatched } from "../plugin/lib/watched.js";
+import { capWatched } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/watched.js";
 
 test("capWatched: keeps the newest entries", () => {
   const result = capWatched(["a", "b", "c", "d"], 2);

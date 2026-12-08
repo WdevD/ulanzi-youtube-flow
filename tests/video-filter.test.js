@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { filterVideos } from "../plugin/lib/video-filter.js";
+import { filterVideos } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/video-filter.js";
 
 const video = (id, title, description = "") => ({
   id,

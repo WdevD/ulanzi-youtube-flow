@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { normalizeChannelInput, channelBaseUrl } from "../plugin/lib/channels.js";
+import {
+  normalizeChannelInput,
+  channelBaseUrl
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/channels.js";
 
 test("normalizeChannelInput: handles are lowercased", () => {
   assert.equal(normalizeChannelInput("@KimPaim"), "@kimpaim");

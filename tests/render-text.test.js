@@ -6,7 +6,7 @@ import {
   pickDisplayVideo,
   navFooterText,
   staleDataPrefix
-} from "../plugin/lib/render-text.js";
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/render-text.js";
 
 const unwatchedList = (rec) => rec.videos.filter((video) => !rec.watched.includes(video.id));
 

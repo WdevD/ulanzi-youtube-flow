@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parseKeywordList, isoDurationSeconds } from "../plugin/lib/text.js";
+import {
+  parseKeywordList,
+  isoDurationSeconds
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/text.js";
 
 test("parseKeywordList: trims, lowercases and skips empty entries", () => {
   assert.deepEqual(parseKeywordList(" Shorts, Trailer ,,  "), ["shorts", "trailer"]);

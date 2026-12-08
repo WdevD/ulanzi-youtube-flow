@@ -7,7 +7,7 @@ import {
   pickHubVideoFromRecords,
   buildHubNavList,
   hubNavFooterText
-} from "../plugin/lib/hub-nav.js";
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/hub-nav.js";
 
 const unwatchedList = (rec) =>
   (rec.videos || []).filter((video) => !(rec.watched || []).includes(video.id));
