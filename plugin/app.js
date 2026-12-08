@@ -5741,6 +5741,7 @@ function buildQualityJs(videoId, qualityTarget) {
     `const T='${videoId}:${qualityTarget.height}:${qualityTarget.marker || ""}:v3';` +
     "if(window.__ytflowQ===T)return 'done';" +
     "if(window.__ytflowQ&&window.__ytflowQ.indexOf(':fallback')!==-1)return window.__ytflowQ;" +
+    "if(window.__ytflowQ&&window.__ytflowQ.indexOf(':set:')!==-1)return window.__ytflowQ;" +
     "if(window.__ytflowQ&&window.__ytflowQ.indexOf(':err')!==-1)return window.__ytflowQ;" +
     `if(!location.href.includes('${videoId}'))return 'wrong-tab';` +
     "if(!document.querySelector('video'))return 'no-video';" +
@@ -5772,10 +5773,10 @@ function buildQualityJs(videoId, qualityTarget) {
     "const pick=picked?nums[picked.index]:null;" +
     "const fallback=picked&&picked.fallback?pick.p:null;" +
     "if(!pick){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T+':err:no-match';return;}" +
-    "if(pick.m.getAttribute('aria-checked')==='true'){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=fallback?T+':fallback:'+fallback:T;return;}" +
+    "if(pick.m.getAttribute('aria-checked')==='true'){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=fallback?T+':fallback:'+fallback:T+':set:'+(pick.p||'auto');return;}" +
     "pick.m.click();await sleep(250);" +
     "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));" +
-    "window.__ytflowQ=fallback?T+':fallback:'+fallback:T;" +
+    "window.__ytflowQ=fallback?T+':fallback:'+fallback:T+':set:'+(pick.p||'auto');" +
     "}catch(e){try{window.__ytflowQ=T+':err:'+((e&&e.message)||'x');}catch(_){}document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));}" +
     "window.__ytflowBusy='';" +
     "})();" +
@@ -5829,7 +5830,10 @@ function runQualityJs(attempt, videoId, qualityTarget) {
       );
     });
 
-  const isDone = (r) => r === "done";
+  const isDone = (r) =>
+    r === "done" ||
+    (typeof r === "string" &&
+      r.indexOf(":set:") !== -1);
 
   /*
    * A Premium/60fps target that is not offered
