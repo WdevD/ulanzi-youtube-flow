@@ -160,6 +160,7 @@
             'autoLike',
             'autoFullscreen',
             'browser',
+            'globalSafariWindow',
             'idleSeconds',
             'navMode',
             'livePriorityImage',
@@ -196,69 +197,87 @@
                 .toLowerCase()
                 .startsWith('pt');
 
-        const ADVANCED_KEY = 'ytflow-show-advanced';
-        let showAdvanced = false;
+        const ADVANCED_KEY = 'ytflow-advanced-open';
 
-        try {
-            showAdvanced =
-                localStorage.getItem(ADVANCED_KEY) === '1';
-        } catch (_) {}
+        /*
+         * Move advanced fields into a native
+         * <details> section. Native details are
+         * reliable in every Studio webview and
+         * avoid fighting the uspi.css display
+         * rules.
+         */
+        function groupAdvancedFields() {
+            const all = [
+                ...form.querySelectorAll('.uspi-item')
+            ];
 
-        function setFieldVisible(name, visible) {
-            const controls = form.querySelectorAll(
-                `[name="${name}"]`
-            );
+            const advanced = all.filter((item) => {
+                const control =
+                    item.querySelector('[name]');
 
-            if (!controls.length) {
-                return;
-            }
-
-            const item = controls[0].closest(
-                '.uspi-item'
-            );
-
-            if (!item) {
-                return;
-            }
-
-            item.hidden = !visible;
-            item.style.display = visible ? '' : 'none';
-
-            /*
-             * The help block is a sibling of the
-             * .uspi-item, not inside it.
-             */
-            let next = item.nextElementSibling;
-
-            while (
-                next &&
-                next.classList.contains('uspi-info')
-            ) {
-                next.hidden = !visible;
-                next.style.display = visible ? '' : 'none';
-                next = next.nextElementSibling;
-            }
-        }
-
-        function applyFieldVisibility() {
-            const names = new Set([
-                ...ADVANCED_FIELDS,
-                ...MAC_ONLY_FIELDS
-            ]);
-
-            names.forEach((name) => {
-                const macOnly =
-                    MAC_ONLY_FIELDS.has(name);
-                const advanced =
-                    ADVANCED_FIELDS.has(name);
-                const allowed =
-                    isMacHost || !macOnly;
-
-                setFieldVisible(
-                    name,
-                    allowed &&
-                        (!advanced || showAdvanced)
+                return (
+                    control &&
+                    ADVANCED_FIELDS.has(control.name)
                 );
+            });
+
+            if (!advanced.length) {
+                return;
+            }
+
+            const details =
+                document.createElement('details');
+            details.id = 'advanced-section';
+            details.style.margin = '12px 0';
+
+            const summary =
+                document.createElement('summary');
+            summary.style.cursor = 'pointer';
+            summary.style.fontSize = '12px';
+            summary.textContent = isPortuguese
+                ? 'Opções avançadas'
+                : 'Advanced options';
+            details.appendChild(summary);
+
+            const body = document.createElement('div');
+            details.appendChild(body);
+
+            if (!isMacHost) {
+                const note = document.createElement('p');
+                note.style.fontSize = '11px';
+                note.style.color = '#c9a227';
+                note.textContent = isPortuguese
+                    ? 'Windows: velocidade e fullscreen funcionam; qualidade e auto-like são exclusivos do macOS.'
+                    : 'Windows: speed and fullscreen work; quality and auto-like are macOS-only.';
+                body.appendChild(note);
+            }
+
+            advanced.forEach((item) => {
+                const nodes = [item];
+                let next = item.nextElementSibling;
+
+                while (
+                    next &&
+                    next.classList.contains('uspi-info')
+                ) {
+                    nodes.push(next);
+                    next = next.nextElementSibling;
+                }
+
+                const control =
+                    item.querySelector('[name]');
+                const hiddenOnThisHost =
+                    !isMacHost &&
+                    control &&
+                    MAC_ONLY_FIELDS.has(control.name);
+
+                nodes.forEach((node) => {
+                    if (hiddenOnThisHost) {
+                        node.style.display = 'none';
+                    }
+
+                    body.appendChild(node);
+                });
             });
 
             if (!isMacHost) {
@@ -270,67 +289,36 @@
                         option.hidden = true;
                     });
             }
-        }
 
-        if (!document.getElementById('toggle-advanced')) {
-            const row = document.createElement('div');
-            row.className = 'uspi-item';
-            row.id = 'advanced-row';
-            row.style.margin = '0 0 10px';
-            row.style.display = 'flex';
-            row.style.alignItems = 'center';
-            row.style.gap = '6px';
-
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.id = 'toggle-advanced';
-            checkbox.checked = showAdvanced;
-
-            const label = document.createElement('label');
-            label.htmlFor = 'toggle-advanced';
-            label.style.fontSize = '12px';
-            label.style.cursor = 'pointer';
-            label.textContent = isPortuguese
-                ? 'Mostrar opções avançadas'
-                : 'Show advanced options';
-
-            checkbox.addEventListener(
-                'change',
-                () => {
-                    showAdvanced = checkbox.checked;
-
-                    try {
-                        localStorage.setItem(
-                            ADVANCED_KEY,
-                            showAdvanced ? '1' : '0'
-                        );
-                    } catch (_) {}
-
-                    applyFieldVisibility();
-                }
-            );
-
-            row.appendChild(checkbox);
-            row.appendChild(label);
-            form.insertBefore(row, form.firstChild);
-
-            if (!isMacHost) {
-                const note = document.createElement('div');
-                note.style.margin = '0 0 10px';
-                note.style.fontSize = '11px';
-                note.style.color = '#c9a227';
-                note.textContent = isPortuguese
-                    ? 'Windows: velocidade e fullscreen funcionam; qualidade e auto-like são exclusivos do macOS.'
-                    : 'Windows: speed and fullscreen work; quality and auto-like are macOS-only.';
-
-                form.insertBefore(
-                    note,
-                    row.nextSibling
+            const status =
+                document.getElementById(
+                    'connection-status'
                 );
+
+            if (status && status.parentNode === form) {
+                form.insertBefore(details, status);
+            } else {
+                form.appendChild(details);
             }
+
+            try {
+                details.open =
+                    localStorage.getItem(
+                        ADVANCED_KEY
+                    ) === '1';
+            } catch (_) {}
+
+            details.addEventListener('toggle', () => {
+                try {
+                    localStorage.setItem(
+                        ADVANCED_KEY,
+                        details.open ? '1' : '0'
+                    );
+                } catch (_) {}
+            });
         }
 
-        applyFieldVisibility();
+        groupAdvancedFields();
 
         /* ------------------------------------------------------------ */
         /* Fields                                                        */

@@ -211,8 +211,8 @@ exclusive options; some fields are dead or duplicated.
 **Acceptance:** the default PI shows only what a typical user needs; every visible option has a
 clear effect and validation.
 
-**Status:** partial — dead fields removed, “Show advanced options” toggle added to every PI,
-macOS-only fields hidden on Windows, Safari option hidden where unsupported. Remaining: presets,
+**Status:** partial — dead fields removed, a collapsible **Advanced options** section added to every
+PI, macOS-only fields hidden on Windows, Safari option hidden where unsupported. Remaining: presets,
 inline validation, final action/tooltip audit.
 
 ---
