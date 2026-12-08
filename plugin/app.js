@@ -37,7 +37,8 @@ import {
 
 import {
   normalizeVideoQuality,
-  parseQualityTarget
+  parseQualityTarget,
+  pickQualityOption
 } from "./lib/quality.js";
 
 /*
@@ -5723,8 +5724,13 @@ const QUALITY_MAX_ATTEMPTS = 10;
 const QUALITY_RETRY_MS = 2500;
 
 function buildQualityJs(videoId, qualityTarget) {
+  const pickerSource = pickQualityOption
+    .toString()
+    .replace(/\n\s*/g, " ");
+
   return (
     "(()=>{" +
+    `const pickQuality=${pickerSource};` +
     /*
      * The :v3 token invalidates state left by
      * older builds in a reused tab (macOS
@@ -5734,6 +5740,7 @@ function buildQualityJs(videoId, qualityTarget) {
      */
     `const T='${videoId}:${qualityTarget.height}:${qualityTarget.marker || ""}:v3';` +
     "if(window.__ytflowQ===T)return 'done';" +
+    "if(window.__ytflowQ&&window.__ytflowQ.indexOf(':fallback')!==-1)return window.__ytflowQ;" +
     "if(window.__ytflowQ&&window.__ytflowQ.indexOf(':err')!==-1)return window.__ytflowQ;" +
     `if(!location.href.includes('${videoId}'))return 'wrong-tab';` +
     "if(!document.querySelector('video'))return 'no-video';" +
@@ -5759,26 +5766,16 @@ function buildQualityJs(videoId, qualityTarget) {
     "const sub=panels2[panels2.length-1];" +
     "const opts=[...sub.querySelectorAll('.ytp-menuitem')];" +
     "const numOf=s=>{let n='';for(const c of s){if(c>='0'&&c<='9')n+=c;else if(n)break;}return n?+n:null;};" +
-    `const target=${JSON.stringify(qualityTarget)};` +
-    "let pick=null;" +
-    "if(target.height<=0){" +
-    "pick=opts.find(o=>lower(o.textContent).indexOf('auto')!==-1)||null;" +
-    "}else{" +
+    `const target=${JSON.stringify(qualityTarget).replace(/"/g, "'")};` +
     "const nums=opts.map(o=>({m:o,p:numOf(o.textContent),t:lower(o.textContent)})).filter(o=>o.p!==null);" +
-    "const plain=nums.filter(o=>o.t.indexOf('premium')===-1&&o.t.indexOf('60')===-1);" +
-    "if(target.marker){" +
-    "pick=nums.find(o=>o.p===target.height&&(o.t.indexOf('60')!==-1||o.t.indexOf('premium')!==-1))||null;" +
-    "if(!pick){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T+':err:no-premium';return;}" +
-    "}else{" +
-    "pick=plain.find(o=>o.p===target.height)||nums.find(o=>o.p===target.height)||null;" +
-    "if(!pick){const pool=plain.length?plain:nums;const le=pool.filter(o=>o.p<=target.height).sort((a,b)=>b.p-a.p)[0];const ge=pool.filter(o=>o.p>=target.height).sort((a,b)=>a.p-b.p)[0];pick=le||ge||null;}" +
-    "}" +
-    "}" +
+    "const picked=pickQuality(nums.map(o=>({height:o.p,text:o.t})),target);" +
+    "const pick=picked?nums[picked.index]:null;" +
+    "const fallback=picked&&picked.fallback?pick.p:null;" +
     "if(!pick){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T+':err:no-match';return;}" +
-    "if(pick.m.getAttribute('aria-checked')==='true'){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T;return;}" +
+    "if(pick.m.getAttribute('aria-checked')==='true'){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=fallback?T+':fallback:'+fallback:T;return;}" +
     "pick.m.click();await sleep(250);" +
     "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));" +
-    "window.__ytflowQ=T;" +
+    "window.__ytflowQ=fallback?T+':fallback:'+fallback:T;" +
     "}catch(e){try{window.__ytflowQ=T+':err:'+((e&&e.message)||'x');}catch(_){}document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));}" +
     "window.__ytflowBusy='';" +
     "})();" +
@@ -5834,19 +5831,31 @@ function runQualityJs(attempt, videoId, qualityTarget) {
 
   const isDone = (r) => r === "done";
 
-  const isError =
+  /*
+   * A Premium/60fps target that is not offered
+   * for this video settles on plain 1080p. That
+   * is a SUCCESS with a documented downgrade,
+   * not a transient failure to retry.
+   */
+  const isFallback =
     (r) =>
       typeof r === "string" &&
-      r.indexOf(":err") !== -1;
+      r.indexOf(":fallback") !== -1;
+
+  const isSettled = (r) =>
+    isDone(r) || isFallback(r);
+
+  const settleLog = (which, result) =>
+    isFallback(result)
+      ? `video quality (${which}): ${result} (Premium/60fps unavailable, used plain quality)`
+      : `video quality (${which}): ${result}`;
 
   (async () => {
     const chromeResult =
       await runOne("Chrome", chromeScript);
 
-    if (isDone(chromeResult)) {
-      log(
-        `video quality (Chrome): ${chromeResult}`
-      );
+    if (isSettled(chromeResult)) {
+      log(settleLog("Chrome", chromeResult));
       return;
     }
 
@@ -5859,10 +5868,8 @@ function runQualityJs(attempt, videoId, qualityTarget) {
     const safariResult =
       await runOne("Safari", safariScript);
 
-    if (isDone(safariResult)) {
-      log(
-        `video quality (Safari): ${safariResult}`
-      );
+    if (isSettled(safariResult)) {
+      log(settleLog("Safari", safariResult));
       return;
     }
 
@@ -5873,7 +5880,7 @@ function runQualityJs(attempt, videoId, qualityTarget) {
     }
 
     /*
-     * Every non-done result (slow menu, submenu
+     * Every unsettled result (slow menu, submenu
      * not rendered yet, wrong tab, player not
      * ready) is RETRYABLE — YouTube renders the
      * quality panel asynchronously and a single

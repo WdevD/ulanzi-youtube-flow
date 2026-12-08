@@ -271,16 +271,18 @@ accounts, instead of the plain 1080p entry. The UI must make the Premium require
 - Decide the representation: an explicit `1080p60` value, a `1080p-premium` value, or a separate
   `premiumQuality` flag. Recommendation: one explicit option labelled
   **“1080p60 (YouTube Premium)”**, unless testing shows the menu separates “60fps” and “Premium”.
-- Teach the menu matcher to require the `60`/`Premium` marker and never silently fall back to plain
-  1080p when the Premium option was requested.
+- Teach the menu matcher to require the `60`/`Premium` marker and, when that option is not offered
+  for the current video, fall back to plain 1080p (or the nearest plain quality) instead of failing.
+  The fallback is logged explicitly.
 - Update every quality select: GUI channel/live, PI channel/knob/live, and defaults where applicable.
-- Add help text: “Requires YouTube Premium; unavailable without it.”
+  The Premium option is listed **above** plain 1080p.
+- Add help text: “Requires YouTube Premium; falls back to plain 1080p when unavailable.”
 - On failure (option absent/not Premium), log and show a clear message; define whether to leave the
   current quality unchanged or fall back. Never report success.
 - Consider surfacing the actually selected quality in diagnostics/logs.
 
-**Acceptance:** a Premium account selecting the option gets 1080p60/Premium; a non-Premium account
-gets a clear failure message and no silent downgrade.
+**Acceptance:** a Premium account selecting the option gets 1080p60/Premium when the video offers
+it; otherwise the plugin selects plain 1080p (or the closest plain quality) and logs the downgrade.
 
 **Open questions:**
 - Confirm the exact label in the target account/browser. YouTube Premium is often exposed as
@@ -289,9 +291,9 @@ gets a clear failure message and no silent downgrade.
 - Per-channel, per-live or global? `videoQuality` is currently per action and per live record.
 - macOS-only until Windows quality automation lands (B3 phase 2).
 
-**Status:** implemented — `1080p60 (YouTube Premium)` option added to GUI/PI, distinct quality
-target, no silent fallback to plain 1080p. Pending validation against the real YouTube menu label
-for the target account/browser.
+**Status:** implemented — `1080p60 (YouTube Premium)` option added to GUI/PI above plain 1080p,
+distinct quality target, explicit fallback to plain 1080p when Premium/60fps is unavailable.
+Pending validation against the real YouTube menu label for the target account/browser.
 
 **Priority:** feature request; schedule after the current B3/B5/B6 work.
 

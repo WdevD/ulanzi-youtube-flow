@@ -62,3 +62,106 @@ export function parseQualityTarget(value) {
     marker: null
   };
 }
+
+/*
+ * Pure option picker used by the in-page
+ * automation. It is serialized with
+ * Function#toString, so it must stay
+ * self-contained and avoid double quotes.
+ *
+ * Returns { index, fallback } or null.
+ * `fallback` is true only when a Premium/60fps
+ * target had to settle for a plain quality.
+ */
+export function pickQualityOption(options, target) {
+  const height =
+    target && target.height ? target.height : 0;
+  const marker =
+    target && target.marker ? target.marker : null;
+
+  const list = options
+    .map((option, index) => ({
+      index,
+      height: option.height,
+      text: String(option.text || '').toLowerCase()
+    }))
+    .filter(
+      (option) =>
+        typeof option.height === 'number' &&
+        !isNaN(option.height)
+    );
+
+  if (height <= 0) {
+    const auto = options
+      .map((option, index) => ({
+        index,
+        text: String(option.text || '').toLowerCase()
+      }))
+      .find((option) => option.text.indexOf('auto') !== -1);
+
+    return auto
+      ? { index: auto.index, fallback: false }
+      : null;
+  }
+
+  const plain = list.filter(
+    (option) =>
+      option.text.indexOf('premium') === -1 &&
+      option.text.indexOf('60') === -1
+  );
+
+  if (marker) {
+    const premium = list.find(
+      (option) =>
+        option.height === height &&
+        (option.text.indexOf('60') !== -1 ||
+          option.text.indexOf('premium') !== -1)
+    );
+
+    if (premium) {
+      return { index: premium.index, fallback: false };
+    }
+
+    const exact = plain.find(
+      (option) => option.height === height
+    );
+
+    if (exact) {
+      return { index: exact.index, fallback: true };
+    }
+
+    const pool = plain.length ? plain : list;
+    const lower = pool
+      .filter((option) => option.height <= height)
+      .sort((a, b) => b.height - a.height)[0];
+    const upper = pool
+      .filter((option) => option.height >= height)
+      .sort((a, b) => a.height - b.height)[0];
+    const nearest = lower || upper || null;
+
+    return nearest
+      ? { index: nearest.index, fallback: true }
+      : null;
+  }
+
+  const exact =
+    plain.find((option) => option.height === height) ||
+    list.find((option) => option.height === height);
+
+  if (exact) {
+    return { index: exact.index, fallback: false };
+  }
+
+  const pool = plain.length ? plain : list;
+  const lower = pool
+    .filter((option) => option.height <= height)
+    .sort((a, b) => b.height - a.height)[0];
+  const upper = pool
+    .filter((option) => option.height >= height)
+    .sort((a, b) => a.height - b.height)[0];
+  const nearest = lower || upper || null;
+
+  return nearest
+    ? { index: nearest.index, fallback: false }
+    : null;
+}

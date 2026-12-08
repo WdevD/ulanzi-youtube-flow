@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   normalizeVideoQuality,
-  parseQualityTarget
+  parseQualityTarget,
+  pickQualityOption
 } from "../plugin/lib/quality.js";
 
 test("normalizeVideoQuality: standard values", () => {
@@ -38,4 +39,79 @@ test("parseQualityTarget: plain and Premium targets", () => {
     height: 0,
     marker: null
   });
+});
+
+const MENU_WITH_PREMIUM = [
+  { height: 1080, text: "1080p Premium" },
+  { height: 1080, text: "1080p" },
+  { height: 720, text: "720p" }
+];
+
+test("pickQualityOption: Premium target prefers the Premium option", () => {
+  assert.deepEqual(
+    pickQualityOption(MENU_WITH_PREMIUM, parseQualityTarget("1080p60")),
+    { index: 0, fallback: false }
+  );
+});
+
+test("pickQualityOption: Premium target falls back to plain 1080p", () => {
+  const menu = [
+    { height: 1080, text: "1080p" },
+    { height: 720, text: "720p" }
+  ];
+
+  assert.deepEqual(
+    pickQualityOption(menu, parseQualityTarget("1080p60")),
+    { index: 0, fallback: true }
+  );
+});
+
+test("pickQualityOption: Premium target falls back to nearest plain quality", () => {
+  const menu = [
+    { height: 720, text: "720p" },
+    { height: 480, text: "480p" }
+  ];
+
+  assert.deepEqual(
+    pickQualityOption(menu, parseQualityTarget("1080p60")),
+    { index: 0, fallback: true }
+  );
+});
+
+test("pickQualityOption: plain 1080p target avoids the Premium option", () => {
+  assert.deepEqual(
+    pickQualityOption(MENU_WITH_PREMIUM, parseQualityTarget("1080")),
+    { index: 1, fallback: false }
+  );
+});
+
+test("pickQualityOption: auto and empty menus", () => {
+  assert.deepEqual(
+    pickQualityOption(
+      [{ height: null, text: "Auto" }, { height: 1080, text: "1080p" }],
+      parseQualityTarget("auto")
+    ),
+    { index: 0, fallback: false }
+  );
+
+  assert.equal(
+    pickQualityOption([], parseQualityTarget("1080p60")),
+    null
+  );
+});
+
+test("pickQualityOption: serialized source is self-contained and AppleScript-safe", () => {
+  const source = pickQualityOption
+    .toString()
+    .replace(/\n\s*/g, " ");
+
+  assert.equal(source.includes('"'), false);
+  assert.equal(source.includes("\n"), false);
+
+  const injected = new Function(`return (${source});`)();
+
+  assert.deepEqual(
+    injected(MENU_WITH_PREMIUM, parseQualityTarget("1080p60")),
+    { index: 0, fallback: false }
+  );
 });

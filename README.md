@@ -108,8 +108,9 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
 - **Globals:** API key, browser, Safari window strategy, active hours/days, avatar refresh,
   video count, unwatched window.
 - **Quality:** standard qualities plus **1080p60 (YouTube Premium)**. The Premium/60fps target is
-  distinct from plain 1080p and is never silently downgraded; if the account/menu does not expose
-  it, the plugin logs an error and leaves the quality unchanged.
+  distinct from plain 1080p and is preferred when available. If a video does not offer the
+  Premium/60fps option, the plugin falls back to plain 1080p (or the nearest plain quality) and
+  logs the downgrade instead of failing.
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
 - **Defaults:** named presets for NEW channels, lives and hubs. Create, duplicate, rename, delete and
