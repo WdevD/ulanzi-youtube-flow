@@ -31,6 +31,7 @@ check:
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/youtube.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/blobs.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/db-serialize.js
+	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/gui-server.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check property-inspector/youtube/inspector.js
 
 test:

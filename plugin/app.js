@@ -53,6 +53,8 @@ import {
 
 import { serializeDb as serializeDbLib } from "./lib/db-serialize.js";
 
+import { jsonResponse, readBody, startGuiServer } from "./lib/gui-server.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -5905,110 +5907,6 @@ function loadGuiToken() {
 const GUI_TOKEN = loadGuiToken();
 const GUI_COOKIE = "ytflow_gui";
 
-function constantTimeEqual(a, b) {
-  const left = Buffer.from(String(a || ""), "utf8");
-  const right = Buffer.from(String(b || ""), "utf8");
-
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
-}
-
-function requestCookies(req) {
-  const out = {};
-  const raw = String(req.headers.cookie || "");
-
-  for (const part of raw.split(";")) {
-    const index = part.indexOf("=");
-
-    if (index === -1) {
-      continue;
-    }
-
-    const name = part.slice(0, index).trim();
-    const value = part.slice(index + 1).trim();
-
-    try {
-      out[name] = decodeURIComponent(value);
-    } catch (_) {
-      out[name] = value;
-    }
-  }
-
-  return out;
-}
-
-function guiAuthorized(req, url) {
-  const header = req.headers["x-ytflow-token"];
-
-  if (typeof header === "string" && constantTimeEqual(header, GUI_TOKEN)) {
-    return true;
-  }
-
-  const query = url.searchParams.get("token");
-
-  if (query && constantTimeEqual(query, GUI_TOKEN)) {
-    return true;
-  }
-
-  const cookie = requestCookies(req)[GUI_COOKIE];
-
-  return Boolean(cookie && constantTimeEqual(cookie, GUI_TOKEN));
-}
-
-function guiHostAllowed(req, port) {
-  const host = String(req.headers.host || "")
-    .trim()
-    .toLowerCase();
-
-  return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
-}
-
-function guiOriginAllowed(req, port) {
-  const origin = req.headers.origin;
-
-  if (!origin) {
-    return true;
-  }
-
-  const value = String(origin).trim().toLowerCase();
-
-  return value === `http://127.0.0.1:${port}` || value === `http://localhost:${port}`;
-}
-
-function jsonResponse(res, status, data) {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer"
-  });
-  res.end(JSON.stringify(data));
-}
-
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let raw = "";
-
-    req.on("data", (chunk) => {
-      raw += chunk;
-
-      if (raw.length > 200000) {
-        reject(new Error("body too large"));
-        req.destroy();
-      }
-    });
-
-    req.on("end", () => {
-      try {
-        resolve(raw ? JSON.parse(raw) : {});
-      } catch (error) {
-        reject(error);
-      }
-    });
-
-    req.on("error", reject);
-  });
-}
-
 function publicGlobals() {
   const { apiKey, ...safe } = globalSettings;
 
@@ -6846,164 +6744,23 @@ async function startConfigGui() {
 
   configGuiStarted = true;
 
-  let guiHtml = null;
-
   try {
-    guiHtml = fs.readFileSync(path.join(ROOT_DIR, "gui.html"), "utf8");
-  } catch (_) {
-    log("config GUI disabled: gui.html not found in the plugin folder", "error");
-    return;
-  }
+    await startGuiServer({
+      port: 47123,
+      token: GUI_TOKEN,
+      cookie: GUI_COOKIE,
+      rootDir: ROOT_DIR,
+      handleApi: handleGuiApi,
+      log,
+      onStarted: (info) => {
+        rememberGuiUrl(info.url);
 
-  /*
-   * The HTML below is only the startup
-   * validation. Each request re-reads
-   * gui.html from disk so UI tweaks apply
-   * without restarting the plugin process
-   * (Studio keeps it alive across edits).
-   */
-
-  try {
-    const http = await import("node:http");
-
-    const server = http.createServer(async (req, res) => {
-      try {
-        const url = new URL(req.url, "http://localhost");
-        const pathname = url.pathname;
-        const port = (server.address() && server.address().port) || req.socket.localPort;
-
-        /*
-         * Host allowlist defeats DNS
-         * rebinding: a page served from
-         * evil.example cannot make the
-         * browser reach a 127.0.0.1 server
-         * while keeping its own Host header.
-         */
-        if (!guiHostAllowed(req, port)) {
-          res.writeHead(403, {
-            "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "no-store"
-          });
-          res.end("Forbidden\n");
-          return;
-        }
-
-        const authorized = guiAuthorized(req, url);
-
-        if (pathname.startsWith("/api/")) {
-          if (!authorized) {
-            jsonResponse(res, 401, {
-              ok: false,
-              error: "unauthorized"
-            });
-            return;
-          }
-
-          if (req.method !== "GET" && req.method !== "HEAD") {
-            if (!guiOriginAllowed(req, port)) {
-              jsonResponse(res, 403, {
-                ok: false,
-                error: "bad origin"
-              });
-              return;
-            }
-
-            /*
-             * JSON-only bodies: a cross-site
-             * HTML form cannot send this
-             * Content-Type without a CORS
-             * preflight, which this server
-             * never grants.
-             */
-            const contentType = String(req.headers["content-type"] || "").toLowerCase();
-
-            if (!contentType.startsWith("application/json")) {
-              jsonResponse(res, 415, {
-                ok: false,
-                error: "expected application/json"
-              });
-              return;
-            }
-          }
-        }
-
-        if (await handleGuiApi(req, res, pathname)) {
-          return;
-        }
-
-        if (req.method === "GET" && pathname === "/") {
-          if (!authorized) {
-            res.writeHead(401, {
-              "Content-Type": "text/plain; charset=utf-8",
-              "Cache-Control": "no-store"
-            });
-            res.end("YouTube Flow: abre o URL com ?token=… " + "(vê o log do plugin).\n");
-            return;
-          }
-
-          const headers = {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer"
-          };
-
-          if (!requestCookies(req)[GUI_COOKIE]) {
-            headers["Set-Cookie"] =
-              `${GUI_COOKIE}=${GUI_TOKEN}; ` +
-              "Max-Age=31536000; HttpOnly; " +
-              "SameSite=Strict; Path=/";
-          }
-
-          res.writeHead(200, headers);
-          let html = guiHtml;
-
-          try {
-            html = fs.readFileSync(path.join(ROOT_DIR, "gui.html"), "utf8");
-          } catch (_) {}
-
-          res.end(html);
-          return;
-        }
-
-        jsonResponse(res, 404, {
-          ok: false
-        });
-      } catch (error) {
-        jsonResponse(res, 500, {
-          ok: false,
-          error: error.message
-        });
+        log(
+          info.randomPort
+            ? `config GUI → ${configGuiUrl} ` + "(port 47123 busy, random port assigned)"
+            : `config GUI → ${configGuiUrl}`
+        );
       }
-    });
-
-    /*
-     * Fixed port so the URL is known
-     * without reading the logs; falls
-     * back to a random port if busy.
-     */
-    const GUI_PORT = 47123;
-
-    server.on("error", (error) => {
-      if (error.code === "EADDRINUSE") {
-        server.listen(0, "127.0.0.1", () => {
-          const port = server.address().port;
-
-          rememberGuiUrl(`http://127.0.0.1:${port}/?token=${GUI_TOKEN}`);
-
-          log(`config GUI → ${configGuiUrl} ` + `(port ${GUI_PORT} busy, random port assigned)`);
-        });
-
-        return;
-      }
-
-      log(`config GUI failed: ${error.message}`, "error");
-    });
-
-    server.listen(GUI_PORT, "127.0.0.1", () => {
-      rememberGuiUrl(`http://127.0.0.1:${GUI_PORT}/?token=${GUI_TOKEN}`);
-
-      log(`config GUI → ${configGuiUrl}`);
     });
   } catch (error) {
     log(`config GUI failed to start: ${error.message}`, "error");

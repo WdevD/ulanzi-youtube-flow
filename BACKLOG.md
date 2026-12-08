@@ -65,8 +65,8 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 
 - [ ] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
       `platform`). Progress: `schedule`, `channels`, `text`, `watched`, `learning`, `quality`,
-      `browser-target`, `hub-nav`, `youtube`, `blobs` and `db-serialize` are extracted.
-      `app.js` is down to ~7.0k lines; next are the `gui-server` and render layers.
+      `browser-target`, `hub-nav`, `youtube`, `blobs`, `db-serialize` and `gui-server` are
+      extracted. `app.js` is down to ~6.8k lines; next is the render layer.
 - [x] Add ESLint/formatter configuration and a normal print width.
   `.editorconfig` + Prettier (`printWidth: 100`), flat ESLint config, `make lint`, `make format`
   and CI lint/format checks. JS/JSON are formatted; HTML/CSS are excluded for now.

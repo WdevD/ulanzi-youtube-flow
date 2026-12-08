@@ -97,6 +97,7 @@ done
 "$NODE" --check "$OUT_DIR/plugin/lib/youtube.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/blobs.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/db-serialize.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/gui-server.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 
 (
