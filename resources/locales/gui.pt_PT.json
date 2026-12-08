@@ -193,7 +193,6 @@
   "This does not look like a valid API key.": "Isto não parece uma API key válida.",
   "Enter a number.": "Introduza um número.",
   "Must be at least 1.": "Deve ser pelo menos 1.",
-  "Use a value between 1 and 50.": "Use um valor entre 1 e 50.",
   "Cannot be negative.": "Não pode ser negativo.",
   "Use 0.25 steps between 0.25 and 4.": "Use passos de 0.25 entre 0.25 e 4.",
   "Use a whole number.": "Use um número inteiro.",
@@ -293,5 +292,6 @@
   "newPreset": "+ Nova predefinição",
   "•••••••• (set — leave blank to keep)": "•••••••• (definida — deixe vazio para manter)",
   "AIza... (empty = global)": "AIza... (vazio = global)",
-  "How many videos to keep for the list. Empty uses the global value. Shorts and keywords are filtered first; more uploads may be scanned to reach this number.": "Quantos vídeos manter na lista. Vazio usa o valor global. Shorts e palavras-chave são filtrados primeiro; podem ser varridos mais uploads para atingir este número."
+  "How many videos to keep for the list (1-99). Empty uses the global value. Shorts and keywords are filtered first; more uploads may be scanned to reach this number.": "Quantos vídeos manter na lista (1-99). Vazio usa o valor global. Shorts e palavras-chave são filtrados primeiro; podem ser varridos mais uploads para atingir este número.",
+  "Use a value between 1 and 99.": "Use um valor entre 1 e 99."
 }

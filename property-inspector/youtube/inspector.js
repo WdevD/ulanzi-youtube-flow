@@ -502,7 +502,7 @@
       windowIntervalMin: { min: 1 },
       videoCount: {
         min: 1,
-        max: 50,
+        max: 99,
         allowEmpty: true
       },
       watchedDays: { min: 0, allowEmpty: true },
@@ -510,7 +510,7 @@
       playbackSpeed: { min: 0.25, max: 2 },
       idleSeconds: { min: 0 },
       thumbMinutes: { min: 1 },
-      defVideoCount: { min: 1, max: 50 },
+      defVideoCount: { min: 1, max: 99 },
       defWatchedDays: { min: 0 },
       defRefreshMinutes: { min: 1 },
       globalAvatarDays: {
@@ -519,7 +519,7 @@
       },
       globalVideoCount: {
         min: 1,
-        max: 50,
+        max: 99,
         allowEmpty: true
       },
       globalWatchedDays: {

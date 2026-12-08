@@ -1716,7 +1716,7 @@ function applyChannelFields(rec, settings = {}, options = {}) {
       const legacyStale = options.fromHost === true && rec.videoCount === "" && raw === "10";
 
       if (!legacyStale) {
-        set("videoCount", Math.min(50, Math.max(1, Number(raw) || 10)), true);
+        set("videoCount", Math.min(99, Math.max(1, Number(raw) || 10)), true);
       }
     }
   }
@@ -2617,12 +2617,12 @@ function effectiveVideoCount(rec) {
   const own = Number(rec.videoCount);
 
   if (rec.videoCount !== "" && Number.isFinite(own) && own >= 1) {
-    return Math.min(50, Math.floor(own));
+    return Math.min(99, Math.floor(own));
   }
 
   const g = Number(globalSettings.videoCount);
 
-  return Number.isFinite(g) && g >= 1 ? Math.min(50, Math.max(1, Math.floor(g))) : 10;
+  return Number.isFinite(g) && g >= 1 ? Math.min(99, Math.max(1, Math.floor(g))) : 10;
 }
 
 function effectiveWatchedDays(rec) {
@@ -2842,10 +2842,17 @@ function filterVideoBatch(rec, videos, details) {
  * is collected. Channels that post mostly Shorts can fill a whole page
  * with clips, so a single page would otherwise produce a tiny count.
  */
-const MAX_SCAN_PAGES = 6;
+const MAX_SCAN_PAGES = 24;
 
 async function fetchVideosAdaptive(rec) {
   const target = effectiveVideoCount(rec);
+
+  /*
+   * Worst-case planning for Shorts-heavy channels: assume up to ~12
+   * uploads per regular video, with an absolute page cap to bound
+   * quota usage.
+   */
+  const scanPages = Math.min(MAX_SCAN_PAGES, Math.max(6, Math.ceil((target * 12) / 50)));
   const kept = [];
   const shorts = new Set();
   const upcoming = new Set();
@@ -2854,7 +2861,7 @@ async function fetchVideosAdaptive(rec) {
   let pageToken = null;
   let pages = 0;
 
-  while (pages < MAX_SCAN_PAGES && kept.length < target) {
+  while (pages < scanPages && kept.length < target) {
     const page = await getUploadsPage(rec, pageToken);
 
     if (!page.videos.length) {
