@@ -340,6 +340,7 @@
         <div id="defaults-kind" style="display:flex; gap:6px; padding:10px 10px 0;">
           <button type="button" data-kind="channel" class="active">Channels</button>
           <button type="button" data-kind="live">Lives</button>
+          <button type="button" data-kind="hub">Hubs</button>
         </div>
         <div id="defaults-list"></div>
         <button
@@ -434,7 +435,7 @@
       sectionBehavior: 'Press behavior',
       tabDefaults: 'Defaults',
       tabDiagnostics: 'Diagnostics',
-      defaultsHint: 'Named presets for NEW channels and lives. The active preset for the selected kind is used when an action is first configured; existing records are never changed by this tab.',
+      defaultsHint: 'Named presets for NEW channels, lives and hubs. The active preset for the selected kind is used when an action is first configured; existing records are never changed by this tab.',
       defaultsSaved: 'Defaults saved — new channels will use these values.',
       globalsTitle: 'Global settings',
       globalsHint: 'Changes apply to every channel that leaves the field empty (inheritance).',
@@ -494,7 +495,7 @@
       sectionBehavior: 'Ação do pressionar',
       tabDefaults: 'Padrões',
       tabDiagnostics: 'Diagnósticos',
-      defaultsHint: 'Predefinições com nome para canais e lives NOVOS. A predefinição ativa do tipo selecionado é usada quando uma ação é configurada pela primeira vez; registos existentes nunca são alterados por esta aba.',
+      defaultsHint: 'Predefinições com nome para canais, lives e hubs NOVOS. A predefinição ativa do tipo selecionado é usada quando uma ação é configurada pela primeira vez; registos existentes nunca são alterados por esta aba.',
       defaultsSaved: 'Padrões salvos — canais novos usarão estes valores.',
       globalsTitle: 'Configurações globais',
       globalsHint: 'Mudanças valem para todo canal que deixar o campo vazio (herança).',
@@ -658,8 +659,11 @@
       ] }
   ];
 
-  var HUB_SECTIONS = ['Hub', 'Defaults', 'Button display', 'Knob display'];
+  var HUB_PRESET_FIELDS = HUB_FIELDS.filter(function (field) {
+    return field.key !== 'hubChannels';
+  });
 
+  var HUB_SECTIONS = ['Hub', 'Defaults', 'Button display', 'Knob display'];
   var HUB_SECTION_LABELS = {
     'Hub': L('Hub', 'Hub'),
     'Defaults': L('Defaults', 'Padrões'),
@@ -1910,6 +1914,98 @@
 
     var s = hub.settings;
 
+    var hubPresetList =
+      (defaultsState && defaultsState.hubPresets) || [];
+
+    if (hubPresetList.length) {
+      var presetRow = document.createElement('div');
+      presetRow.style.margin = '6px 0 12px';
+
+      var presetLab = document.createElement('label');
+      presetLab.style.display = 'block';
+      presetLab.style.fontSize = '12px';
+      presetLab.style.marginBottom = '4px';
+      presetLab.textContent = L(
+        'Apply hub preset',
+        'Aplicar predefinição de hub'
+      )[LANG];
+      presetRow.appendChild(presetLab);
+
+      var presetWrap = document.createElement('div');
+      presetWrap.style.display = 'flex';
+      presetWrap.style.gap = '8px';
+      presetWrap.style.flexWrap = 'wrap';
+
+      var presetSelect = document.createElement('select');
+      presetSelect.id = 'apply-hub-preset';
+      hubPresetList.forEach(function (preset) {
+        var option = document.createElement('option');
+        option.value = preset.name;
+        option.textContent = preset.name;
+        presetSelect.appendChild(option);
+      });
+      presetWrap.appendChild(presetSelect);
+
+      var presetButton = document.createElement('button');
+      presetButton.type = 'button';
+      presetButton.textContent = L('Apply', 'Aplicar')[LANG];
+      presetButton.onclick = function () {
+        api('/api/hub/preset', {
+          context: hub.context,
+          name: presetSelect.value
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          toast(L(
+            'Hub preset applied.',
+            'Predefinição de hub aplicada.'
+          )[LANG]);
+          loadState();
+        });
+      };
+      presetWrap.appendChild(presetButton);
+
+      var allButton = document.createElement('button');
+      allButton.type = 'button';
+      allButton.textContent = L(
+        'Apply to all hubs',
+        'Aplicar a todos os hubs'
+      )[LANG];
+      allButton.onclick = function () {
+        if (!window.confirm(L(
+          'Apply this preset to ALL hubs?',
+          'Aplicar esta predefinição a TODOS os hubs?'
+        )[LANG])) {
+          return;
+        }
+
+        api('/api/hub/preset-bulk', {
+          name: presetSelect.value,
+          contexts: (state.hubs || []).map(function (h) {
+            return h.context;
+          })
+        }).then(function (res) {
+          if (!res.ok) {
+            toast(t('error') + ': ' + (res.error || ''), true);
+            return;
+          }
+
+          toast(L(
+            'Hub preset applied to ' + res.applied + ' hub(s).',
+            'Predefinição aplicada a ' + res.applied + ' hub(s).'
+          )[LANG]);
+          loadState();
+        });
+      };
+      presetWrap.appendChild(allButton);
+
+      presetRow.appendChild(presetWrap);
+      pane.appendChild(presetRow);
+    }
+
     HUB_SECTIONS.forEach(function (sec) {
       var h = document.createElement('h3');
       h.textContent =
@@ -2455,22 +2551,36 @@
   var defaultsState = {
     active: null,
     activeLive: null,
+    activeHub: null,
     presets: [],
-    livePresets: []
+    livePresets: [],
+    hubPresets: []
   };
   var selectedPreset = null;
   var defaultsKind = 'channel';
 
   function presetsForKind() {
-    return defaultsKind === 'live'
-      ? (defaultsState.livePresets || [])
-      : (defaultsState.presets || []);
+    if (defaultsKind === 'live') {
+      return defaultsState.livePresets || [];
+    }
+
+    if (defaultsKind === 'hub') {
+      return defaultsState.hubPresets || [];
+    }
+
+    return defaultsState.presets || [];
   }
 
   function activePresetName() {
-    return defaultsKind === 'live'
-      ? defaultsState.activeLive
-      : defaultsState.active;
+    if (defaultsKind === 'live') {
+      return defaultsState.activeLive;
+    }
+
+    if (defaultsKind === 'hub') {
+      return defaultsState.activeHub;
+    }
+
+    return defaultsState.active;
   }
 
   function currentPreset() {
@@ -2492,9 +2602,12 @@
     kindButtons.forEach(function (button) {
       var kind = button.getAttribute('data-kind');
       button.className = kind === defaultsKind ? 'active' : '';
-      button.textContent = kind === 'live'
-        ? L('Lives', 'Lives')[LANG]
-        : L('Channels', 'Canais')[LANG];
+      button.textContent =
+        kind === 'live'
+          ? L('Lives', 'Lives')[LANG]
+          : kind === 'hub'
+            ? L('Hubs', 'Hubs')[LANG]
+            : L('Channels', 'Canais')[LANG];
     });
 
     var newButton = document.getElementById('preset-new');
@@ -2611,7 +2724,9 @@
       actionButton(
         defaultsKind === 'live'
           ? L('Use for new lives', 'Usar para lives novas')[LANG]
-          : L('Use for new channels', 'Usar para canais novos')[LANG],
+          : defaultsKind === 'hub'
+            ? L('Use for new hubs', 'Usar para hubs novos')[LANG]
+            : L('Use for new channels', 'Usar para canais novos')[LANG],
         function () {
           api('/api/defaults/active', {
             kind: defaultsKind,
@@ -2789,6 +2904,20 @@
       });
 
       pane.appendChild(liveFieldset);
+    } else if (defaultsKind === 'hub') {
+      var hubFieldset = document.createElement('fieldset');
+      var hubLegend = document.createElement('legend');
+      hubLegend.textContent = L(
+        'Hub preset fields',
+        'Campos da predefinição de hub'
+      )[LANG];
+      hubFieldset.appendChild(hubLegend);
+
+      HUB_PRESET_FIELDS.forEach(function (f) {
+        addPresetField(hubFieldset, f);
+      });
+
+      pane.appendChild(hubFieldset);
     } else {
       SECTIONS.forEach(function (sec) {
         var fs = FIELDS.filter(function (f) {
@@ -2815,13 +2944,19 @@
     return api('/api/defaults').then(function (s) {
       defaultsState = s;
 
-      var list = defaultsKind === 'live'
-        ? (s.livePresets || [])
-        : (s.presets || []);
+      var list =
+        defaultsKind === 'live'
+          ? (s.livePresets || [])
+          : defaultsKind === 'hub'
+            ? (s.hubPresets || [])
+            : (s.presets || []);
 
-      var active = defaultsKind === 'live'
-        ? s.activeLive
-        : s.active;
+      var active =
+        defaultsKind === 'live'
+          ? s.activeLive
+          : defaultsKind === 'hub'
+            ? s.activeHub
+            : s.active;
 
       if (
         !selectedPreset ||
@@ -2844,9 +2979,11 @@
     .querySelectorAll('#defaults-kind button')
     .forEach(function (button) {
       button.onclick = function () {
+        var kind = button.getAttribute('data-kind');
+
         defaultsKind =
-          button.getAttribute('data-kind') === 'live'
-            ? 'live'
+          kind === 'live' || kind === 'hub'
+            ? kind
             : 'channel';
         selectedPreset = null;
         loadDefaults();

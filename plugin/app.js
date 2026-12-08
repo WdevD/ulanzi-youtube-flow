@@ -151,6 +151,10 @@ let liveDefaults = {};
 let livePresets = {};
 let liveDefaultsActive = "Live default";
 
+let hubPresetDefaults = {};
+let hubPresets = {};
+let hubPresetsActive = "Hub default";
+
 function defaultLiveConfig() {
   return {
     idleTitle: "",
@@ -158,6 +162,22 @@ function defaultLiveConfig() {
     videoQuality: "1080",
     autoFullscreen: false,
     browser: "system"
+  };
+}
+
+function defaultHubConfig() {
+  return {
+    hubPress: "oldest-all",
+    hubIdleImage: "video",
+    hubIdleTitle: "",
+    hubKnobPress: "screen",
+    hubButtonImage: "list",
+    idleSeconds: 30,
+    defVideoCount: 10,
+    defWatchedDays: 7,
+    defRefreshMinutes: 60,
+    defIgnoreShorts: true,
+    defCheckLive: true
   };
 }
 
@@ -177,16 +197,36 @@ function presetName(value) {
   return name;
 }
 
+function presetKind(value) {
+  return value === "live"
+    ? "live"
+    : value === "hub"
+      ? "hub"
+      : "channel";
+}
+
 function presetMap(kind) {
-  return kind === "live"
-    ? livePresets
-    : defaultPresets;
+  if (kind === "live") {
+    return livePresets;
+  }
+
+  if (kind === "hub") {
+    return hubPresets;
+  }
+
+  return defaultPresets;
 }
 
 function presetActive(kind) {
-  return kind === "live"
-    ? liveDefaultsActive
-    : defaultsActive;
+  if (kind === "live") {
+    return liveDefaultsActive;
+  }
+
+  if (kind === "hub") {
+    return hubPresetsActive;
+  }
+
+  return defaultsActive;
 }
 
 function setPresetActive(kind, name) {
@@ -196,20 +236,38 @@ function setPresetActive(kind, name) {
     return;
   }
 
+  if (kind === "hub") {
+    hubPresetsActive = name;
+    hubPresetDefaults = hubPresets[name] || {};
+    return;
+  }
+
   defaultsActive = name;
   channelDefaults = defaultPresets[name] || {};
 }
 
 function presetBase(kind) {
-  return kind === "live"
-    ? defaultLiveConfig()
-    : defaultChannelConfig();
+  if (kind === "live") {
+    return defaultLiveConfig();
+  }
+
+  if (kind === "hub") {
+    return defaultHubConfig();
+  }
+
+  return defaultChannelConfig();
 }
 
 function presetFieldList(kind) {
-  return kind === "live"
-    ? LIVE_PRESET_FIELDS
-    : CHANNEL_CONFIG_FIELDS;
+  if (kind === "live") {
+    return LIVE_PRESET_FIELDS;
+  }
+
+  if (kind === "hub") {
+    return HUB_PRESET_FIELDS;
+  }
+
+  return CHANNEL_CONFIG_FIELDS;
 }
 
 function hasPreset(name, kind = "channel") {
@@ -323,6 +381,47 @@ function loadDefaultsFile() {
 
   liveDefaults =
     livePresets[liveDefaultsActive] || {};
+
+  if (
+    raw &&
+    raw.hubPresets &&
+    typeof raw.hubPresets === "object" &&
+    !Array.isArray(raw.hubPresets)
+  ) {
+    hubPresets = Object.assign(
+      Object.create(null),
+      raw.hubPresets
+    );
+    hubPresetsActive =
+      presetName(raw.activeHub) ||
+      Object.keys(hubPresets)[0] ||
+      "Hub default";
+  } else {
+    hubPresets = {
+      "Hub default": defaultHubConfig()
+    };
+    hubPresetsActive = "Hub default";
+  }
+
+  for (const name of Object.keys(hubPresets)) {
+    if (
+      !hubPresets[name] ||
+      typeof hubPresets[name] !== "object"
+    ) {
+      hubPresets[name] = {};
+    }
+  }
+
+  if (!Object.keys(hubPresets).length) {
+    hubPresets["Hub default"] = {};
+  }
+
+  if (!hubPresets[hubPresetsActive]) {
+    hubPresetsActive = Object.keys(hubPresets)[0];
+  }
+
+  hubPresetDefaults =
+    hubPresets[hubPresetsActive] || {};
 }
 
 function saveDefaultsFile() {
@@ -331,11 +430,13 @@ function saveDefaultsFile() {
       DEFAULTS_FILE,
       JSON.stringify(
         {
-          version: 3,
+          version: 4,
           active: defaultsActive,
           presets: defaultPresets,
           activeLive: liveDefaultsActive,
-          livePresets
+          livePresets,
+          activeHub: hubPresetsActive,
+          hubPresets
         },
         null,
         2
@@ -584,6 +685,20 @@ const LIVE_PRESET_FIELDS = [
   "videoQuality",
   "autoFullscreen",
   "browser"
+];
+
+const HUB_PRESET_FIELDS = [
+  "hubPress",
+  "hubIdleImage",
+  "hubIdleTitle",
+  "hubKnobPress",
+  "hubButtonImage",
+  "idleSeconds",
+  "defVideoCount",
+  "defWatchedDays",
+  "defRefreshMinutes",
+  "defIgnoreShorts",
+  "defCheckLive"
 ];
 
 function normalizeLiveUrl(raw) {
@@ -2342,6 +2457,21 @@ function liveDefaultsSnapshot(config) {
   return snap;
 }
 
+function hubDefaultsSnapshot(config) {
+  const source = config || {};
+  const base = defaultHubConfig();
+  const snap = {};
+
+  for (const field of HUB_PRESET_FIELDS) {
+    snap[field] =
+      source[field] !== undefined
+        ? source[field]
+        : base[field];
+  }
+
+  return snap;
+}
+
 /* ------------------------------------------------------------------ */
 /* Views (actions/hubs are consumers)                                  */
 /* ------------------------------------------------------------------ */
@@ -2398,6 +2528,13 @@ function getInstance(context) {
 
       if (typeof stored === "string") {
         fresh.hubIcon = stored;
+      }
+
+      if (Object.keys(hubPresetDefaults).length) {
+        applyViewSettings(
+          fresh,
+          hubPresetDefaults
+        );
       }
     }
 
@@ -8126,6 +8263,90 @@ async function handleGuiApi(req, res, pathname) {
   }
 
   if (
+    req.method === "POST" &&
+    pathname === "/api/hub/preset"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+    const view = instances.get(body.context);
+
+    if (!view || !view.isHub) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "hub not found"
+      });
+      return true;
+    }
+
+    if (!hasPreset(name, "hub")) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    applyViewSettings(view, hubPresets[name]);
+    persistHubSettings(view);
+    pushHubSettingsToPI(view);
+    resetBrowsing(view);
+    await renderHubIdle(view);
+    saveDb();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name
+    });
+    return true;
+  }
+
+  if (
+    req.method === "POST" &&
+    pathname === "/api/hub/preset-bulk"
+  ) {
+    const body = await readBody(req);
+    const name = presetName(body.name);
+
+    if (!hasPreset(name, "hub")) {
+      jsonResponse(res, 404, {
+        ok: false,
+        error: "preset not found"
+      });
+      return true;
+    }
+
+    const contexts = Array.isArray(body.contexts)
+      ? body.contexts.slice(0, 500)
+      : [];
+
+    let applied = 0;
+
+    for (const context of contexts) {
+      const view = instances.get(context);
+
+      if (!view || !view.isHub) {
+        continue;
+      }
+
+      applyViewSettings(view, hubPresets[name]);
+      persistHubSettings(view);
+      pushHubSettingsToPI(view);
+      resetBrowsing(view);
+      await renderHubIdle(view);
+      applied += 1;
+    }
+
+    saveDb();
+
+    jsonResponse(res, 200, {
+      ok: true,
+      name,
+      applied
+    });
+    return true;
+  }
+
+  if (
     req.method === "GET" &&
     pathname === "/api/defaults"
   ) {
@@ -8133,8 +8354,10 @@ async function handleGuiApi(req, res, pathname) {
       ok: true,
       active: defaultsActive,
       activeLive: liveDefaultsActive,
+      activeHub: hubPresetsActive,
       defaults: defaultsSnapshot(channelDefaults),
       liveDefaults: liveDefaultsSnapshot(liveDefaults),
+      hubDefaults: hubDefaultsSnapshot(hubPresetDefaults),
       presets: Object.entries(defaultPresets).map(
         ([name, config]) => ({
           name,
@@ -8146,6 +8369,12 @@ async function handleGuiApi(req, res, pathname) {
           name,
           config: liveDefaultsSnapshot(config)
         })
+      ),
+      hubPresets: Object.entries(hubPresets).map(
+        ([name, config]) => ({
+          name,
+          config: hubDefaultsSnapshot(config)
+        })
       )
     });
     return true;
@@ -8156,7 +8385,7 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults"
   ) {
     const body = await readBody(req);
-    const kind = body.kind === "live" ? "live" : "channel";
+    const kind = presetKind(body.kind);
     const store = presetMap(kind);
     const name =
       presetName(body.name) || presetActive(kind);
@@ -8217,7 +8446,7 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/create"
   ) {
     const body = await readBody(req);
-    const kind = body.kind === "live" ? "live" : "channel";
+    const kind = presetKind(body.kind);
     const store = presetMap(kind);
     const name = presetName(body.name);
 
@@ -8267,7 +8496,7 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/rename"
   ) {
     const body = await readBody(req);
-    const kind = body.kind === "live" ? "live" : "channel";
+    const kind = presetKind(body.kind);
     const store = presetMap(kind);
     const from = presetName(body.from);
     const to = presetName(body.to);
@@ -8318,7 +8547,7 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/delete"
   ) {
     const body = await readBody(req);
-    const kind = body.kind === "live" ? "live" : "channel";
+    const kind = presetKind(body.kind);
     const store = presetMap(kind);
     const name = presetName(body.name);
 
@@ -8359,7 +8588,7 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/defaults/active"
   ) {
     const body = await readBody(req);
-    const kind = body.kind === "live" ? "live" : "channel";
+    const kind = presetKind(body.kind);
     const name = presetName(body.name);
 
     if (!hasPreset(name, kind)) {

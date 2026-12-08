@@ -109,10 +109,10 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
   video count, unwatched window.
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
-- **Defaults:** named presets for NEW channels and lives. Create, duplicate, rename, delete and choose
-  which preset is active per kind; the active preset seeds newly configured actions. Existing
-  channels/lives are not changed automatically, but a preset can be applied from the channel/live
-  detail or to selected channels in bulk.
+- **Defaults:** named presets for NEW channels, lives and hubs. Create, duplicate, rename, delete and
+  choose which preset is active per kind; the active preset seeds newly configured actions. Existing
+  records are not changed automatically, but a preset can be applied from the detail views or in
+  bulk (channels, all lives, all hubs).
 - **Property Inspector:** basic options are shown first; the **Advanced options** section reveals
   scheduling, filters, automation and hub display settings. macOS-only fields are hidden on Windows.
   Numeric validation is built in.

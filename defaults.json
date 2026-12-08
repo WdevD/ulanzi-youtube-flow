@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "active": "Default",
   "presets": {
     "Default": {
@@ -38,6 +38,22 @@
       "videoQuality": "1080",
       "autoFullscreen": false,
       "browser": "system"
+    }
+  },
+  "activeHub": "Hub default",
+  "hubPresets": {
+    "Hub default": {
+      "hubPress": "oldest-all",
+      "hubIdleImage": "video",
+      "hubIdleTitle": "",
+      "hubKnobPress": "screen",
+      "hubButtonImage": "list",
+      "idleSeconds": 30,
+      "defVideoCount": 10,
+      "defWatchedDays": 7,
+      "defRefreshMinutes": 60,
+      "defIgnoreShorts": true,
+      "defCheckLive": true
     }
   }
 }
