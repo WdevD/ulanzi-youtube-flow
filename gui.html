@@ -583,6 +583,14 @@
     padding: 6px 0;
   }
 
+.frow.frow-full {
+    grid-template-columns: 1fr;
+  }
+
+  .frow.frow-full .fhelp {
+    grid-column: 1;
+  }
+
   .frow label {
     color: var(--label);
     font-size: 12.5px;
@@ -2884,12 +2892,10 @@
         if (f.section !== sec) { return; }
 
         var row = document.createElement('div');
-        row.style.margin = '6px 0';
+        row.className =
+          'frow' + (f.full ? ' frow-full' : '');
 
         var lab = document.createElement('label');
-        lab.style.display = 'block';
-        lab.style.fontSize = '12px';
-        lab.style.marginBottom = '2px';
         lab.textContent =
           f.label[LANG] || f.label.en;
         row.appendChild(lab);
@@ -2906,16 +2912,13 @@
 
         if (f.full) {
           input.style.width = '100%';
-          input.style.boxSizing = 'border-box';
-        }
-
-        if (f.full) {
-          input.style.width = '100%';
           input.style.maxWidth = 'none';
           input.style.boxSizing = 'border-box';
         }
 
-        row.appendChild(input);
+        var wrap = document.createElement('div');
+        wrap.appendChild(input);
+        row.appendChild(wrap);
         pane.appendChild(row);
       });
     });
