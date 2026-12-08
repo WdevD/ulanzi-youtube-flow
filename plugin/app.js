@@ -4897,6 +4897,14 @@ async function setFooterText(view, text) {
       text
     );
 
+    /*
+     * A title change may make Studio repaint
+     * the key icon; force the next hub image
+     * send even when the thumb itself did not
+     * change.
+     */
+    view.hubImageKey = null;
+
     log(`footer set: "${text}"`);
   } catch (error) {
     log(
@@ -5081,13 +5089,39 @@ async function renderEncoder(view) {
  * image (data URL). Returns false when
  * none is configured.
  */
-async function sendConfiguredImage(view) {
-  if (!view.hubIcon) {
+async function sendHubImage(view, data, text) {
+  if (!data) {
+    return false;
+  }
+
+  const key = crypto
+    .createHash("sha1")
+    .update(String(data))
+    .digest("hex") +
+    "|" +
+    String(text || "");
+
+  if (view.hubImageKey === key) {
     return false;
   }
 
   await $UD.setBaseDataIcon(
     view.context,
+    data,
+    text || ""
+  );
+
+  view.hubImageKey = key;
+  return true;
+}
+
+async function sendConfiguredImage(view) {
+  if (!view.hubIcon) {
+    return false;
+  }
+
+  await sendHubImage(
+    view,
     view.hubIcon,
     ""
   );
@@ -5142,8 +5176,8 @@ async function renderHubIdle(view) {
           entry.video
         );
 
-        await $UD.setBaseDataIcon(
-          view.context,
+        await sendHubImage(
+          view,
           `data:image/jpeg;base64,${image}`,
           ""
         );
@@ -5172,8 +5206,8 @@ async function renderHubIdle(view) {
         entry.video
       );
 
-      await $UD.setBaseDataIcon(
-        view.context,
+      await sendHubImage(
+        view,
         `data:image/jpeg;base64,${image}`,
         ""
       );
@@ -5347,8 +5381,8 @@ async function renderHubIdle(view) {
   }
 
   if (image) {
-    await $UD.setBaseDataIcon(
-      view.context,
+    await sendHubImage(
+      view,
       `data:image/jpeg;base64,${image}`,
       ""
     );
@@ -5408,8 +5442,8 @@ async function renderEncoderHub(view) {
       )
     );
 
-    await $UD.setBaseDataIcon(
-      view.context,
+    await sendHubImage(
+      view,
       `data:image/jpeg;base64,${image}`,
       ""
     );
@@ -6832,6 +6866,7 @@ async function flashRefreshIcon(view) {
       ""
     );
 
+    view.hubImageKey = "flash";
     view.flashUntil = Date.now() + 1600;
 
     setTimeout(async () => {

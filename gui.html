@@ -926,9 +926,9 @@
   }
 
   .detail-avatar {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
     border-radius: 50%;
     object-fit: cover;
     border: 1px solid var(--border-soft);
@@ -1028,33 +1028,33 @@
       <option value="dark" data-i18n="themeDark">Dark</option>
       <option value="light" data-i18n="themeLight">Light</option>
     </select>
-    <select id="lang">
+    <select id="lang" aria-label="Language">
       <option value="en">EN</option>
       <option value="pt">PT</option>
     </select>
   </div>
 </header>
 
-<div id="api-warning" class="api-warning" hidden></div>
+<div id="api-warning" class="api-warning" role="status" aria-live="polite" hidden></div>
 
 <nav role="tablist" aria-label="Sections">
-  <button data-tab="channels" class="active" role="tab" aria-selected="true" data-i18n="tabChannels">Channels</button>
-  <button data-tab="lives" role="tab" aria-selected="false" data-i18n="tabLives">Lives</button>
-  <button data-tab="hubs" role="tab" aria-selected="false" data-i18n="tabHubs">Hubs</button>
-  <button data-tab="globals" role="tab" aria-selected="false" data-i18n="tabGlobals">Globals</button>
-  <button data-tab="defaults" role="tab" aria-selected="false" data-i18n="tabDefaults">Defaults</button>
-  <button data-tab="diagnostics" role="tab" aria-selected="false" data-i18n="tabDiagnostics">Diagnostics</button>
+  <button id="tab-btn-channels" data-tab="channels" class="active" role="tab" aria-selected="true" aria-controls="tab-channels" data-i18n="tabChannels">Channels</button>
+  <button id="tab-btn-lives" data-tab="lives" role="tab" aria-selected="false" aria-controls="tab-lives" data-i18n="tabLives">Lives</button>
+  <button id="tab-btn-hubs" data-tab="hubs" role="tab" aria-selected="false" aria-controls="tab-hubs" data-i18n="tabHubs">Hubs</button>
+  <button id="tab-btn-globals" data-tab="globals" role="tab" aria-selected="false" aria-controls="tab-globals" data-i18n="tabGlobals">Globals</button>
+  <button id="tab-btn-defaults" data-tab="defaults" role="tab" aria-selected="false" aria-controls="tab-defaults" data-i18n="tabDefaults">Defaults</button>
+  <button id="tab-btn-diagnostics" data-tab="diagnostics" role="tab" aria-selected="false" aria-controls="tab-diagnostics" data-i18n="tabDiagnostics">Diagnostics</button>
 </nav>
 
 <main>
-  <section id="tab-channels">
+  <section id="tab-channels" role="tabpanel" aria-labelledby="tab-btn-channels">
     <div class="layout">
       <div class="list-pane">
-        <input id="search" data-i18n-ph="searchPh" placeholder="Search channels...">
+        <input id="search" data-i18n-ph="searchPh" placeholder="Search channels..." aria-label="Search channels">
         <div id="filter-row">
-          <select id="filter-field"></select>
+          <select id="filter-field" aria-label="Filter by field"></select>
           <span id="filter-value-wrap">
-            <input id="filter-value" data-i18n-ph="bulkValuePh" placeholder="value">
+            <input id="filter-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Filter value">
           </span>
           <button id="filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
         </div>
@@ -1073,7 +1073,7 @@
     </div>
   </section>
 
-  <section id="tab-hubs" hidden>
+  <section id="tab-hubs" role="tabpanel" aria-labelledby="tab-btn-hubs" hidden>
     <div class="layout">
       <div class="list-pane">
         <div id="hub-list"></div>
@@ -1083,7 +1083,7 @@
       </div>
     </div>
   </section>
-  <section id="tab-lives" hidden>
+  <section id="tab-lives" role="tabpanel" aria-labelledby="tab-btn-lives" hidden>
     <div class="layout">
       <div class="list-pane">
         <div id="live-list"></div>
@@ -1094,11 +1094,11 @@
     </div>
   </section>
 
-  <section id="tab-globals" hidden>
+  <section id="tab-globals" role="tabpanel" aria-labelledby="tab-btn-globals" hidden>
     <div class="detail-pane tall" id="globals-pane"></div>
   </section>
 
-  <section id="tab-defaults" hidden>
+  <section id="tab-defaults" role="tabpanel" aria-labelledby="tab-btn-defaults" hidden>
     <div class="layout">
       <div class="list-pane">
         <div id="defaults-kind" style="display:flex; gap:6px; padding:10px 10px 0;">
@@ -1116,7 +1116,7 @@
     </div>
   </section>
 
-  <section id="tab-diagnostics" hidden>
+  <section id="tab-diagnostics" role="tabpanel" aria-labelledby="tab-btn-diagnostics" hidden>
     <div class="detail-pane tall" id="diagnostics-pane"></div>
   </section>
 </main>
@@ -1124,14 +1124,14 @@
 <div id="bulkbar">
   <strong data-i18n="bulkTitle">Bulk edit</strong>
   <span id="bulk-count" class="badge">0</span>
-  <select id="bulk-field"></select>
+  <select id="bulk-field" aria-label="Bulk field"></select>
   <span id="bulk-value-wrap">
-    <input id="bulk-value" data-i18n-ph="bulkValuePh" placeholder="value">
+    <input id="bulk-value" data-i18n-ph="bulkValuePh" placeholder="value" aria-label="Bulk value">
   </span>
   <button id="bulk-apply" class="primary" disabled data-i18n="bulkApply">Apply to selected</button>
-  <select id="bulk-preset"></select>
+  <select id="bulk-preset" aria-label="Preset"></select>
   <button id="bulk-preset-apply" disabled>Apply preset</button>
-  <span id="bulk-status" class="muted"></span>
+  <span id="bulk-status" class="muted" role="status" aria-live="polite"></span>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -2119,6 +2119,15 @@
     }
 
     el.id = 'filter-value';
+    el.setAttribute(
+      'aria-label',
+      f
+        ? L(
+            'Filter value for ' + fieldLabel(f),
+            'Valor do filtro para ' + fieldLabel(f)
+          )[LANG]
+        : L('Filter value', 'Valor do filtro')[LANG]
+    );
     wrap.appendChild(el);
   }
 
@@ -2554,6 +2563,8 @@
     );
   }
 
+  var fieldIdSeq = 0;
+
   function decorateFieldInfo(root) {
     if (!root) { return; }
 
@@ -2581,6 +2592,11 @@
       var help = fieldHelpText(key);
 
       if (!help) { return; }
+
+      if (!control.id) {
+        control.id = 'ytflow-field-' + (++fieldIdSeq);
+      }
+      label.htmlFor = control.id;
 
       var labelWrap = document.createElement('span');
       labelWrap.className = 'flabel';
@@ -2847,6 +2863,10 @@
 
       var presetSelect = document.createElement('select');
       presetSelect.id = 'apply-channel-preset';
+      presetSelect.setAttribute(
+        'aria-label',
+        L('Apply channel preset', 'Aplicar predefinição de canal')[LANG]
+      );
       channelPresets.forEach(function (preset) {
         var option = document.createElement('option');
         option.value = preset.name;
@@ -3146,6 +3166,10 @@
 
       var presetSelect = document.createElement('select');
       presetSelect.id = 'apply-live-preset';
+      presetSelect.setAttribute(
+        'aria-label',
+        L('Apply live preset', 'Aplicar predefinição de live')[LANG]
+      );
       livePresets.forEach(function (preset) {
         var option = document.createElement('option');
         option.value = preset.name;
@@ -3546,6 +3570,10 @@
 
       var presetSelect = document.createElement('select');
       presetSelect.id = 'apply-hub-preset';
+      presetSelect.setAttribute(
+        'aria-label',
+        L('Apply hub preset', 'Aplicar predefinição de hub')[LANG]
+      );
       hubPresetList.forEach(function (preset) {
         var option = document.createElement('option');
         option.value = preset.name;
@@ -4069,6 +4097,15 @@
     }
 
     el.id = 'bulk-value';
+    el.setAttribute(
+      'aria-label',
+      f
+        ? L(
+            'Bulk value for ' + fieldLabel(f),
+            'Valor em massa para ' + fieldLabel(f)
+          )[LANG]
+        : L('Bulk value', 'Valor em massa')[LANG]
+    );
     wrap.appendChild(el);
   }
 
@@ -4218,6 +4255,17 @@
   /* ------------------------------------------------------------ */
 
   function applyI18n() {
+    document.documentElement.lang =
+      LANG === 'pt' ? 'pt' : 'en';
+
+    var search = document.getElementById('search');
+    if (search) {
+      search.setAttribute(
+        'aria-label',
+        t('searchPh')
+      );
+    }
+
     document
       .querySelectorAll('[data-i18n]')
       .forEach(function (el) {

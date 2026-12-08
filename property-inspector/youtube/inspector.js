@@ -490,9 +490,67 @@
             });
         }
 
+        function labelPiControls() {
+            let sequence = 0;
+
+            form
+                .querySelectorAll('.uspi-item')
+                .forEach((item) => {
+                    const label =
+                        item.querySelector(
+                            '.uspi-item-label'
+                        );
+                    const control =
+                        item.querySelector(
+                            'input[name], select[name], textarea[name]'
+                        );
+
+                    if (!label || !control) {
+                        return;
+                    }
+
+                    if (!label.id) {
+                        label.id =
+                            'pi-label-' +
+                            (++sequence);
+                    }
+
+                    control.setAttribute(
+                        'aria-labelledby',
+                        label.id
+                    );
+                });
+
+            const iconClear =
+                document.getElementById(
+                    'hubIconClear'
+                );
+
+            if (iconClear) {
+                iconClear.tabIndex = 0;
+                iconClear.setAttribute(
+                    'role',
+                    'button'
+                );
+                iconClear.addEventListener(
+                    'keydown',
+                    (event) => {
+                        if (
+                            event.key === 'Enter' ||
+                            event.key === ' '
+                        ) {
+                            event.preventDefault();
+                            iconClear.click();
+                        }
+                    }
+                );
+            }
+        }
+
         markWideItems();
         groupAdvancedFields();
         groupGlobalFields();
+        labelPiControls();
 
         /* ------------------------------------------------------------ */
         /* Fields                                                        */
