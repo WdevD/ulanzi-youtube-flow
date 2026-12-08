@@ -204,7 +204,7 @@ export function startGuiServer(options) {
               "Content-Type": "text/plain; charset=utf-8",
               "Cache-Control": "no-store"
             });
-            res.end("YouTube Flow: abre o URL com ?token=… " + "(vê o log do plugin).\n");
+            res.end("YouTube Flow: open the URL with ?token=… " + "(see the plugin log).\n");
             return;
           }
 

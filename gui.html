@@ -1200,6 +1200,7 @@
     };
   }
 
+  /* English is the default for new installations. */
   var storedLang =
     localStorage.getItem('ytflow-gui-lang') || 'en';
 
@@ -1220,340 +1221,226 @@
     return (T[LANG] && T[LANG][key]) || T.en[key] || key;
   }
 
+  /*
+   * English source strings double as stable keys for the remaining
+   * inline copy. `tr` returns the translation when present and the
+   * English source otherwise.
+   */
+  function tr(text) {
+    if (text == null) { return ''; }
+
+    var dict = T[LANG] || {};
+
+    return dict[text] || text;
+  }
+
+  function trf(key, params) {
+    var text = tr(key);
+
+    Object.keys(params || {}).forEach(function (name) {
+      text = text
+        .split('{' + name + '}')
+        .join(String(params[name]));
+    });
+
+    return text;
+  }
+
   /* ------------------------------------------------------------ */
   /* Field schema (shared by detail, bulk edit and globals layout) */
   /* ------------------------------------------------------------ */
 
-  function L(en, pt) {
-    /* pt_PT is the current key; pt stays as a legacy alias. */
-    return { en: en, pt: pt, pt_PT: pt };
-  }
 
   var FIELD_HELP = {
-    refreshMinutes: L(
-      'Minutes between automatic refreshes. Empty uses the global value.',
-      'Minutos entre atualizações automáticas. Vazio usa o valor global.'
-    ),
-    activeHours: L(
-      'Hours when refreshes and opening are allowed. Empty means any time.',
-      'Horas em que atualizações e abertura são permitidas. Vazio = qualquer hora.'
-    ),
-    activeDays: L(
-      'Days when the action is active, e.g. mon-fri. Empty means every day.',
-      'Dias em que a ação está ativa, ex.: seg-sex. Vazio = todos os dias.'
-    ),
-    dynamicWindows: L(
-      'Learn the channel usual publish times and refresh more often around them.',
-      'Aprende os horários habituais do canal e atualiza mais perto deles.'
-    ),
-    windowIntervalMin: L(
-      'Minimum minutes between checks inside a learned publish window.',
-      'Minutos mínimos entre verificações dentro de uma janela aprendida.'
-    ),
-    idleSeconds: L(
-      'Seconds before returning to the idle image. 0 means never.',
-      'Segundos até voltar à imagem idle. 0 = nunca.'
-    ),
-    videoCount: L(
-      'How many videos to keep for the list. Empty uses the global value.',
-      'Quantos vídeos manter na lista. Vazio usa o valor global.'
-    ),
-    watchedDays: L(
-      'Only treat videos from the last N days as unwatched. Empty uses global; 0 means any age.',
-      'Só considera vídeos dos últimos N dias como não assistidos. Vazio usa o global; 0 = qualquer idade.'
-    ),
-    ignoreShorts: L(
-      'Ignore videos up to 3 minutes (Shorts).',
-      'Ignorar vídeos até 3 minutos (Shorts).'
-    ),
-    shortsMaxMinutes: L(
-      'Maximum length in minutes for a video to be treated as a Short.',
-      'Duração máxima em minutos para um vídeo ser tratado como Short.'
-    ),
-    ignoreKeywords: L(
-      'Comma-separated words; matching titles are ignored.',
-      'Palavras separadas por vírgulas; títulos correspondentes são ignorados.'
-    ),
-    displayMode: L(
-      'What the key shows: oldest unwatched, latest video, or the channel image.',
-      'O que a tecla mostra: não assistido mais antigo, vídeo mais recente ou imagem do canal.'
-    ),
-    showCount: L(
-      'Show the number of unwatched videos in the footer.',
-      'Mostrar o número de vídeos não assistidos no rodapé.'
-    ),
-    idleTitle: L(
-      'Footer label when idle. Empty means the channel title or no title.',
-      'Rótulo do rodapé em idle. Vazio = título do canal ou sem título.'
-    ),
-    checkLive: L(
-      'Detect when the channel is live and show the LIVE badge.',
-      'Detetar quando o canal está ao vivo e mostrar o badge LIVE.'
-    ),
-    livePriorityImage: L(
-      'While live, show the live thumbnail instead of the normal image.',
-      'Durante a live, mostrar a thumbnail da live em vez da imagem normal.'
-    ),
-    livePriorityOpen: L(
-      'While live, pressing opens the live stream.',
-      'Durante a live, pressionar abre a transmissão.'
-    ),
-    playbackSpeed: L(
-      'Playback speed after opening. 1 = normal. macOS only.',
-      'Velocidade após abrir. 1 = normal. Apenas macOS.'
-    ),
-    videoQuality: L(
-      'Requested playback quality. The closest available is used. Premium needs YouTube Premium.',
-      'Qualidade pedida. Usa a mais próxima disponível. Premium exige YouTube Premium.'
-    ),
-    autoLike: L(
-      'Click Like after opening. Requires Chrome, Brave, Edge or Safari on macOS.',
-      'Curtir após abrir. Requer Chrome, Brave, Edge ou Safari no macOS.'
-    ),
-    autoFullscreen: L(
-      'Send the YouTube fullscreen hotkey after opening. macOS only.',
-      'Enviar o atalho de ecrã inteiro após abrir. Apenas macOS.'
-    ),
-    browser: L(
-      'Browser used to open this action. System follows the global setting. Firefox opens only.',
-      'Navegador usado para abrir esta ação. Sistema segue o global. Firefox apenas abre.'
-    ),
-    pressAction: L(
-      'What pressing the key opens.',
-      'O que pressionar a tecla abre.'
-    ),
-    navMode: L(
-      'Knob browsing order: unwatched first, or unwatched only.',
-      'Ordem do knob: não assistidos primeiro ou apenas não assistidos.'
-    ),
-    apiKey: L(
-      'YouTube Data API key. Empty in an action uses the global key.',
-      'Chave da YouTube Data API. Vazio numa ação usa a chave global.'
-    ),
-    hubChannels: L(
-      'Channels in this hub, comma-separated. Each must also exist as a channel action.',
-      'Canais deste hub, separados por vírgulas. Cada um tem de existir também como ação de canal.'
-    ),
-    hubPress: L(
-      'What the hub opens: newest or oldest video across channels, or in list order.',
-      'O que o hub abre: vídeo mais recente ou mais antigo entre canais, ou na ordem da lista.'
-    ),
-    hubIdleTitle: L(
-      'Footer label for the hub when idle.',
-      'Rótulo do rodapé do hub em idle.'
-    ),
-    defVideoCount: L(
-      'Default video count for new hubs.',
-      'Número de vídeos padrão para novos hubs.'
-    ),
-    defWatchedDays: L(
-      'Default unwatched window for new hubs. Empty follows global; 0 means any age.',
-      'Janela de não assistidos padrão para novos hubs. Vazio segue o global; 0 = qualquer idade.'
-    ),
-    defRefreshMinutes: L(
-      'Default refresh interval for new hubs. Empty follows global.',
-      'Intervalo de atualização padrão para novos hubs. Vazio segue o global.'
-    ),
-    defIgnoreShorts: L(
-      'Default Shorts filter for new hubs.',
-      'Filtro de Shorts padrão para novos hubs.'
-    ),
-    defCheckLive: L(
-      'Default LIVE detection for new hubs.',
-      'Deteção LIVE padrão para novos hubs.'
-    ),
-    hubButtonImage: L(
-      'What the hub button shows: the live/first new video the button would open, the first new video only, or a custom image. With nothing live/new, the custom image is used or the Studio icon stays.',
-      'O que o botão do hub mostra: o vídeo ao vivo/novo que o botão abriria, apenas o primeiro novo ou uma imagem personalizada. Sem nada ao vivo/novo, usa a imagem personalizada ou mantém o ícone do Studio.'
-    ),
-    hubKnobPress: L(
-      'What pressing the hub knob opens.',
-      'O que pressionar o knob do hub abre.'
-    ),
-    hubIdleImage: L(
-      'What the hub knob shows when idle.',
-      'O que o knob do hub mostra em idle.'
-    ),
-    hubIcon: L(
-      'Custom image used by the hub button or idle view.',
-      'Imagem personalizada usada pelo botão ou idle do hub.'
-    ),
-    hubIconFile: L(
-      'Custom image used by the hub button or idle view.',
-      'Imagem personalizada usada pelo botão ou idle do hub.'
-    ),
-    safariWindow: L(
-      'Safari window strategy: active window, last opened window, or a new window.',
-      'Estratégia de janela do Safari: ativa, última aberta ou nova janela.'
-    ),
-    hours: L(
-      'Global active hours. Empty means any time. Overnight ranges are supported.',
-      'Horas ativas globais. Vazio = qualquer hora. Intervalos noturnos suportados.'
-    ),
-    days: L(
-      'Global active days. Empty means every day.',
-      'Dias ativos globais. Vazio = todos os dias.'
-    ),
-    avatarDays: L(
-      'Days between avatar and channel name refreshes.',
-      'Dias entre atualizações do avatar e nome do canal.'
-    ),
-    liveOffline: L(
-      'Footer word shown while a fixed live is offline.',
-      'Palavra do rodapé enquanto uma live fixa está offline.'
-    ),
-    liveUrl: L(
-      'Permanent watch?v= URL or video ID of the live.',
-      'URL permanente watch?v= ou ID do vídeo da live.'
-    ),
-    thumbMinutes: L(
-      'Minutes between live thumbnail refreshes.',
-      'Minutos entre atualizações da thumbnail da live.'
-    )
+    refreshMinutes: 'Minutes between automatic refreshes. Empty uses the global value.',
+    activeHours: 'Hours when refreshes and opening are allowed. Empty means any time.',
+    activeDays: 'Days when the action is active, e.g. mon-fri. Empty means every day.',
+    dynamicWindows: 'Learn the channel usual publish times and refresh more often around them.',
+    windowIntervalMin: 'Minimum minutes between checks inside a learned publish window.',
+    idleSeconds: 'Seconds before returning to the idle image. 0 means never.',
+    videoCount: 'How many videos to keep for the list. Empty uses the global value.',
+    watchedDays: 'Only treat videos from the last N days as unwatched. Empty uses global; 0 means any age.',
+    ignoreShorts: 'Ignore videos up to 3 minutes (Shorts).',
+    shortsMaxMinutes: 'Maximum length in minutes for a video to be treated as a Short.',
+    ignoreKeywords: 'Comma-separated words; matching titles are ignored.',
+    displayMode: 'What the key shows: oldest unwatched, latest video, or the channel image.',
+    showCount: 'Show the number of unwatched videos in the footer.',
+    idleTitle: 'Footer label when idle. Empty means the channel title or no title.',
+    checkLive: 'Detect when the channel is live and show the LIVE badge.',
+    livePriorityImage: 'While live, show the live thumbnail instead of the normal image.',
+    livePriorityOpen: 'While live, pressing opens the live stream.',
+    playbackSpeed: 'Playback speed after opening. 1 = normal. macOS only.',
+    videoQuality: 'Requested playback quality. The closest available is used. Premium needs YouTube Premium.',
+    autoLike: 'Click Like after opening. Requires Chrome, Brave, Edge or Safari on macOS.',
+    autoFullscreen: 'Send the YouTube fullscreen hotkey after opening. macOS only.',
+    browser: 'Browser used to open this action. System follows the global setting. Firefox opens only.',
+    pressAction: 'What pressing the key opens.',
+    navMode: 'Knob browsing order: unwatched first, or unwatched only.',
+    apiKey: 'YouTube Data API key. Empty in an action uses the global key.',
+    hubChannels: 'Channels in this hub, comma-separated. Each must also exist as a channel action.',
+    hubPress: 'What the hub opens: newest or oldest video across channels, or in list order.',
+    hubIdleTitle: 'Footer label for the hub when idle.',
+    defVideoCount: 'Default video count for new hubs.',
+    defWatchedDays: 'Default unwatched window for new hubs. Empty follows global; 0 means any age.',
+    defRefreshMinutes: 'Default refresh interval for new hubs. Empty follows global.',
+    defIgnoreShorts: 'Default Shorts filter for new hubs.',
+    defCheckLive: 'Default LIVE detection for new hubs.',
+    hubButtonImage: 'What the hub button shows: the live/first new video the button would open, the first new video only, or a custom image. With nothing live/new, the custom image is used or the Studio icon stays.',
+    hubKnobPress: 'What pressing the hub knob opens.',
+    hubIdleImage: 'What the hub knob shows when idle.',
+    hubIcon: 'Custom image used by the hub button or idle view.',
+    hubIconFile: 'Custom image used by the hub button or idle view.',
+    safariWindow: 'Safari window strategy: active window, last opened window, or a new window.',
+    hours: 'Global active hours. Empty means any time. Overnight ranges are supported.',
+    days: 'Global active days. Empty means every day.',
+    avatarDays: 'Days between avatar and channel name refreshes.',
+    liveOffline: 'Footer word shown while a fixed live is offline.',
+    liveUrl: 'Permanent watch?v= URL or video ID of the live.',
+    thumbMinutes: 'Minutes between live thumbnail refreshes.'
   };
 
   var FIELDS = [
     { key: 'refreshMinutes', type: 'number', section: 'Schedule',
-      label: L('Refresh (min)', 'Atualização (min)') },
+      label: 'Refresh (min)' },
     { key: 'activeHours', type: 'text', section: 'Schedule',
-      label: L('Active hours', 'Horas ativas') },
+      label: 'Active hours' },
     { key: 'activeDays', type: 'text', section: 'Schedule',
-      label: L('Active days', 'Dias ativos') },
+      label: 'Active days' },
     { key: 'dynamicWindows', type: 'bool', section: 'Schedule',
-      label: L('Dynamic windows', 'Janelas dinâmicas') },
+      label: 'Dynamic windows' },
     { key: 'windowIntervalMin', type: 'number', section: 'Schedule',
-      label: L('Window (min)', 'Janela (min)') },
+      label: 'Window (min)' },
     { key: 'idleSeconds', type: 'number', section: 'Schedule',
-      label: L('Idle return (s)', 'Retorno ocioso (s)') },
+      label: 'Idle return (s)' },
 
     { key: 'videoCount', type: 'number', section: 'Filters',
-      label: L('Videos', 'Vídeos') },
+      label: 'Videos' },
     { key: 'watchedDays', type: 'number', section: 'Filters',
-      label: L('Unwatched days', 'Dias não assistidos') },
+      label: 'Unwatched days' },
     { key: 'ignoreShorts', type: 'bool', section: 'Filters',
-      label: L('Ignore Shorts', 'Ignorar Shorts') },
+      label: 'Ignore Shorts' },
     { key: 'shortsMaxMinutes', type: 'number', section: 'Filters',
-      label: L('Shorts max (min)', 'Shorts máx. (min)') },
+      label: 'Shorts max (min)' },
     { key: 'ignoreKeywords', type: 'text', section: 'Filters',
-      label: L('Ignore keywords', 'Ignorar palavras-chave') },
+      label: 'Ignore keywords' },
 
     { key: 'displayMode', type: 'select', section: 'Display',
-      label: L('Image', 'Imagem'),
+      label: 'Image',
       options: [
-        ['unwatched', L('Oldest unwatched', 'Não assistido mais antigo')],
-        ['latest', L('Latest video', 'Último vídeo')],
-        ['avatar', L('Channel image', 'Imagem do canal')]
+        ['unwatched', 'Oldest unwatched'],
+        ['latest', 'Latest video'],
+        ['avatar', 'Channel image']
       ] },
     { key: 'showCount', type: 'bool', section: 'Display',
-      label: L('New count', 'Contagem de novos') },
+      label: 'New count' },
     { key: 'idleTitle', type: 'text', section: 'Display',
-      label: L('Idle title', 'Título em idle') },
+      label: 'Idle title' },
     { key: 'checkLive', type: 'bool', section: 'Display',
-      label: L('Detect LIVE', 'Detectar LIVE') },
+      label: 'Detect LIVE' },
     { key: 'livePriorityImage', type: 'bool', section: 'Display',
-      label: L('LIVE image', 'Imagem LIVE') },
+      label: 'LIVE image' },
     { key: 'livePriorityOpen', type: 'bool', section: 'Display',
-      label: L('LIVE priority', 'Prioridade LIVE') },
+      label: 'LIVE priority' },
 
     { key: 'playbackSpeed', type: 'number', section: 'Automation', step: '0.25',
-      label: L('Speed', 'Velocidade') },
+      label: 'Speed' },
     { key: 'videoQuality', type: 'select', section: 'Automation',
-      label: L('Quality', 'Qualidade'),
+      label: 'Quality',
       options: [
-        ['2160', L('2160p (4K)', '2160p (4K)')],
-        ['1440', L('1440p (2K)', '1440p (2K)')],
-        ['1080p60', L('1080p60 (YouTube Premium)', '1080p60 (YouTube Premium)')],
-        ['1080', L('1080p (Full HD)', '1080p (Full HD)')],
-        ['720', L('720p (HD)', '720p (HD)')],
-        ['480', L('480p (SD)', '480p (SD)')],
-        ['360', L('360p (Low)', '360p (baixa)')],
-        ['240', L('240p (Low)', '240p (baixa)')],
-        ['144', L('144p (Low)', '144p (baixa)')],
-        ['auto', L('Auto', 'Automática')]
+        ['2160', '2160p (4K)'],
+        ['1440', '1440p (2K)'],
+        ['1080p60', '1080p60 (YouTube Premium)'],
+        ['1080', '1080p (Full HD)'],
+        ['720', '720p (HD)'],
+        ['480', '480p (SD)'],
+        ['360', '360p (Low)'],
+        ['240', '240p (Low)'],
+        ['144', '144p (Low)'],
+        ['auto', 'Auto']
       ] },
     { key: 'autoLike', type: 'bool', section: 'Automation',
-      label: L('Auto like', 'Curtir automaticamente') },
+      label: 'Auto like' },
     { key: 'autoFullscreen', type: 'bool', section: 'Automation',
-      label: L('Fullscreen', 'Tela cheia') },
+      label: 'Fullscreen' },
     { key: 'browser', type: 'select', section: 'Automation',
-      label: L('Browser', 'Navegador'),
+      label: 'Browser',
       options: [
-        ['system', L('Use global / default', 'Usar global / padrão')],
+        ['system', 'Use global / default'],
         ['safari', 'Safari'],
         ['chrome', 'Google Chrome'],
-        ['firefox', L('Firefox (open only)', 'Firefox (apenas abrir)')],
+        ['firefox', 'Firefox (open only)'],
         ['brave', 'Brave'],
         ['edge', 'Microsoft Edge']
       ] },
 
     { key: 'pressAction', type: 'select', section: 'Behavior',
-      label: L('On press', 'Ao pressionar'),
+      label: 'On press',
       options: [
-        ['open-unwatched', L('Open oldest unwatched', 'Abrir não assistido mais antigo')],
-        ['open-latest', L('Open latest video', 'Abrir último vídeo')],
-        ['open-home', L('Open channel home', 'Abrir home do canal')],
-        ['open-videos', L('Open Videos tab', 'Abrir aba Vídeos')],
-        ['open-live', L('Open Live tab', 'Abrir aba Ao Vivo')],
-        ['smart', L('Smart: refresh if stale (outside window & 15+ min), then open', 'Inteligente: atualiza se parado (fora de janela e 15+ min), depois abre')],
-        ['refresh', L('Only refresh data', 'Apenas atualizar dados')]
+        ['open-unwatched', 'Open oldest unwatched'],
+        ['open-latest', 'Open latest video'],
+        ['open-home', 'Open channel home'],
+        ['open-videos', 'Open Videos tab'],
+        ['open-live', 'Open Live tab'],
+        ['smart', 'Smart: refresh if stale (outside window & 15+ min), then open'],
+        ['refresh', 'Only refresh data']
       ] },
     { key: 'navMode', type: 'select', section: 'Behavior',
-      label: L('Navigation', 'Navegação'),
+      label: 'Navigation',
       options: [
-        ['new-then-latest', L('Unwatched first (*), then the rest', 'Não assistidos primeiro (*), depois o resto')],
-        ['new-only', L('Unwatched only', 'Somente não assistidos')]
+        ['new-then-latest', 'Unwatched first (*), then the rest'],
+        ['new-only', 'Unwatched only']
       ] },
     { key: 'apiKey', type: 'password', section: 'Behavior',
-      label: L('API key', 'Chave API') }
+      label: 'API key' }
   ];
   var HUB_FIELDS = [
     { key: 'hubChannels', type: 'textarea', section: 'Hub', full: true,
-      label: L('Hub channels', 'Canais do hub') },
+      label: 'Hub channels' },
     { key: 'hubPress', type: 'select', section: 'Hub',
-      label: L('On press', 'Ao pressionar'),
+      label: 'On press',
       options: [
-        ['oldest-all', L('Oldest new video (any channel)', 'Vídeo novo mais antigo (qualquer canal)')],
-        ['oldest-priority', L('Oldest new video, channels in list order', 'Mais antigo, na ordem da lista')],
-        ['newest-all', L('Newest new video (any channel)', 'Vídeo novo mais recente (qualquer canal)')],
-        ['newest-priority', L('Newest new video, channels in list order', 'Mais recente, na ordem da lista')],
-        ['smart', L('Smart: refresh stale channels first', 'Inteligente: atualiza canais parados primeiro')]
+        ['oldest-all', 'Oldest new video (any channel)'],
+        ['oldest-priority', 'Oldest new video, channels in list order'],
+        ['newest-all', 'Newest new video (any channel)'],
+        ['newest-priority', 'Newest new video, channels in list order'],
+        ['smart', 'Smart: refresh stale channels first']
       ] },
     { key: 'hubIdleTitle', type: 'text', section: 'Hub',
-      label: L('Idle title', 'Título em idle') },
+      label: 'Idle title' },
     { key: 'idleSeconds', type: 'number', section: 'Knob display',
-      label: L('Idle return (s)', 'Retorno ocioso (s)') },
+      label: 'Idle return (s)' },
 
     { key: 'defVideoCount', type: 'number', section: 'Defaults',
-      label: L('Videos', 'Vídeos') },
+      label: 'Videos' },
     { key: 'defWatchedDays', type: 'number', section: 'Defaults',
-      label: L('Unwatched days', 'Dias não assistidos') },
+      label: 'Unwatched days' },
     { key: 'defRefreshMinutes', type: 'number', section: 'Defaults',
-      label: L('Refresh (min)', 'Atualização (min)') },
+      label: 'Refresh (min)' },
     { key: 'defIgnoreShorts', type: 'bool', section: 'Defaults',
-      label: L('Ignore Shorts', 'Ignorar Shorts') },
+      label: 'Ignore Shorts' },
     { key: 'defCheckLive', type: 'bool', section: 'Defaults',
-      label: L('Detect LIVE', 'Detectar LIVE') },
+      label: 'Detect LIVE' },
 
     { key: 'hubButtonImage', type: 'select', section: 'Button display',
-      label: L('Button image', 'Imagem do botão'),
+      label: 'Button image',
       options: [
-        ['list', L('First live/new video (On press order)', 'Primeiro vídeo ao vivo/novo (ordem do press)')],
-        ['new', L('First new video (if any)', 'Primeiro vídeo novo (se houver)')],
-        ['icon', L('Custom image', 'Imagem personalizada')]
+        ['list', 'First live/new video (On press order)'],
+        ['new', 'First new video (if any)'],
+        ['icon', 'Custom image']
       ] },
 
     { key: 'hubKnobPress', type: 'select', section: 'Knob display',
-      label: L('On press', 'Ao pressionar'),
+      label: 'On press',
       options: [
-        ['screen', L('Play the video on screen', 'Reproduzir o vídeo na tela')]
+        ['screen', 'Play the video on screen']
       ] },
     { key: 'hubIdleImage', type: 'select', section: 'Knob display',
-      label: L('Idle image', 'Imagem em idle'),
+      label: 'Idle image',
       options: [
-        ['video', L('First video of the list', 'Primeiro vídeo da lista')],
-        ['last', L('Last browsed video (freeze list)', 'Último vídeo navegado (congelar lista)')],
-        ['new', L('First new video (if any)', 'Primeiro vídeo novo (se houver)')],
-        ['image', L('Custom image', 'Imagem personalizada')]
+        ['video', 'First video of the list'],
+        ['last', 'Last browsed video (freeze list)'],
+        ['new', 'First new video (if any)'],
+        ['image', 'Custom image']
       ] }
   ];
 
@@ -1563,46 +1450,46 @@
 
   var HUB_SECTIONS = ['Hub', 'Defaults', 'Button display', 'Knob display'];
   var HUB_SECTION_LABELS = {
-    'Hub': L('Hub', 'Hub'),
-    'Defaults': L('Defaults', 'Padrões'),
-    'Button display': L('Button display', 'Exibição do botão'),
-    'Knob display': L('Knob display', 'Exibição do knob')
+    'Hub': 'Hub',
+    'Defaults': 'Defaults',
+    'Button display': 'Button display',
+    'Knob display': 'Knob display'
   };
 
   var SECTIONS = ['Schedule', 'Filters', 'Display', 'Automation', 'Behavior'];
 
   var GLOBAL_FIELDS = [
     { key: 'apiKey', type: 'password',
-      label: L('API key', 'Chave API') },
+      label: 'API key' },
     { key: 'browser', type: 'select',
-      label: L('Browser', 'Navegador'),
+      label: 'Browser',
       options: [
-        ['system', L('System default', 'Padrão do sistema')],
+        ['system', 'System default'],
         ['safari', 'Safari'],
         ['chrome', 'Google Chrome'],
-        ['firefox', L('Firefox (open only)', 'Firefox (apenas abrir)')],
+        ['firefox', 'Firefox (open only)'],
         ['brave', 'Brave'],
         ['edge', 'Microsoft Edge']
       ] },
     { key: 'safariWindow', type: 'select',
-      label: L('Safari window', 'Janela do Safari'),
+      label: 'Safari window',
       options: [
-        ['active', L('Active window', 'Janela ativa')],
-        ['last', L('Last opened window', 'Última janela aberta')],
-        ['new', L('New window', 'Nova janela')]
+        ['active', 'Active window'],
+        ['last', 'Last opened window'],
+        ['new', 'New window']
       ] },
     { key: 'hours', type: 'text',
-      label: L('Active hours', 'Horas ativas') },
+      label: 'Active hours' },
     { key: 'days', type: 'text',
-      label: L('Active days', 'Dias ativos') },
+      label: 'Active days' },
     { key: 'avatarDays', type: 'number',
-      label: L('Avatar (days)', 'Avatar (dias)') },
+      label: 'Avatar (days)' },
     { key: 'videoCount', type: 'number',
-      label: L('Videos', 'Vídeos') },
+      label: 'Videos' },
     { key: 'watchedDays', type: 'number',
-      label: L('Unwatched days', 'Dias não assistidos') },
+      label: 'Unwatched days' },
     { key: 'liveOffline', type: 'text',
-      label: L('Offline word', 'Palavra offline') }
+      label: 'Offline word' }
   ];
 
   /* ------------------------------------------------------------ */
@@ -1659,7 +1546,7 @@
     if (isWrite) {
       setSaveStatus(
         'saving',
-        L('Saving...', 'A guardar...')[LANG]
+        tr('Saving...')
       );
     }
 
@@ -1672,12 +1559,12 @@
           if (data && data.ok === false) {
             setSaveStatus(
               'error',
-              L('Save failed', 'Falha ao guardar')[LANG]
+              tr('Save failed')
             );
           } else {
             setSaveStatus(
               'saved',
-              L('All changes saved', 'Tudo guardado')[LANG]
+              tr('All changes saved')
             );
           }
         }
@@ -1688,7 +1575,7 @@
         if (isWrite) {
           setSaveStatus(
             'error',
-            L('Save failed', 'Falha ao guardar')[LANG]
+            tr('Save failed')
           );
         }
 
@@ -1745,7 +1632,7 @@
 
   function optionLabel(value) {
     if (typeof value === 'string') {
-      return value;
+      return tr(value);
     }
 
     if (value && typeof value === 'object') {
@@ -2211,11 +2098,10 @@
     el.setAttribute(
       'aria-label',
       f
-        ? L(
-            'Filter value for ' + fieldLabel(f),
-            'Valor do filtro para ' + fieldLabel(f)
-          )[LANG]
-        : L('Filter value', 'Valor do filtro')[LANG]
+        ? trf('Filter value for {name}', {
+            name: fieldLabel(f)
+          })
+        : tr('Filter value')
     );
     wrap.appendChild(el);
   }
@@ -2306,10 +2192,9 @@
 
         cb.setAttribute(
           'aria-label',
-          L(
-            'Select ' + (ch.channelName || ch.channelId),
-            'Selecionar ' + (ch.channelName || ch.channelId)
-          )[LANG]
+          trf('Select {name}', {
+            name: ch.channelName || ch.channelId
+          })
         );
 
         div.tabIndex = 0;
@@ -2349,14 +2234,8 @@
       empty.className = 'muted';
       empty.style.padding = '10px';
       empty.textContent = total
-        ? L(
-            'No channels match the current search or filter.',
-            'Nenhum canal corresponde à pesquisa ou filtro atual.'
-          )[LANG]
-        : L(
-            'No channels yet. Add a YouTube Flow action in Ulanzi Studio, then set its channel in the Property Inspector.',
-            'Ainda não há canais. Adicione uma ação YouTube Flow no Ulanzi Studio e defina o canal no Property Inspector.'
-          )[LANG];
+        ? tr('No channels match the current search or filter.')
+        : tr('No channels yet. Add a YouTube Flow action in Ulanzi Studio, then set its channel in the Property Inspector.');
       list.appendChild(empty);
     }
   }
@@ -2369,8 +2248,8 @@
 
       var opts = f.type === 'bool'
         ? [
-            ['true', L('Yes', 'Sim')],
-            ['false', L('No', 'Não')]
+            ['true', 'Yes'],
+            ['false', 'No']
           ]
         : (f.options || []);
 
@@ -2441,9 +2320,7 @@
   }
 
   function fieldHelpText(key) {
-    var help = FIELD_HELP[key];
-    if (!help) { return ''; }
-    return help[LANG] || help.en;
+    return tr(FIELD_HELP[key] || '');
   }
 
   function validField() {
@@ -2485,10 +2362,7 @@
       }).filter(Boolean);
 
       if (!hours.length || !hours.every(isTimeRange)) {
-        return invalidField(L(
-          'Use HH:MM-HH:MM ranges separated by commas.',
-          'Use intervalos HH:MM-HH:MM separados por vírgulas.'
-        )[LANG]);
+        return invalidField(tr('Use HH:MM-HH:MM ranges separated by commas.'));
       }
     }
 
@@ -2498,10 +2372,7 @@
       }).filter(Boolean);
 
       if (!days.length || !days.every(isDayRange)) {
-        return invalidField(L(
-          'Use day ranges like mon-fri, sat or 1-5.',
-          'Use intervalos como seg-sex, sáb ou 1-5.'
-        )[LANG]);
+        return invalidField(tr('Use day ranges like mon-fri, sat or 1-5.'));
       }
     }
 
@@ -2511,19 +2382,13 @@
         /^[\w-]{11}$/.test(v);
 
       if (!urlOk) {
-        return invalidField(L(
-          'Enter a YouTube watch URL or an 11-character video ID.',
-          'Introduza um URL do YouTube ou um ID de vídeo de 11 caracteres.'
-        )[LANG]);
+        return invalidField(tr('Enter a YouTube watch URL or an 11-character video ID.'));
       }
     }
 
     if (f.key === 'apiKey') {
       if (v.length < 20 || /\s/.test(v)) {
-        return invalidField(L(
-          'This does not look like a valid API key.',
-          'Isto não parece uma API key válida.'
-        )[LANG]);
+        return invalidField(tr('This does not look like a valid API key.'));
       }
     }
 
@@ -2531,10 +2396,7 @@
       var n = Number(v);
 
       if (!Number.isFinite(n)) {
-        return invalidField(L(
-          'Enter a number.',
-          'Introduza um número.'
-        )[LANG]);
+        return invalidField(tr('Enter a number.'));
       }
 
       if (f.key === 'refreshMinutes' ||
@@ -2542,20 +2404,14 @@
           f.key === 'windowIntervalMin' ||
           f.key === 'thumbMinutes') {
         if (n < 1) {
-          return invalidField(L(
-            'Must be at least 1.',
-            'Deve ser pelo menos 1.'
-          )[LANG]);
+          return invalidField(tr('Must be at least 1.'));
         }
       }
 
       if (f.key === 'videoCount' ||
           f.key === 'defVideoCount') {
         if (n < 1 || n > 50) {
-          return invalidField(L(
-            'Use a value between 1 and 50.',
-            'Use um valor entre 1 e 50.'
-          )[LANG]);
+          return invalidField(tr('Use a value between 1 and 50.'));
         }
       }
 
@@ -2565,29 +2421,20 @@
           f.key === 'idleSeconds' ||
           f.key === 'shortsMaxMinutes') {
         if (n < 0) {
-          return invalidField(L(
-            'Cannot be negative.',
-            'Não pode ser negativo.'
-          )[LANG]);
+          return invalidField(tr('Cannot be negative.'));
         }
       }
 
       if (f.key === 'playbackSpeed') {
         if (n < 0.25 || n > 4 || Math.round(n * 4) !== n * 4) {
-          return invalidField(L(
-            'Use 0.25 steps between 0.25 and 4.',
-            'Use passos de 0.25 entre 0.25 e 4.'
-          )[LANG]);
+          return invalidField(tr('Use 0.25 steps between 0.25 and 4.'));
         }
       }
 
       if (!Number.isInteger(n) &&
           f.key !== 'playbackSpeed' &&
           f.key !== 'shortsMaxMinutes') {
-        return invalidField(L(
-          'Use a whole number.',
-          'Use um número inteiro.'
-        )[LANG]);
+        return invalidField(tr('Use a whole number.'));
       }
     }
 
@@ -2616,10 +2463,7 @@
 
     setSaveStatus(
       'invalid',
-      L(
-        'Unsaved changes',
-        'Alterações por guardar'
-      )[LANG]
+      tr('Unsaved changes')
     );
   }
 
@@ -2667,8 +2511,8 @@
       info.type = 'button';
       info.className = 'finfo';
       info.textContent = 'i';
-      info.title = L('Info', 'Informação')[LANG];
-      info.setAttribute('aria-label', L('Info', 'Informação')[LANG]);
+      info.title = tr('Info');
+      info.setAttribute('aria-label', tr('Info'));
       info.setAttribute('aria-expanded', 'false');
       labelWrap.appendChild(info);
 
@@ -2747,17 +2591,11 @@
     card.className = 'onboarding-card';
 
     var h3 = document.createElement('h3');
-    h3.textContent = L(
-      'Welcome to YouTube Flow',
-      'Bem-vindo ao YouTube Flow'
-    )[LANG];
+    h3.textContent = tr('Welcome to YouTube Flow');
     card.appendChild(h3);
 
     var p = document.createElement('p');
-    p.textContent = L(
-      'Put your first channel on the deck in three steps.',
-      'Coloque o primeiro canal no deck em três passos.'
-    )[LANG];
+    p.textContent = tr('Put your first channel on the deck in three steps.');
     card.appendChild(p);
 
     var hasKey = !!(
@@ -2770,28 +2608,16 @@
 
     var keyStep = document.createElement('li');
     keyStep.textContent = hasKey
-      ? L(
-          'API key is configured.',
-          'A API key está configurada.'
-        )[LANG]
-      : L(
-          'Configure the YouTube Data API key in Globals.',
-          'Configure a API key da YouTube Data API em Globais.'
-        )[LANG];
+      ? tr('API key is configured.')
+      : tr('Configure the YouTube Data API key in Globals.');
     steps.appendChild(keyStep);
 
     var actionStep = document.createElement('li');
-    actionStep.textContent = L(
-      'Add a YouTube Flow (channel) action to a key in Ulanzi Studio.',
-      'Adicione uma ação YouTube Flow (canal) a uma tecla no Ulanzi Studio.'
-    )[LANG];
+    actionStep.textContent = tr('Add a YouTube Flow (channel) action to a key in Ulanzi Studio.');
     steps.appendChild(actionStep);
 
     var piStep = document.createElement('li');
-    piStep.textContent = L(
-      'Open its Property Inspector and enter the channel handle, ID or URL. The channel appears here automatically.',
-      'Abra o Property Inspector e introduza o handle, ID ou URL do canal. O canal aparece aqui automaticamente.'
-    )[LANG];
+    piStep.textContent = tr('Open its Property Inspector and enter the channel handle, ID or URL. The channel appears here automatically.');
     steps.appendChild(piStep);
 
     card.appendChild(steps);
@@ -2803,20 +2629,14 @@
       var keyButton = document.createElement('button');
       keyButton.type = 'button';
       keyButton.className = 'primary';
-      keyButton.textContent = L(
-        'Configure API key',
-        'Configurar API key'
-      )[LANG];
+      keyButton.textContent = tr('Configure API key');
       keyButton.onclick = goToGlobalsAndFocusKey;
       actions.appendChild(keyButton);
     }
 
     var refreshButton = document.createElement('button');
     refreshButton.type = 'button';
-    refreshButton.textContent = L(
-      'Refresh',
-      'Atualizar'
-    )[LANG];
+    refreshButton.textContent = tr('Refresh');
     refreshButton.onclick = loadState;
     actions.appendChild(refreshButton);
 
@@ -2911,10 +2731,7 @@
       presetRow.className = 'frow';
 
       var presetLabel = document.createElement('label');
-      presetLabel.textContent = L(
-        'Apply preset',
-        'Aplicar predefinição'
-      )[LANG];
+      presetLabel.textContent = tr('Apply preset');
       presetRow.appendChild(presetLabel);
 
       var presetWrap = document.createElement('div');
@@ -2925,7 +2742,7 @@
       presetSelect.id = 'apply-channel-preset';
       presetSelect.setAttribute(
         'aria-label',
-        L('Apply channel preset', 'Aplicar predefinição de canal')[LANG]
+        tr('Apply channel preset')
       );
       channelPresets.forEach(function (preset) {
         var option = document.createElement('option');
@@ -2937,7 +2754,7 @@
 
       var presetButton = document.createElement('button');
       presetButton.type = 'button';
-      presetButton.textContent = L('Apply', 'Aplicar')[LANG];
+      presetButton.textContent = tr('Apply');
       presetButton.onclick = function () {
         api('/api/channel/preset', {
           key: ch.key,
@@ -2948,10 +2765,7 @@
             return;
           }
 
-          toast(L(
-            'Preset applied.',
-            'Predefinição aplicada.'
-          )[LANG]);
+          toast(tr('Preset applied.'));
           loadState();
         });
       };
@@ -3034,34 +2848,34 @@
 
   var LIVE_FIELDS = [
     { key: 'liveUrl', type: 'text',
-      label: L('Live URL', 'URL da live') },
+      label: 'Live URL' },
     { key: 'idleTitle', type: 'text',
-      label: L('Title', 'Título') },
+      label: 'Title' },
     { key: 'thumbMinutes', type: 'number',
-      label: L('Thumb refresh (min)', 'Atualização da thumb (min)') },
+      label: 'Thumb refresh (min)' },
     { key: 'videoQuality', type: 'select',
-      label: L('Quality', 'Qualidade'),
+      label: 'Quality',
       options: [
-        ['2160', L('2160p (4K)', '2160p (4K)')],
-        ['1440', L('1440p (2K)', '1440p (2K)')],
-        ['1080p60', L('1080p60 (YouTube Premium)', '1080p60 (YouTube Premium)')],
-        ['1080', L('1080p (Full HD)', '1080p (Full HD)')],
-        ['720', L('720p (HD)', '720p (HD)')],
-        ['480', L('480p (SD)', '480p (SD)')],
-        ['360', L('360p (Low)', '360p (baixa)')],
-        ['240', L('240p (Low)', '240p (baixa)')],
-        ['144', L('144p (Low)', '144p (baixa)')],
-        ['auto', L('Auto', 'Automática')]
+        ['2160', '2160p (4K)'],
+        ['1440', '1440p (2K)'],
+        ['1080p60', '1080p60 (YouTube Premium)'],
+        ['1080', '1080p (Full HD)'],
+        ['720', '720p (HD)'],
+        ['480', '480p (SD)'],
+        ['360', '360p (Low)'],
+        ['240', '240p (Low)'],
+        ['144', '144p (Low)'],
+        ['auto', 'Auto']
       ] },
     { key: 'autoFullscreen', type: 'bool',
-      label: L('Fullscreen', 'Tela cheia') },
+      label: 'Fullscreen' },
     { key: 'browser', type: 'select',
-      label: L('Browser', 'Navegador'),
+      label: 'Browser',
       options: [
-        ['system', L('Use global / default', 'Usar global / padrão')],
+        ['system', 'Use global / default'],
         ['safari', 'Safari'],
         ['chrome', 'Google Chrome'],
-        ['firefox', L('Firefox (open only)', 'Firefox (apenas abrir)')],
+        ['firefox', 'Firefox (open only)'],
         ['brave', 'Brave'],
         ['edge', 'Microsoft Edge']
       ] }
@@ -3095,7 +2909,7 @@
       },
       presetApi: '/api/channel/preset-bulk',
       presetBodyKey: 'keys',
-      noun: function () { return L('channel(s)', 'canal(is)'); }
+      noun: function () { return 'channel(s)'; }
     },
     hub: {
       tab: 'hubs',
@@ -3119,7 +2933,7 @@
       },
       presetApi: '/api/hub/preset-bulk',
       presetBodyKey: 'contexts',
-      noun: function () { return L('hub(s)', 'hub(s)'); }
+      noun: function () { return 'hub(s)'; }
     },
     live: {
       tab: 'lives',
@@ -3143,7 +2957,7 @@
       },
       presetApi: '/api/live/preset-bulk',
       presetBodyKey: 'keys',
-      noun: function () { return L('live(s)', 'live(s)'); }
+      noun: function () { return 'live(s)'; }
     }
   };
 
@@ -3201,10 +3015,9 @@
       };
       cb.setAttribute(
         'aria-label',
-        L(
-          'Select ' + (lv.videoTitle || lv.liveUrl),
-          'Selecionar ' + (lv.videoTitle || lv.liveUrl)
-        )[LANG]
+        trf('Select {name}', {
+          name: lv.videoTitle || lv.liveUrl
+        })
       );
 
       var dot = document.createElement('span');
@@ -3271,14 +3084,8 @@
       emptyLive.className = 'muted';
       emptyLive.style.padding = '10px';
       emptyLive.textContent = total
-        ? L(
-            'No lives match the current search or filter.',
-            'Nenhuma live corresponde à pesquisa ou filtro atual.'
-          )[LANG]
-        : L(
-            'No live actions yet. Add a YouTube Flow (Live) action in Ulanzi Studio and set its live URL.',
-            'Ainda não há ações Live. Adicione uma ação YouTube Flow (Live) no Ulanzi Studio e defina a URL da live.'
-          )[LANG];
+        ? tr('No lives match the current search or filter.')
+        : tr('No live actions yet. Add a YouTube Flow (Live) action in Ulanzi Studio and set its live URL.');
       list.appendChild(emptyLive);
     }
   }
@@ -3337,10 +3144,7 @@
       presetRow.className = 'frow';
 
       var presetLabel = document.createElement('label');
-      presetLabel.textContent = L(
-        'Apply live preset',
-        'Aplicar predefinição de live'
-      )[LANG];
+      presetLabel.textContent = tr('Apply live preset');
       presetRow.appendChild(presetLabel);
 
       var presetWrap = document.createElement('div');
@@ -3352,7 +3156,7 @@
       presetSelect.id = 'apply-live-preset';
       presetSelect.setAttribute(
         'aria-label',
-        L('Apply live preset', 'Aplicar predefinição de live')[LANG]
+        tr('Apply live preset')
       );
       livePresets.forEach(function (preset) {
         var option = document.createElement('option');
@@ -3364,7 +3168,7 @@
 
       var presetButton = document.createElement('button');
       presetButton.type = 'button';
-      presetButton.textContent = L('Apply', 'Aplicar')[LANG];
+      presetButton.textContent = tr('Apply');
       presetButton.onclick = function () {
         api('/api/live/preset', {
           key: lv.key,
@@ -3375,10 +3179,7 @@
             return;
           }
 
-          toast(L(
-            'Live preset applied.',
-            'Predefinição de live aplicada.'
-          )[LANG]);
+          toast(tr('Live preset applied.'));
           loadState();
         });
       };
@@ -3386,15 +3187,9 @@
 
       var allButton = document.createElement('button');
       allButton.type = 'button';
-      allButton.textContent = L(
-        'Apply to all lives',
-        'Aplicar a todas as lives'
-      )[LANG];
+      allButton.textContent = tr('Apply to all lives');
       allButton.onclick = function () {
-        if (!window.confirm(L(
-          'Apply this preset to ALL live records?',
-          'Aplicar esta predefinição a TODAS as lives?'
-        )[LANG])) {
+        if (!window.confirm(tr('Apply this preset to ALL live records?'))) {
           return;
         }
 
@@ -3409,10 +3204,10 @@
             return;
           }
 
-          toast(L(
-            'Live preset applied to ' + res.applied + ' live(s).',
-            'Predefinição aplicada a ' + res.applied + ' live(s).'
-          )[LANG]);
+          toast(trf(
+            'Live preset applied to {count} live(s).',
+            { count: res.applied }
+          ));
           loadState();
         });
       };
@@ -3576,10 +3371,7 @@
       };
       cb.setAttribute(
         'aria-label',
-        L(
-          'Select ' + hubName,
-          'Selecionar ' + hubName
-        )[LANG]
+        trf('Select {name}', { name: hubName })
       );
 
       var title = document.createElement('div');
@@ -3665,10 +3457,7 @@
       var empty = document.createElement('p');
       empty.className = 'muted';
       empty.style.padding = '10px';
-      empty.textContent = L(
-        'No hubs match the current search or filter.',
-        'Nenhum hub corresponde à pesquisa ou filtro atual.'
-      )[LANG];
+      empty.textContent = tr('No hubs match the current search or filter.');
       el.appendChild(empty);
     }
   }
@@ -3774,10 +3563,7 @@
       presetLab.style.display = 'block';
       presetLab.style.fontSize = '12px';
       presetLab.style.marginBottom = '4px';
-      presetLab.textContent = L(
-        'Apply hub preset',
-        'Aplicar predefinição de hub'
-      )[LANG];
+      presetLab.textContent = tr('Apply hub preset');
       presetRow.appendChild(presetLab);
 
       var presetWrap = document.createElement('div');
@@ -3789,7 +3575,7 @@
       presetSelect.id = 'apply-hub-preset';
       presetSelect.setAttribute(
         'aria-label',
-        L('Apply hub preset', 'Aplicar predefinição de hub')[LANG]
+        tr('Apply hub preset')
       );
       hubPresetList.forEach(function (preset) {
         var option = document.createElement('option');
@@ -3801,7 +3587,7 @@
 
       var presetButton = document.createElement('button');
       presetButton.type = 'button';
-      presetButton.textContent = L('Apply', 'Aplicar')[LANG];
+      presetButton.textContent = tr('Apply');
       presetButton.onclick = function () {
         api('/api/hub/preset', {
           context: hub.context,
@@ -3812,10 +3598,7 @@
             return;
           }
 
-          toast(L(
-            'Hub preset applied.',
-            'Predefinição de hub aplicada.'
-          )[LANG]);
+          toast(tr('Hub preset applied.'));
           loadState();
         });
       };
@@ -3823,15 +3606,9 @@
 
       var allButton = document.createElement('button');
       allButton.type = 'button';
-      allButton.textContent = L(
-        'Apply to all hubs',
-        'Aplicar a todos os hubs'
-      )[LANG];
+      allButton.textContent = tr('Apply to all hubs');
       allButton.onclick = function () {
-        if (!window.confirm(L(
-          'Apply this preset to ALL hubs?',
-          'Aplicar esta predefinição a TODOS os hubs?'
-        )[LANG])) {
+        if (!window.confirm(tr('Apply this preset to ALL hubs?'))) {
           return;
         }
 
@@ -3846,10 +3623,10 @@
             return;
           }
 
-          toast(L(
-            'Hub preset applied to ' + res.applied + ' hub(s).',
-            'Predefinição aplicada a ' + res.applied + ' hub(s).'
-          )[LANG]);
+          toast(trf(
+            'Hub preset applied to {count} hub(s).',
+            { count: res.applied }
+          ));
           loadState();
         });
       };
@@ -3861,9 +3638,7 @@
 
     HUB_SECTIONS.forEach(function (sec) {
       var h = document.createElement('h3');
-      h.textContent =
-        HUB_SECTION_LABELS[sec][LANG] ||
-        HUB_SECTION_LABELS[sec].en;
+      h.textContent = tr(HUB_SECTION_LABELS[sec]);
       pane.appendChild(h);
 
       HUB_FIELDS.forEach(function (f) {
@@ -3874,8 +3649,7 @@
           'frow' + (f.full ? ' frow-full' : '');
 
         var lab = document.createElement('label');
-        lab.textContent =
-          f.label[LANG] || f.label.en;
+        lab.textContent = optionLabel(f.label);
         row.appendChild(lab);
 
         var input = makeFieldInput(
@@ -3926,18 +3700,12 @@
     if (!missing) { return; }
 
     var text = document.createElement('span');
-    text.textContent = L(
-      'No API key configured — channel monitoring is disabled.',
-      'Nenhuma API Key configurada — a monitorização de canais está desativada.'
-    )[LANG];
+    text.textContent = tr('No API key configured — channel monitoring is disabled.');
     el.appendChild(text);
 
     var button = document.createElement('button');
     button.type = 'button';
-    button.textContent = L(
-      'Configure API key',
-      'Configurar API key'
-    )[LANG];
+    button.textContent = tr('Configure API key');
     button.onclick = goToGlobalsAndFocusKey;
     el.appendChild(button);
   }
@@ -3959,10 +3727,7 @@
 
     var hint = document.createElement('p');
     hint.className = 'muted';
-    hint.textContent = L(
-      'Runtime information and recent errors. Use Copy diagnostics when reporting an issue.',
-      'Informação de runtime e erros recentes. Use Copiar diagnósticos ao reportar um problema.'
-    )[LANG];
+    hint.textContent = tr('Runtime information and recent errors. Use Copy diagnostics when reporting an issue.');
     pane.appendChild(hint);
 
     var channelErrors = (state.channels || [])
@@ -3976,25 +3741,25 @@
       });
 
     var rows = [
-      [L('Plugin version', 'Versão do plugin')[LANG], meta.version || '?'],
-      [L('Build', 'Build')[LANG], meta.build || '?'],
-      [L('Platform', 'Plataforma')[LANG],
+      [tr('Plugin version'), meta.version || '?'],
+      [tr('Build'), meta.build || '?'],
+      [tr('Platform'),
         (meta.platform || '?') + ' / ' + (meta.arch || '?')],
-      [L('Node', 'Node')[LANG], meta.node || '?'],
-      [L('Uptime', 'Tempo ativo')[LANG], fmtUptime(meta.uptimeSeconds)],
-      [L('API key', 'API Key')[LANG],
+      [tr('Node'), meta.node || '?'],
+      [tr('Uptime'), fmtUptime(meta.uptimeSeconds)],
+      [tr('API key'),
         meta.apiKeySet
-          ? L('configured', 'configurada')[LANG]
-          : L('missing', 'em falta')[LANG]],
-      [L('Channels', 'Canais')[LANG], String((state.channels || []).length)],
-      [L('Lives', 'Lives')[LANG], String((state.lives || []).length)],
-      [L('Hubs', 'Hubs')[LANG], String((state.hubs || []).length)],
-      [L('Database', 'Base de dados')[LANG], fmtBytes(meta.dbBytes)],
-      [L('Blobs', 'Blobs')[LANG],
+          ? tr('configured')
+          : tr('missing')],
+      [tr('Channels'), String((state.channels || []).length)],
+      [tr('Lives'), String((state.lives || []).length)],
+      [tr('Hubs'), String((state.hubs || []).length)],
+      [tr('Database'), fmtBytes(meta.dbBytes)],
+      [tr('Blobs'),
         meta.blobs
           ? meta.blobs.files + ' · ' + fmtBytes(meta.blobs.bytes)
           : '-'],
-      [L('Errors', 'Erros')[LANG],
+      [tr('Errors'),
         String(channelErrors.length + liveErrors.length)]
     ];
 
@@ -4015,7 +3780,7 @@
 
     if (channelErrors.length) {
       var h3 = document.createElement('h3');
-      h3.textContent = L('Channel errors', 'Erros de canais')[LANG];
+      h3.textContent = tr('Channel errors');
       pane.appendChild(h3);
 
       channelErrors.forEach(function (ch) {
@@ -4036,7 +3801,7 @@
 
     if (liveErrors.length) {
       var h4 = document.createElement('h3');
-      h4.textContent = L('Live errors', 'Erros de lives')[LANG];
+      h4.textContent = tr('Live errors');
       pane.appendChild(h4);
 
       liveErrors.forEach(function (lv) {
@@ -4053,10 +3818,7 @@
     }
 
     var copy = document.createElement('button');
-    copy.textContent = L(
-      'Copy diagnostics',
-      'Copiar diagnósticos'
-    )[LANG];
+    copy.textContent = tr('Copy diagnostics');
     copy.style.marginTop = '14px';
 
     copy.onclick = function () {
@@ -4089,10 +3851,7 @@
       var text = JSON.stringify(payload, null, 2);
 
       var done = function () {
-        toast(L(
-          'Diagnostics copied.',
-          'Diagnósticos copiados.'
-        )[LANG]);
+        toast(tr('Diagnostics copied.'));
       };
 
       var fallback = function () {
@@ -4239,10 +3998,7 @@
     if (!presets.length) {
       var empty = document.createElement('option');
       empty.value = '';
-      empty.textContent = L(
-        'No presets',
-        'Sem predefinições'
-      )[LANG];
+      empty.textContent = tr('No presets');
       select.appendChild(empty);
       select.disabled = true;
       updateBulkBar(kind);
@@ -4329,11 +4085,10 @@
     el.setAttribute(
       'aria-label',
       f
-        ? L(
-            'Bulk value for ' + fieldLabel(f),
-            'Valor em massa para ' + fieldLabel(f)
-          )[LANG]
-        : L('Bulk value', 'Valor em massa')[LANG]
+        ? trf('Bulk value for {name}', {
+            name: fieldLabel(f)
+          })
+        : tr('Bulk value')
     );
     wrap.appendChild(el);
   }
@@ -4358,10 +4113,7 @@
     });
 
     chain.then(function () {
-      toast(L(
-        'Bulk edit undone.',
-        'Edição em massa desfeita.'
-      )[LANG]);
+      toast(tr('Bulk edit undone.'));
 
       loadState();
     });
@@ -4396,14 +4148,19 @@
 
     var label = f ? fieldLabel(f) : fieldKey;
     var display = raw === ''
-      ? L('(empty)', '(vazio)')[LANG]
+      ? tr('(empty)')
       : raw;
-    var noun = d.noun()[LANG];
+    var noun = tr(d.noun());
 
-    if (!window.confirm(L(
-      'Apply "' + label + '" = "' + display + '" to ' + keys.length + ' ' + noun + '?',
-      'Aplicar "' + label + '" = "' + display + '" a ' + keys.length + ' ' + noun + '?'
-    )[LANG])) {
+    if (!window.confirm(trf(
+      'Apply "{label}" = "{value}" to {count} {noun}?',
+      {
+        label: label,
+        value: display,
+        count: keys.length,
+        noun: noun
+      }
+    ))) {
       return;
     }
 
@@ -4475,7 +4232,7 @@
       toastAction(
         done + ' ' + t('bulkDone') +
         (failed ? ', ' + failed + ' ' + t('bulkFail') : ''),
-        L('Undo', 'Desfazer')[LANG],
+        tr('Undo'),
         function () {
           undoBulk(kind, undo);
         },
@@ -4578,19 +4335,16 @@
       button.className = kind === defaultsKind ? 'active' : '';
       button.textContent =
         kind === 'live'
-          ? L('Lives', 'Lives')[LANG]
+          ? tr('Lives')
           : kind === 'hub'
-            ? L('Hubs', 'Hubs')[LANG]
-            : L('Channels', 'Canais')[LANG];
+            ? tr('Hubs')
+            : tr('Channels');
     });
 
     var newButton = document.getElementById('preset-new');
 
     if (newButton) {
-      newButton.textContent = L(
-        '+ New preset',
-        '+ Nova predefinição'
-      )[LANG];
+      newButton.textContent = tr('+ New preset');
     }
 
     var presets = presetsForKind();
@@ -4599,10 +4353,7 @@
       var empty = document.createElement('p');
       empty.className = 'muted';
       empty.style.padding = '10px';
-      empty.textContent = L(
-        'No presets yet.',
-        'Ainda não há predefinições.'
-      )[LANG];
+      empty.textContent = tr('No presets yet.');
       list.appendChild(empty);
       return;
     }
@@ -4622,7 +4373,7 @@
         var badge = document.createElement('span');
         badge.className = 'count';
         badge.style.color = '#6fdc8c';
-        badge.textContent = L('Active', 'Ativa')[LANG];
+        badge.textContent = tr('Active');
         div.appendChild(badge);
       }
 
@@ -4645,10 +4396,7 @@
     if (!preset) {
       var p = document.createElement('p');
       p.className = 'muted';
-      p.textContent = L(
-        'Select a preset on the left.',
-        'Selecione uma predefinição à esquerda.'
-      )[LANG];
+      p.textContent = tr('Select a preset on the left.');
       pane.appendChild(p);
       return;
     }
@@ -4668,7 +4416,7 @@
       var active = document.createElement('span');
       active.className = 'badge';
       active.style.color = '#6fdc8c';
-      active.textContent = L('Active', 'Ativa')[LANG];
+      active.textContent = tr('Active');
       head.appendChild(active);
     }
 
@@ -4697,10 +4445,10 @@
     if (preset.name !== activePresetName()) {
       actionButton(
         defaultsKind === 'live'
-          ? L('Use for new lives', 'Usar para lives novas')[LANG]
+          ? tr('Use for new lives')
           : defaultsKind === 'hub'
-            ? L('Use for new hubs', 'Usar para hubs novos')[LANG]
-            : L('Use for new channels', 'Usar para canais novos')[LANG],
+            ? tr('Use for new hubs')
+            : tr('Use for new channels'),
         function () {
           api('/api/defaults/active', {
             kind: defaultsKind,
@@ -4718,10 +4466,10 @@
     }
 
     actionButton(
-      L('Duplicate', 'Duplicar')[LANG],
+      tr('Duplicate'),
       function () {
         var name = window.prompt(
-          L('Name for the copy:', 'Nome da cópia:')[LANG],
+          tr('Name for the copy:'),
           preset.name + ' copy'
         );
 
@@ -4744,10 +4492,10 @@
     );
 
     actionButton(
-      L('Rename', 'Renomear')[LANG],
+      tr('Rename'),
       function () {
         var name = window.prompt(
-          L('New name:', 'Novo nome:')[LANG],
+          tr('New name:'),
           preset.name
         );
 
@@ -4770,14 +4518,11 @@
     );
 
     actionButton(
-      L('Delete', 'Eliminar')[LANG],
+      tr('Delete'),
       function () {
         if (
           !window.confirm(
-            L(
-              'Delete this preset?',
-              'Eliminar esta predefinição?'
-            )[LANG]
+            tr('Delete this preset?')
           )
         ) {
           return;
@@ -4867,10 +4612,7 @@
     if (defaultsKind === 'live') {
       var liveFieldset = document.createElement('fieldset');
       var liveLegend = document.createElement('legend');
-      liveLegend.textContent = L(
-        'Live preset fields',
-        'Campos da predefinição de live'
-      )[LANG];
+      liveLegend.textContent = tr('Live preset fields');
       liveFieldset.appendChild(liveLegend);
 
       LIVE_PRESET_FIELDS.forEach(function (f) {
@@ -4881,10 +4623,7 @@
     } else if (defaultsKind === 'hub') {
       var hubFieldset = document.createElement('fieldset');
       var hubLegend = document.createElement('legend');
-      hubLegend.textContent = L(
-        'Hub preset fields',
-        'Campos da predefinição de hub'
-      )[LANG];
+      hubLegend.textContent = tr('Hub preset fields');
       hubFieldset.appendChild(hubLegend);
 
       HUB_PRESET_FIELDS.forEach(function (f) {
@@ -4968,7 +4707,7 @@
     .getElementById('preset-new')
     .onclick = function () {
       var name = window.prompt(
-        L('Name for the new preset:', 'Nome da nova predefinição:')[LANG],
+        tr('Name for the new preset:'),
         ''
       );
 
@@ -5125,12 +4864,12 @@
           return;
         }
 
-        var noun = d.noun()[LANG];
+        var noun = tr(d.noun());
 
-        toast(L(
-          'Preset applied to ' + res.applied + ' ' + noun + '.',
-          'Predefinição aplicada a ' + res.applied + ' ' + noun + '.'
-        )[LANG]);
+        toast(trf(
+          'Preset applied to {count} {noun}.',
+          { count: res.applied, noun: noun }
+        ));
 
         loadState();
       });

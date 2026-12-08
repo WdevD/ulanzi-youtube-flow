@@ -89,9 +89,7 @@
       button.className = "uspi-item-value";
       button.style.width = "100%";
       button.style.cursor = "pointer";
-      button.textContent = (navigator.language || "").toLowerCase().startsWith("pt")
-        ? "Abrir GUI de configuração"
-        : "Open configuration GUI";
+      button.textContent = "Open configuration GUI";
 
       button.addEventListener("click", () => {
         $UD.sendToPlugin({
@@ -154,8 +152,6 @@
     const MAC_ONLY_FIELDS = new Set(["videoQuality", "autoLike", "globalSafariWindow"]);
 
     const isMacHost = /Mac/i.test(navigator.platform || navigator.userAgent || "");
-
-    const isPortuguese = (navigator.language || "").toLowerCase().startsWith("pt");
 
     const ADVANCED_KEY = "ytflow-advanced-open";
 
@@ -237,8 +233,8 @@
       });
 
       const keyInput = form.elements["globalApiKey"];
-      const base = isPortuguese ? "Configurações globais" : "Global settings";
-      const missingText = isPortuguese ? " — API key em falta" : " — API key missing";
+      const base = "Global settings";
+      const missingText = " — API key missing";
 
       function updateSummary() {
         const typed = keyInput ? String(keyInput.value || "").trim() : "";
@@ -294,7 +290,7 @@
       const summary = document.createElement("summary");
       summary.style.cursor = "pointer";
       summary.style.fontSize = "12px";
-      summary.textContent = isPortuguese ? "Opções avançadas" : "Advanced options";
+      summary.textContent = "Advanced options";
       details.appendChild(summary);
 
       const body = document.createElement("div");
@@ -304,9 +300,8 @@
         const note = document.createElement("p");
         note.style.fontSize = "11px";
         note.style.color = "#c9a227";
-        note.textContent = isPortuguese
-          ? "Windows: velocidade e fullscreen funcionam; qualidade e auto-like são exclusivos do macOS."
-          : "Windows: speed and fullscreen work; quality and auto-like are macOS-only.";
+        note.textContent =
+          "Windows: speed and fullscreen work; quality and auto-like are macOS-only.";
         body.appendChild(note);
       }
 
@@ -985,13 +980,12 @@
     });
 
     /*
-     * Respostas do serviço principal.
-     * ATENÇÃO: mensagens main → PI chegam
-     * embrulhadas em message.payload (mesmo
-     * formato das mensagens PI → main) —
-     * por isso o unwrap abaixo, que aceita
-     * message.type no topo OU em payload/
-     * param/data.
+     * Main-service responses.
+     * NOTE: main → PI messages arrive wrapped in
+     * message.payload (same shape as PI → main),
+     * hence the unwrap below, which accepts
+     * message.type at the top level OR inside
+     * payload/param/data.
      */
     function unwrapMessage(message) {
       if (!message) {
@@ -1175,7 +1169,7 @@
         });
       }
     }
-    /* fim do loader de imagem */
+    /* end of the image loader */
 
     form.addEventListener("change", (event) => {
       const name = event.target.name;
