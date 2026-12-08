@@ -21,8 +21,8 @@ knobs: unwatched videos, LIVE state, thumbnails, and quick access to the latest 
 - Configurable active hours/days, refresh interval and learned publish windows.
 - Shorts and keyword filtering.
 - Optional macOS automation: playback speed, video quality, auto-like and fullscreen.
-- Local web configuration GUI (System/Light/Dark theme, per-field help), opened directly from the
-  Property Inspector.
+- Local web configuration GUI (System/Light/Dark theme, per-field help, channel avatars, inline
+  validation and bulk undo), opened directly from the Property Inspector.
 
 ---
 

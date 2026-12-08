@@ -429,6 +429,46 @@
   }
 
   header .controls { gap: 10px; }
+
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .save-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--hover);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  .save-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .save-status.saving { color: var(--warn); }
+  .save-status.saved { color: var(--ok); }
+  .save-status.error { color: var(--err); }
+  .save-status.invalid { color: var(--warn); }
+
+  @media (max-width: 760px) {
+    .save-status {
+      display: none;
+    }
+  }
   header .controls button,
   header .controls select { height: 32px; }
 
@@ -837,6 +877,81 @@
 
   .ch-item .name { font-weight: 500; }
 
+  .avatar-wrap {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+  }
+
+  .avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: var(--panel2);
+    border: 1px solid var(--border-soft);
+  }
+
+  .avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+
+  .avatar-wrap .dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    border: 2px solid var(--panel);
+  }
+
+  .detail-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .detail-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .detail-avatar {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--border-soft);
+  }
+
+  .hub-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hub-head .avatar-wrap,
+  .hub-head .avatar {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+
+  .hub-text {
+    min-width: 0;
+    flex: 1;
+  }
+
   .ch-item.hub-item {
     display: block;
     padding: 8px 10px;
@@ -897,9 +1012,17 @@
 <body>
 
 <header>
-  <h1>YouTube Flow Config</h1>
+  <div class="header-title">
+    <h1>YouTube Flow Config</h1>
+    <span
+      id="save-status"
+      class="save-status"
+      aria-live="polite"
+      hidden
+    ></span>
+  </div>
   <div class="controls">
-    <button id="btn-refresh" title="Refresh">&#8635;</button>
+    <button id="btn-refresh" title="Refresh" aria-label="Refresh">&#8635;</button>
     <select id="theme-select" title="Theme" aria-label="Theme">
       <option value="system" data-i18n="themeSystem">System</option>
       <option value="dark" data-i18n="themeDark">Dark</option>
@@ -914,13 +1037,13 @@
 
 <div id="api-warning" class="api-warning" hidden></div>
 
-<nav>
-  <button data-tab="channels" class="active" data-i18n="tabChannels">Channels</button>
-  <button data-tab="lives" data-i18n="tabLives">Lives</button>
-  <button data-tab="hubs" data-i18n="tabHubs">Hubs</button>
-  <button data-tab="globals" data-i18n="tabGlobals">Globals</button>
-  <button data-tab="defaults" data-i18n="tabDefaults">Defaults</button>
-  <button data-tab="diagnostics" data-i18n="tabDiagnostics">Diagnostics</button>
+<nav role="tablist" aria-label="Sections">
+  <button data-tab="channels" class="active" role="tab" aria-selected="true" data-i18n="tabChannels">Channels</button>
+  <button data-tab="lives" role="tab" aria-selected="false" data-i18n="tabLives">Lives</button>
+  <button data-tab="hubs" role="tab" aria-selected="false" data-i18n="tabHubs">Hubs</button>
+  <button data-tab="globals" role="tab" aria-selected="false" data-i18n="tabGlobals">Globals</button>
+  <button data-tab="defaults" role="tab" aria-selected="false" data-i18n="tabDefaults">Defaults</button>
+  <button data-tab="diagnostics" role="tab" aria-selected="false" data-i18n="tabDiagnostics">Diagnostics</button>
 </nav>
 
 <main>
@@ -933,7 +1056,7 @@
           <span id="filter-value-wrap">
             <input id="filter-value" data-i18n-ph="bulkValuePh" placeholder="value">
           </span>
-          <button id="filter-clear" title="Clear filter">&#10005;</button>
+          <button id="filter-clear" title="Clear filter" aria-label="Clear filter">&#10005;</button>
         </div>
         <div id="list-header">
           <label>
@@ -1011,7 +1134,7 @@
   <span id="bulk-status" class="muted"></span>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -1545,9 +1668,40 @@
   var state = null;
   var selectedKey = null;
   var selectedSet = {};
+  var lastBulkUndo = null;
   var selectedHubContext = null;
 
+  var saveStatusTimer = null;
+
+  function setSaveStatus(state, message) {
+    var el = document.getElementById('save-status');
+    if (!el) { return; }
+
+    if (saveStatusTimer) {
+      clearTimeout(saveStatusTimer);
+      saveStatusTimer = null;
+    }
+
+    if (!state) {
+      el.hidden = true;
+      el.textContent = '';
+      el.className = 'save-status';
+      return;
+    }
+
+    el.hidden = false;
+    el.className = 'save-status ' + state;
+    el.textContent = message;
+
+    if (state === 'saved') {
+      saveStatusTimer = setTimeout(function () {
+        setSaveStatus(null);
+      }, 2500);
+    }
+  }
+
   function api(path, body) {
+    var isWrite = Boolean(body);
     var opts = {
       method: body ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json' }
@@ -1557,9 +1711,44 @@
       opts.body = JSON.stringify(body);
     }
 
-    return fetch(path, opts).then(function (r) {
-      return r.json();
-    });
+    if (isWrite) {
+      setSaveStatus(
+        'saving',
+        L('Saving...', 'A guardar...')[LANG]
+      );
+    }
+
+    return fetch(path, opts)
+      .then(function (r) {
+        return r.json();
+      })
+      .then(function (data) {
+        if (isWrite) {
+          if (data && data.ok === false) {
+            setSaveStatus(
+              'error',
+              L('Save failed', 'Falha ao guardar')[LANG]
+            );
+          } else {
+            setSaveStatus(
+              'saved',
+              L('All changes saved', 'Tudo guardado')[LANG]
+            );
+          }
+        }
+
+        return data;
+      })
+      .catch(function (error) {
+        if (isWrite) {
+          setSaveStatus(
+            'error',
+            L('Save failed', 'Falha ao guardar')[LANG]
+          );
+        }
+
+        throw error;
+      });
   }
 
   function toast(msg, isError) {
@@ -1574,6 +1763,35 @@
     toast._t = setTimeout(function () {
       el.style.display = 'none';
     }, 3000);
+  }
+
+  function toastAction(msg, actionLabel, actionFn, isError) {
+    var el = document.getElementById('toast');
+    el.textContent = '';
+
+    var span = document.createElement('span');
+    span.textContent = msg;
+    el.appendChild(span);
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = actionLabel;
+    button.style.marginLeft = '10px';
+    button.onclick = function () {
+      el.style.display = 'none';
+      actionFn();
+    };
+    el.appendChild(button);
+
+    el.style.borderColor = isError
+      ? 'var(--err)'
+      : 'var(--ok)';
+    el.style.display = 'block';
+
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () {
+      el.style.display = 'none';
+    }, 8000);
   }
 
   /* ------------------------------------------------------------ */
@@ -1666,6 +1884,13 @@
     if (bs.length) { return 'dot stale'; }
 
     return 'dot';
+  }
+
+  function avatarUrl(key, version) {
+    return '/api/channel/avatar?key=' +
+      encodeURIComponent(key) +
+      '&v=' +
+      encodeURIComponent(version || 0);
   }
 
   function bindingText(bs) {
@@ -1974,8 +2199,63 @@
         count.textContent =
           ch.meta.unwatchedCount + ' New';
 
+        var avatarWrap = document.createElement('span');
+        avatarWrap.className = 'avatar-wrap';
+
+        var placeholder = document.createElement('span');
+        placeholder.className = 'avatar avatar-placeholder';
+        placeholder.textContent =
+          String(ch.channelName || ch.channelId || '?')
+            .trim()
+            .charAt(0)
+            .toUpperCase();
+        avatarWrap.appendChild(placeholder);
+
+        if (ch.meta.avatar) {
+          var avatar = document.createElement('img');
+          avatar.className = 'avatar';
+          avatar.alt = '';
+          avatar.loading = 'lazy';
+          avatar.src = avatarUrl(
+            ch.key,
+            ch.meta.avatarVersion
+          );
+          avatar.onload = function () {
+            placeholder.style.display = 'none';
+          };
+          avatar.onerror = function () {
+            avatar.remove();
+            placeholder.style.display = 'flex';
+          };
+          avatarWrap.insertBefore(
+            avatar,
+            placeholder
+          );
+        }
+
+        avatarWrap.appendChild(dot);
+
+        cb.setAttribute(
+          'aria-label',
+          L(
+            'Select ' + (ch.channelName || ch.channelId),
+            'Selecionar ' + (ch.channelName || ch.channelId)
+          )[LANG]
+        );
+
+        div.tabIndex = 0;
+        div.setAttribute('role', 'button');
+        div.setAttribute(
+          'aria-label',
+          ch.channelName || ch.channelId
+        );
+        div.setAttribute(
+          'aria-pressed',
+          ch.key === selectedKey ? 'true' : 'false'
+        );
+
         div.appendChild(cb);
-        div.appendChild(dot);
+        div.appendChild(avatarWrap);
         div.appendChild(name);
         div.appendChild(count);
 
@@ -1983,6 +2263,13 @@
           selectedKey = ch.key;
           renderList();
           renderDetail();
+        };
+
+        div.onkeydown = function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            div.click();
+          }
         };
 
         list.appendChild(div);
@@ -2257,6 +2544,14 @@
       row.appendChild(error);
     }
     error.textContent = message;
+
+    setSaveStatus(
+      'invalid',
+      L(
+        'Unsaved changes',
+        'Alterações por guardar'
+      )[LANG]
+    );
   }
 
   function decorateFieldInfo(root) {
@@ -2475,9 +2770,24 @@
       return;
     }
 
+    var head = document.createElement('div');
+    head.className = 'detail-head';
+
+    if (ch.meta.avatar) {
+      var detailAvatar = document.createElement('img');
+      detailAvatar.className = 'detail-avatar';
+      detailAvatar.alt = '';
+      detailAvatar.src = avatarUrl(
+        ch.key,
+        ch.meta.avatarVersion
+      );
+      head.appendChild(detailAvatar);
+    }
+
     var h2 = document.createElement('h2');
     h2.textContent = ch.channelName || ch.channelId;
-    pane.appendChild(h2);
+    head.appendChild(h2);
+    pane.appendChild(head);
 
     var sub = document.createElement('div');
     sub.className = 'muted';
@@ -2728,10 +3038,30 @@
         div.appendChild(name);
         div.appendChild(count);
 
+        div.tabIndex = 0;
+        div.setAttribute('role', 'button');
+        div.setAttribute(
+          'aria-label',
+          lv.videoTitle || lv.liveUrl
+        );
+        div.setAttribute(
+          'aria-pressed',
+          lv.key === selectedLiveKey
+            ? 'true'
+            : 'false'
+        );
+
         div.onclick = function () {
           selectedLiveKey = lv.key;
           renderLiveList();
           renderLiveDetail();
+        };
+
+        div.onkeydown = function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            div.click();
+          }
         };
 
         list.appendChild(div);
@@ -3031,18 +3361,71 @@
         (h.controller === 'dial'
           ? t('hubControllerDial')
           : t('hubControllerKey'));
-      d.appendChild(title);
 
       var sub = document.createElement('div');
       sub.className = 'hub-sub';
       sub.textContent =
         h.channels + ' ' + t('hubChannelsCount');
-      d.appendChild(sub);
+
+      var head = document.createElement('div');
+      head.className = 'hub-head';
+
+      var avatarWrap = document.createElement('span');
+      avatarWrap.className = 'avatar-wrap';
+
+      var placeholder = document.createElement('span');
+      placeholder.className = 'avatar avatar-placeholder';
+      placeholder.textContent =
+        String(hubName || '?')
+          .replace(/[^a-z0-9]/gi, '')
+          .charAt(0)
+          .toUpperCase() || '?';
+      avatarWrap.appendChild(placeholder);
+
+      if (h.settings.hubIcon) {
+        var avatar = document.createElement('img');
+        avatar.className = 'avatar';
+        avatar.alt = '';
+        avatar.src = h.settings.hubIcon;
+        avatar.onload = function () {
+          placeholder.style.display = 'none';
+        };
+        avatar.onerror = function () {
+          avatar.remove();
+          placeholder.style.display = 'flex';
+        };
+        avatarWrap.insertBefore(avatar, placeholder);
+      }
+
+      head.appendChild(avatarWrap);
+
+      var textCol = document.createElement('div');
+      textCol.className = 'hub-text';
+      textCol.appendChild(title);
+      textCol.appendChild(sub);
+      head.appendChild(textCol);
+      d.appendChild(head);
+
+      d.tabIndex = 0;
+      d.setAttribute('role', 'button');
+      d.setAttribute(
+        'aria-pressed',
+        h.context === selectedHubContext
+          ? 'true'
+          : 'false'
+      );
 
       d.onclick = function () {
         selectedHubContext = h.context;
         renderHubList();
         renderHubDetail();
+      };
+
+      d.onkeydown = function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          d.click();
+        }
       };
 
       el.appendChild(d);
@@ -3689,6 +4072,33 @@
     wrap.appendChild(el);
   }
 
+  function undoBulk(undo) {
+    if (!undo) { return; }
+
+    var chain = Promise.resolve();
+
+    undo.previous.forEach(function (item) {
+      chain = chain.then(function () {
+        var fields = {};
+        fields[undo.fieldKey] = item.value;
+
+        return api('/api/channel', {
+          key: item.key,
+          fields: fields
+        });
+      });
+    });
+
+    chain.then(function () {
+      toast(L(
+        'Bulk edit undone.',
+        'Edição em massa desfeita.'
+      )[LANG]);
+
+      loadState();
+    });
+  }
+
   function applyBulk() {
     var keys = Object.keys(selectedSet);
     var fieldKey = document
@@ -3698,15 +4108,50 @@
       .getElementById('bulk-value')
       .value;
 
+    if (!keys.length) { return; }
+
     var f = FIELDS.find(function (x) {
       return x.key === fieldKey;
     });
+
+    if (f) {
+      var check = validateField(f, raw);
+
+      if (!check.ok) {
+        toast(check.message, true);
+        return;
+      }
+    }
+
+    var label = f ? fieldLabel(f) : fieldKey;
+    var display = raw === ''
+      ? L('(empty)', '(vazio)')[LANG]
+      : raw;
+
+    if (!window.confirm(L(
+      'Apply "' + label + '" = "' + display + '" to ' + keys.length + ' channel(s)?',
+      'Aplicar "' + label + '" = "' + display + '" a ' + keys.length + ' canal(is)?'
+    )[LANG])) {
+      return;
+    }
 
     var value = raw;
 
     if (f && f.type === 'number') {
       value = raw === '' ? '' : Number(raw);
     }
+
+    var previous = keys
+      .map(function (key) {
+        var ch = (state.channels || []).find(function (c) {
+          return c.key === key;
+        });
+
+        return ch
+          ? { key: key, value: ch.config[fieldKey] }
+          : null;
+      })
+      .filter(Boolean);
 
     var status = document.getElementById('bulk-status');
     var done = 0;
@@ -3747,9 +4192,21 @@
     });
 
     chain.then(function () {
-      toast(
+      var undo = {
+        fieldKey: fieldKey,
+        previous: previous
+      };
+
+      lastBulkUndo = undo;
+
+      toastAction(
         done + ' ' + t('bulkDone') +
-        (failed ? ', ' + failed + ' ' + t('bulkFail') : '')
+        (failed ? ', ' + failed + ' ' + t('bulkFail') : ''),
+        L('Undo', 'Desfazer')[LANG],
+        function () {
+          undoBulk(undo);
+        },
+        failed > 0
       );
 
       loadState();
@@ -4315,6 +4772,10 @@
           .querySelectorAll('nav button')
           .forEach(function (b) {
             b.className = '';
+            b.setAttribute(
+              'aria-selected',
+              b === btn ? 'true' : 'false'
+            );
           });
 
         btn.className = 'active';

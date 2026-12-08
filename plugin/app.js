@@ -8492,6 +8492,12 @@ function guiState() {
           historyImported: rec.historyImported,
           refreshAuto: rec.refreshMinutesAuto,
           quality: rec.qualityStatus || null,
+          avatar: Boolean(
+            rec.avatarUrl ||
+            rec.avatarBase64 ||
+            rec.avatarBlobOk
+          ),
+          avatarVersion: rec.avatarFetchedAt || 0,
           bindings: [...rec.bindings.values()].map(
             (b) => ({ ...b })
           )
@@ -8535,6 +8541,71 @@ async function handleGuiApi(req, res, pathname) {
     pathname === "/api/state"
   ) {
     jsonResponse(res, 200, guiState());
+    return true;
+  }
+
+  if (
+    req.method === "GET" &&
+    pathname === "/api/channel/avatar"
+  ) {
+    const query = new URL(
+      req.url,
+      "http://localhost"
+    ).searchParams;
+    const key = query.get("key");
+    const rec =
+      db.channels.get(key) ||
+      findRecord(key);
+
+    if (!rec) {
+      res.writeHead(404, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end("not found\n");
+      return true;
+    }
+
+    let data =
+      rec.avatarBase64 ||
+      readBlobFile(avatarBlobFile(rec));
+
+    if (!data) {
+      data = await avatarBase64(rec);
+    }
+
+    if (!data) {
+      res.writeHead(404, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end("not found\n");
+      return true;
+    }
+
+    const raw = String(data);
+    const match = raw.match(
+      /^data:(image\/[a-z0-9.+-]+);base64,/i
+    );
+    const mime = match
+      ? match[1]
+      : "image/jpeg";
+    const base64 = raw.replace(
+      /^data:[^,]+,/,
+      ""
+    );
+    const buffer = Buffer.from(
+      base64,
+      "base64"
+    );
+
+    res.writeHead(200, {
+      "Content-Type": mime,
+      "Content-Length": buffer.length,
+      "Cache-Control": "private, max-age=300",
+      "X-Content-Type-Options": "nosniff"
+    });
+    res.end(buffer);
     return true;
   }
 
