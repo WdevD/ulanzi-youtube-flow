@@ -5219,6 +5219,46 @@ async function renderHubIdle(view) {
 
   let entry = null;
 
+  if (view.hubButtonImage === "list") {
+    /*
+     * "First video": only the live or
+     * first NEW video the press would
+     * open. A watched fallback must never
+     * become the button image — with
+     * nothing live/new, use the configured
+     * image (or keep the Studio icon).
+     */
+    if (
+      view.hubLiveCount > 0 ||
+      view.hubStarCount > 0
+    ) {
+      entry = list[0] || null;
+    }
+
+    if (!entry) {
+      const sent =
+        await sendConfiguredImage(view);
+
+      const chosenTitle = sent
+        ? "no live/new — configured image"
+        : "no live/new — icon stays";
+
+      if (
+        view.hubImageLogged !==
+        chosenTitle
+      ) {
+        view.hubImageLogged =
+          chosenTitle;
+
+        log(
+          `hub button image: ${chosenTitle} [${view.context}]`
+        );
+      }
+
+      return;
+    }
+  }
+
   if (view.hubButtonImage === "new") {
     /*
      * "First new": only when there IS a
@@ -5258,10 +5298,6 @@ async function renderHubIdle(view) {
 
       return;
     }
-  }
-
-  if (!entry) {
-    entry = list[0];
   }
 
   /*
@@ -6915,6 +6951,14 @@ async function refreshHubChannels(view) {
       "error"
     )
   );
+
+  /*
+   * Refresh must also repaint the hub surface:
+   * after all channels are watched the button
+   * image falls back to the configured image
+   * instead of keeping a stale watched thumb.
+   */
+  await renderHubIdle(view);
 }
 
 async function runPressAction(message) {

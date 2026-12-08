@@ -1296,8 +1296,8 @@
       'Deteção LIVE padrão para novos hubs.'
     ),
     hubButtonImage: L(
-      'What the hub button shows: first video, first new video, or a custom image.',
-      'O que o botão do hub mostra: primeiro vídeo, primeiro novo ou imagem personalizada.'
+      'What the hub button shows: the live/first new video the button would open, the first new video only, or a custom image. With nothing live/new, the custom image is used or the Studio icon stays.',
+      'O que o botão do hub mostra: o vídeo ao vivo/novo que o botão abriria, apenas o primeiro novo ou uma imagem personalizada. Sem nada ao vivo/novo, usa a imagem personalizada ou mantém o ícone do Studio.'
     ),
     hubKnobPress: L(
       'What pressing the hub knob opens.',
@@ -1470,7 +1470,7 @@
     { key: 'hubButtonImage', type: 'select', section: 'Button display',
       label: L('Button image', 'Imagem do botão'),
       options: [
-        ['list', L('First video of the list (On press order)', 'Primeiro vídeo da lista (ordem do press)')],
+        ['list', L('First live/new video (On press order)', 'Primeiro vídeo ao vivo/novo (ordem do press)')],
         ['new', L('First new video (if any)', 'Primeiro vídeo novo (se houver)')],
         ['icon', L('Custom image', 'Imagem personalizada')]
       ] },
