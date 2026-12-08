@@ -43,6 +43,16 @@ import {
 
 import { fetchWithTimeout, mapPlaylistItem, throttleApi, youtube } from "./lib/youtube.js";
 
+import {
+  avatarBlobFile as avatarBlobFileLib,
+  hydrateRecordBlob as hydrateRecordBlobLib,
+  liveBlobFile as liveBlobFileLib,
+  readBlobFile as readBlobFileLib,
+  writeBlobFile as writeBlobFileLib
+} from "./lib/blobs.js";
+
+import { serializeDb as serializeDbLib } from "./lib/db-serialize.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -1199,78 +1209,11 @@ const SAVE_DEBOUNCE_MS = 1500;
 let saveDbTimer = null;
 let saveDbPending = false;
 
-// Função auxiliar segura para extrair entradas de bindings
-function safeBindingsEntries(bindings) {
-  if (!bindings) return [];
-  if (bindings instanceof Map) return [...bindings.entries()];
-  if (typeof bindings === "object") return Object.entries(bindings);
-  return [];
-}
-
 function serializeDb() {
-  const out = {};
-
-  for (const [key, rec] of db.channels) {
-    const {
-      timer,
-      inflight,
-      thumbCache,
-      avatarBase64,
-      avatarBlobOk,
-      qualityStatus,
-      ...serializable
-    } = rec;
-
-    /*
-     * Blobs live in BLOBS_DIR. Only fall
-     * back to embedding the base64 when the
-     * blob could not be persisted (e.g. disk
-     * error), so no image is ever lost.
-     */
-    if (avatarBase64 && !avatarBlobOk) {
-      serializable.avatarBase64 = avatarBase64;
-    }
-
-    out[key] = {
-      ...serializable,
-      watched: [...capWatched(rec.watched, MAX_WATCHED)],
-      consumers: {},
-      bindings: Object.fromEntries(
-        safeBindingsEntries(rec.bindings).map(([ctx, b]) => [ctx, { ...b, seen: false }])
-      )
-    };
-  }
-
-  const livesOut = {};
-
-  for (const [key, rec] of db.lives) {
-    const { timer, inflight, thumbBase64, thumbBlobOk, ...serializable } = rec;
-
-    if (thumbBase64 && !thumbBlobOk) {
-      serializable.thumbBase64 = thumbBase64;
-    }
-
-    livesOut[key] = {
-      ...serializable,
-      consumers: {},
-      bindings: Object.fromEntries(
-        safeBindingsEntries(rec.bindings).map(([ctx, b]) => [ctx, { ...b, seen: false }])
-      )
-    };
-  }
-
-  return JSON.stringify(
-    {
-      version: 2,
-      migrated: db.migrated,
-      hubIcons: db.hubIcons,
-      hubs: db.hubs,
-      channels: out,
-      lives: livesOut
-    },
-    null,
-    2
-  );
+  return serializeDbLib(db, {
+    capWatched,
+    maxWatched: MAX_WATCHED
+  });
 }
 
 let dbWriteRunning = false;
@@ -2931,73 +2874,24 @@ async function getVideoDetails(rec, videos) {
   return { liveVideo, shorts, upcoming };
 }
 
-function blobFile(prefix, key) {
-  const digest = crypto
-    .createHash("sha1")
-    .update(String(key || "unknown"))
-    .digest("hex");
-
-  return path.join(BLOBS_DIR, `${prefix}-${digest}.b64`);
-}
-
 function avatarBlobFile(rec) {
-  return blobFile("avatar", rec.avatarUrl || recordKey(rec));
+  return avatarBlobFileLib(rec, BLOBS_DIR, recordKey(rec));
 }
 
 function liveBlobFile(rec) {
-  return blobFile("live", rec.videoId || rec.liveUrl);
+  return liveBlobFileLib(rec, BLOBS_DIR);
 }
 
 function readBlobFile(file) {
-  try {
-    return fs.readFileSync(file, "utf8");
-  } catch (_) {
-    return null;
-  }
+  return readBlobFileLib(file);
 }
 
-/*
- * One-time migration: older DB versions
- * embedded the base64 in db.json. Move it
- * to BLOBS_DIR and remember whether the
- * blob is safely persisted, so serialization
- * can keep the fallback only if it is not.
- */
 function hydrateRecordBlob(rec, file, field, flag) {
-  if (rec[field]) {
-    try {
-      fs.writeFileSync(file, rec[field], "utf8");
-      rec[flag] = true;
-      return true;
-    } catch (error) {
-      rec[flag] = false;
-
-      log(`blob migration failed (${path.basename(file)}): ${error.message}`, "error");
-
-      return false;
-    }
-  }
-
-  const stored = readBlobFile(file);
-
-  if (stored) {
-    rec[field] = stored;
-    rec[flag] = true;
-  }
-
-  return false;
+  return hydrateRecordBlobLib(rec, file, field, flag, log);
 }
 
-async function writeBlobFile(file, base64) {
-  try {
-    await fs.promises.writeFile(file, base64, "utf8");
-
-    return true;
-  } catch (error) {
-    log(`blob write failed (${path.basename(file)}): ${error.message}`, "error");
-
-    return false;
-  }
+function writeBlobFile(file, base64) {
+  return writeBlobFileLib(file, base64, log);
 }
 
 /*
