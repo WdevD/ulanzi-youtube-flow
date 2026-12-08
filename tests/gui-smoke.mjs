@@ -15,200 +15,13 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const WebSocket = require("../com.ulanzi.YouTubeFlow.ulanziPlugin/node_modules/ws");
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PLUGIN = path.join(ROOT, "com.ulanzi.YouTubeFlow.ulanziPlugin");
+import { startFixtureServer } from "./gui-fixtures.mjs";
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function readLocale(lang) {
-  return JSON.parse(
-    fs.readFileSync(path.join(PLUGIN, "resources", "locales", `gui.${lang}.json`), "utf8")
-  );
-}
-
-function channelConfig() {
-  return {
-    refreshMinutes: 60,
-    activeHours: "",
-    activeDays: "",
-    videoCount: 30,
-    watchedDays: 90,
-    ignoreShorts: true,
-    shortsMaxMinutes: 3,
-    ignoreKeywords: "",
-    idleTitle: "",
-    dynamicWindows: true,
-    windowIntervalMin: 15,
-    checkLive: true,
-    displayMode: "unwatched",
-    pressAction: "open-unwatched",
-    livePriorityImage: true,
-    livePriorityOpen: false,
-    showCount: true,
-    navMode: "new-then-latest",
-    idleSeconds: 30,
-    playbackSpeed: 1,
-    videoQuality: "1080",
-    autoLike: false,
-    autoFullscreen: false,
-    browser: "system",
-    apiKeySet: false
-  };
-}
-
-function stateFixture() {
-  const now = Date.now();
-
-  return {
-    ok: true,
-    meta: {
-      version: "0.0.0-test",
-      build: "test",
-      platform: "darwin",
-      arch: "arm64",
-      node: "v20",
-      pid: 1,
-      uptimeSeconds: 1,
-      apiKeySet: true,
-      dbBytes: 0,
-      blobs: { files: 0, bytes: 0 }
-    },
-    globals: {
-      browser: "system",
-      safariWindow: "active",
-      hours: "",
-      days: "",
-      avatarDays: "30",
-      videoCount: "30",
-      watchedDays: "30",
-      liveOffline: "Offline",
-      apiKeySet: true
-    },
-    channels: [
-      {
-        key: "UC1",
-        channelId: "@alpha",
-        channelUC: "UC1",
-        channelName: "Alpha Channel",
-        managedBy: "action",
-        config: channelConfig(),
-        meta: {
-          unwatchedCount: 2,
-          videosCount: 3,
-          lastFetch: now,
-          lastError: null,
-          failCount: 0,
-          learned: "learning",
-          confidence: "low",
-          historyImported: true,
-          refreshAuto: false,
-          quality: null,
-          avatar: false,
-          avatarVersion: 0,
-          bindings: [{ position: "1_0", controller: "key", seen: true }],
-          scan: {
-            pages: 3,
-            shorts: 20,
-            upcoming: 0,
-            target: 30,
-            kept: 30,
-            capped: false,
-            at: now
-          }
-        }
-      }
-    ],
-    lives: [
-      {
-        key: "live1",
-        liveUrl: "https://www.youtube.com/watch?v=abcdefghijk",
-        videoId: "abcdefghijk",
-        videoTitle: "Live Channel",
-        config: {
-          idleTitle: "",
-          thumbMinutes: 60,
-          videoQuality: "1080",
-          autoFullscreen: false,
-          browser: "system"
-        },
-        meta: {
-          isOffline: false,
-          lastFetch: now,
-          lastError: null,
-          hasThumb: false,
-          bindings: [{ position: "2_0", controller: "key", seen: true }]
-        }
-      }
-    ],
-    hubs: [
-      {
-        context: "ctx___hub",
-        position: "3_0",
-        controller: "key",
-        channels: 1,
-        settings: {
-          hubChannels: "@alpha",
-          hubPress: "oldest-all",
-          hubIdleTitle: "News Hub",
-          idleSeconds: 30,
-          defVideoCount: 10,
-          defWatchedDays: 7,
-          defRefreshMinutes: 60,
-          defIgnoreShorts: true,
-          defCheckLive: true,
-          hubButtonImage: "list",
-          hubKnobPress: "screen",
-          hubIdleImage: "video",
-          hubIcon: ""
-        }
-      }
-    ]
-  };
-}
-
-function defaultsFixture() {
-  return {
-    ok: true,
-    active: "Channel default",
-    presets: [{ name: "Channel default", config: channelConfig() }],
-    activeLive: "Live default",
-    livePresets: [
-      {
-        name: "Live default",
-        config: {
-          idleTitle: "",
-          thumbMinutes: 60,
-          videoQuality: "1080",
-          autoFullscreen: false,
-          browser: "system"
-        }
-      }
-    ],
-    activeHub: "Hub default",
-    hubPresets: [
-      {
-        name: "Hub default",
-        config: {
-          hubPress: "oldest-all",
-          hubIdleTitle: "",
-          idleSeconds: 30,
-          defVideoCount: 10,
-          defWatchedDays: 7,
-          defRefreshMinutes: 60,
-          defIgnoreShorts: true,
-          defCheckLive: true,
-          hubButtonImage: "list",
-          hubKnobPress: "screen",
-          hubIdleImage: "video"
-        }
-      }
-    ]
-  };
-}
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -217,74 +30,6 @@ function freePort() {
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address();
       server.close(() => resolve(port));
-    });
-  });
-}
-
-function startFixtureServer(posts) {
-  const guiHtml = fs.readFileSync(path.join(PLUGIN, "gui.html"), "utf8");
-  const locales = {
-    en: readLocale("en"),
-    pt_PT: readLocale("pt_PT"),
-    pt_BR: readLocale("pt_BR")
-  };
-
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url, "http://127.0.0.1");
-    const send = (status, data) => {
-      res.writeHead(status, {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store"
-      });
-      res.end(JSON.stringify(data));
-    };
-
-    if (req.method === "GET" && url.pathname === "/") {
-      res.writeHead(200, {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store"
-      });
-      res.end(guiHtml);
-      return;
-    }
-
-    if (req.method === "GET" && url.pathname === "/api/locales") {
-      send(200, { ok: true, locales });
-      return;
-    }
-
-    if (req.method === "GET" && url.pathname === "/api/state") {
-      send(200, stateFixture());
-      return;
-    }
-
-    if (req.method === "GET" && url.pathname === "/api/defaults") {
-      send(200, defaultsFixture());
-      return;
-    }
-
-    if (req.method === "POST") {
-      let body = "";
-
-      req.on("data", (chunk) => (body += chunk));
-      req.on("end", () => {
-        try {
-          posts.push({ path: url.pathname, body: JSON.parse(body || "{}") });
-        } catch (_) {
-          posts.push({ path: url.pathname, body: null });
-        }
-
-        send(200, { ok: true, changed: true, applied: 1 });
-      });
-      return;
-    }
-
-    send(404, { ok: false });
-  });
-
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      resolve({ server, port: server.address().port });
     });
   });
 }
@@ -462,7 +207,7 @@ async function main() {
 
     // Hubs: bulk fields and filter.
     await evaluate("document.getElementById('tab-btn-hubs').click()");
-    await waitFor("document.querySelectorAll('#hub-list .ch-item').length === 1", "hub list");
+    await waitFor("document.querySelectorAll('#hub-list .ch-item').length === 2", "hub list");
     assert.ok(
       await evaluate(
         "Array.from(document.querySelectorAll('#bulk-field option')).some((o) => o.value === 'hubChannels')"
@@ -485,12 +230,12 @@ async function main() {
         input.dispatchEvent(new Event('input', { bubbles: true }));
         return document.querySelectorAll('#hub-list .ch-item').length;
       })()`),
-      1
+      2
     );
 
     // Lives: bulk fields.
     await evaluate("document.getElementById('tab-btn-lives').click()");
-    await waitFor("document.querySelectorAll('#live-list .ch-item').length === 1", "live list");
+    await waitFor("document.querySelectorAll('#live-list .ch-item').length === 2", "live list");
     assert.ok(
       await evaluate(
         "Array.from(document.querySelectorAll('#bulk-field option')).some((o) => o.value === 'liveUrl')"
@@ -521,7 +266,9 @@ async function main() {
 
     // Validation: 100 must be rejected, 51 must be saved.
     await evaluate(`(function () {
-      document.querySelector('#ch-list .ch-item').click();
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#ch-list .ch-item'));
+      var row = rows.find(function (item) { return item.textContent.indexOf('Tech Explained') !== -1; });
+      if (row) { row.click(); }
     })()`);
     await waitFor(
       "document.querySelector('#detail [data-field-key=\"videoCount\"]') !== null",
@@ -549,7 +296,7 @@ async function main() {
       posts.some(
         (post) =>
           post.path === "/api/channel" &&
-          post.body?.key === "UC1" &&
+          post.body?.key === "UC_DEMO_TECH" &&
           String(post.body?.fields?.videoCount) === "51"
       ),
       "51 should be posted"
@@ -560,7 +307,7 @@ async function main() {
     await sleep(300);
     const diagnostics = await evaluate("document.getElementById('diagnostics-pane').textContent");
     assert.match(diagnostics, /Scan cost/);
-    assert.match(diagnostics, /Alpha Channel/);
+    assert.match(diagnostics, /Tech Explained/);
 
     assert.deepEqual(errors, []);
     ws.close();

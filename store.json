@@ -1,9 +1,11 @@
 {
-  "cover": "resources/screenshot-channels.png",
+  "cover": "resources/cover.png",
   "screenshots": [
     "resources/screenshot-channels.png",
     "resources/screenshot-hubs.png",
-    "resources/screenshot-defaults.png"
+    "resources/screenshot-lives.png",
+    "resources/screenshot-defaults.png",
+    "resources/screenshot-diagnostics.png"
   ],
   "longDescription": "YouTube Flow brings your YouTube channels to Ulanzi Studio keys and knobs.\n\n- See the unwatched count, LIVE status and latest video for each channel.\n- Group channels in a Hub: one key/knob aggregates several channels and can browse them in a configurable order.\n- Open videos in Chrome, Brave, Edge or Safari with optional quality selection, auto-like and fullscreen. Firefox opens videos without automation.\n- Filter Shorts, keywords and video age; choose up to 99 videos per list. Channels dominated by Shorts are scanned further so the list still fills up.\n- Local-only configuration GUI with light/dark themes, presets, bulk edit and diagnostics. API keys and runtime data stay on your machine.\n- English, Portuguese (Portugal) and Portuguese (Brazil) UI; other languages fall back to English.\n\nYouTube Flow is an unofficial community plugin and is not affiliated with YouTube or Ulanzi.",
   "deviceTypes": ["deck", "dial"],

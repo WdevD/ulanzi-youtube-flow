@@ -3,7 +3,7 @@
   "Name": "YouTube Flow",
   "Description": "A personalized YouTube experience for Ulanzi Studio decks. Quality/auto-like automation: Chrome, Brave, Edge or Safari; Firefox opens videos only.",
   "Icon": "resources/icon.png",
-  "Version": "0.9.14",
+  "Version": "0.9.15",
   "Category": "YouTube",
   "CategoryIcon": "resources/icon.png",
   "CodePath": "plugin/app.js",

@@ -1,14 +1,20 @@
 /*
- * Capture Community Store screenshots from the running config GUI.
- * Dev-only: requires Chrome and the plugin running locally.
+ * Capture Community Store screenshots from the config GUI using the
+ * fictional fixture data from tests/gui-fixtures.mjs. No real channels,
+ * avatars or API keys are involved.
+ *
+ * Run: node scripts/capture-store-screenshots.mjs
  */
 import fs from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+
+import { startFixtureServer } from "../tests/gui-fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const WebSocket = require("../com.ulanzi.YouTubeFlow.ulanziPlugin/node_modules/ws");
@@ -18,22 +24,9 @@ const OUT = path.join(ROOT, "resources");
 const CHROME =
   process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
-const TOKEN_FILE = path.join(
-  os.homedir(),
-  "Library/Application Support/Ulanzi/UlanziDeck/Plugins/com.ulanzi.YouTubeFlow.ulanziPlugin/gui-token"
-);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function guiUrl() {
-  if (process.env.YTFLOW_GUI_URL) {
-    return process.env.YTFLOW_GUI_URL;
-  }
-
-  const token = fs.readFileSync(TOKEN_FILE, "utf8").trim();
-
-  return `http://127.0.0.1:47123/?token=${token}`;
-}
-
-function httpJson(port, method, urlPath) {
+function cdpJson(port, method, urlPath) {
   return new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port, method, path: urlPath }, (res) => {
       let body = "";
@@ -51,13 +44,23 @@ function httpJson(port, method, urlPath) {
   });
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
 
+  const { server, port: httpPort } = await startFixtureServer([]);
+  const debugPort = await freePort();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ytflow-shot-"));
-  const port = 9333;
   const chrome = spawn(
     CHROME,
     [
@@ -65,7 +68,7 @@ async function main() {
       "--disable-gpu",
       "--no-first-run",
       "--no-default-browser-check",
-      `--remote-debugging-port=${port}`,
+      `--remote-debugging-port=${debugPort}`,
       "--remote-allow-origins=*",
       `--user-data-dir=${profile}`,
       "about:blank"
@@ -78,7 +81,7 @@ async function main() {
 
     for (let i = 0; i < 40 && !version; i += 1) {
       try {
-        version = await httpJson(port, "GET", "/json/version");
+        version = await cdpJson(debugPort, "GET", "/json/version");
       } catch (_) {
         await sleep(250);
       }
@@ -88,7 +91,7 @@ async function main() {
       throw new Error("Chrome DevTools did not start");
     }
 
-    const tab = await httpJson(port, "PUT", "/json/new?about:blank");
+    const tab = await cdpJson(debugPort, "PUT", "/json/new?about:blank");
     const ws = new WebSocket(tab.webSocketDebuggerUrl);
     let id = 0;
     const pending = new Map();
@@ -116,6 +119,10 @@ async function main() {
         awaitPromise: true
       });
 
+      if (result.result?.exceptionDetails) {
+        throw new Error(JSON.stringify(result.result.exceptionDetails));
+      }
+
       return result.result?.result?.value;
     };
 
@@ -137,28 +144,49 @@ async function main() {
       deviceScaleFactor: 1,
       mobile: false
     });
-    await send("Page.navigate", { url: guiUrl() });
-    await sleep(4500);
+    await send("Page.navigate", { url: `http://127.0.0.1:${httpPort}/` });
+    await sleep(4000);
 
     await evaluate(`(function () {
       document.documentElement.dataset.theme = 'light';
-      var row = document.querySelector('#ch-list .ch-item');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#ch-list .ch-item'));
+      var row = rows.find(function (item) { return item.textContent.indexOf('Tech Explained') !== -1; });
       if (row) row.click();
     })()`);
-    await sleep(700);
+    await sleep(600);
     await capture("screenshot-channels.png");
 
-    await evaluate(`document.getElementById('tab-btn-hubs').click()`);
-    await sleep(700);
+    await evaluate(`(function () {
+      document.getElementById('tab-btn-hubs').click();
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#hub-list .ch-item'));
+      var row = rows.find(function (item) { return item.textContent.indexOf('Learning Hub') !== -1; });
+      if (row) row.click();
+    })()`);
+    await sleep(600);
     await capture("screenshot-hubs.png");
 
+    await evaluate(`(function () {
+      document.getElementById('tab-btn-lives').click();
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#live-list .ch-item'));
+      var row = rows.find(function (item) { return item.textContent.indexOf('Launch Live') !== -1; });
+      if (row) row.click();
+    })()`);
+    await sleep(600);
+    await capture("screenshot-lives.png");
+
     await evaluate(`document.getElementById('tab-btn-defaults').click()`);
-    await sleep(700);
+    await sleep(600);
     await capture("screenshot-defaults.png");
+
+    await evaluate(`document.getElementById('tab-btn-diagnostics').click()`);
+    await sleep(600);
+    await capture("screenshot-diagnostics.png");
 
     ws.close();
   } finally {
     chrome.kill("SIGTERM");
+    server.close();
+
     try {
       fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
     } catch (_) {}
