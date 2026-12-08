@@ -293,5 +293,5 @@
   "newPreset": "+ Nova predefinição",
   "•••••••• (set — leave blank to keep)": "•••••••• (definida — deixe vazio para manter)",
   "AIza... (empty = global)": "AIza... (vazio = global)",
-  "How many videos to keep for the list. Empty uses the global value. When Shorts are ignored, the plugin scans further uploads until it finds this many regular videos.": "Quantos vídeos manter na lista. Vazio usa o valor global. Ao ignorar Shorts, o plugin continua a varrer uploads até encontrar este número de vídeos normais."
+  "How many videos to keep for the list. Empty uses the global value. Shorts and keywords are filtered first; more uploads may be scanned to reach this number.": "Quantos vídeos manter na lista. Vazio usa o valor global. Shorts e palavras-chave são filtrados primeiro; podem ser varridos mais uploads para atingir este número."
 }
