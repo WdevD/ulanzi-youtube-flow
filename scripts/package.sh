@@ -94,6 +94,7 @@ done
 "$NODE" --check "$OUT_DIR/plugin/lib/quality.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/browser-target.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/hub-nav.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/youtube.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 
 (
