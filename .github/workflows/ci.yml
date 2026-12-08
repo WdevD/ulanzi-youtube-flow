@@ -39,7 +39,7 @@ jobs:
         run: ./scripts/package.sh
 
       - name: Upload plugin zip
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: youtube-flow-plugin
           path: dist/*.zip
