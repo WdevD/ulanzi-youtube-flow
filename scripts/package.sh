@@ -108,9 +108,14 @@ done
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/pi-i18n.js"
 
-for locale in en pt_PT; do
+for locale in en pt_PT pt_BR; do
   python3 -c 'import json,sys; json.load(open(sys.argv[1]))' \
     "$OUT_DIR/resources/locales/gui.$locale.json"
+done
+
+for locale in pt_PT pt_BR; do
+  python3 -c 'import json,sys; json.load(open(sys.argv[1]))' \
+    "$OUT_DIR/$locale.json"
 done
 
 (

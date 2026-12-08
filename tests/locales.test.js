@@ -50,27 +50,28 @@ test("loadGuiLocales: missing or invalid files are skipped", () => {
   }
 });
 
-test("bundled GUI locales cover the same semantic keys", () => {
-  const en = JSON.parse(
-    fs.readFileSync(new URL("../resources/locales/gui.en.json", import.meta.url), "utf8")
+function readLocale(lang) {
+  return JSON.parse(
+    fs.readFileSync(new URL(`../resources/locales/gui.${lang}.json`, import.meta.url), "utf8")
   );
-  const pt = JSON.parse(
-    fs.readFileSync(new URL("../resources/locales/gui.pt_PT.json", import.meta.url), "utf8")
-  );
+}
 
-  for (const key of Object.keys(en)) {
-    assert.equal(typeof en[key], "string");
-    assert.ok(Object.prototype.hasOwnProperty.call(pt, key), `missing pt_PT key: ${key}`);
-    assert.equal(typeof pt[key], "string");
-    assert.ok(pt[key].trim().length > 0, key);
+test("bundled GUI locales cover the same semantic keys", () => {
+  const en = readLocale("en");
+
+  for (const lang of ["pt_PT", "pt_BR"]) {
+    const dict = readLocale(lang);
+
+    for (const key of Object.keys(en)) {
+      assert.equal(typeof en[key], "string");
+      assert.ok(Object.prototype.hasOwnProperty.call(dict, key), `missing ${lang} key: ${key}`);
+      assert.equal(typeof dict[key], "string");
+      assert.ok(dict[key].trim().length > 0, `${lang}: ${key}`);
+    }
   }
 });
 
 test("GUI translation templates keep their placeholders", () => {
-  const pt = JSON.parse(
-    fs.readFileSync(new URL("../resources/locales/gui.pt_PT.json", import.meta.url), "utf8")
-  );
-
   const templates = {
     "Select {name}": ["{name}"],
     "Filter value for {name}": ["{name}"],
@@ -81,11 +82,37 @@ test("GUI translation templates keep their placeholders", () => {
     'Apply "{label}" = "{value}" to {count} {noun}?': ["{label}", "{value}", "{count}", "{noun}"]
   };
 
-  for (const [key, placeholders] of Object.entries(templates)) {
-    assert.ok(pt[key], key);
+  for (const lang of ["pt_PT", "pt_BR"]) {
+    const dict = readLocale(lang);
 
-    for (const placeholder of placeholders) {
-      assert.ok(pt[key].includes(placeholder), `${key} lost ${placeholder}`);
+    for (const [key, placeholders] of Object.entries(templates)) {
+      assert.ok(dict[key], `${lang}: ${key}`);
+
+      for (const placeholder of placeholders) {
+        assert.ok(dict[key].includes(placeholder), `${lang}: ${key} lost ${placeholder}`);
+      }
     }
   }
+});
+
+test("PI translations auto-detect pt_BR, pt_PT and English fallback", () => {
+  const source = fs.readFileSync(
+    new URL("../property-inspector/youtube/pi-i18n.js", import.meta.url),
+    "utf8"
+  );
+
+  function piFor(language) {
+    const window = {};
+    const navigator = { language };
+
+    new Function("window", "navigator", source)(window, navigator);
+
+    return window.YTFLOW_PI_T;
+  }
+
+  assert.equal(piFor("pt-BR")("openGui"), "Abrir GUI de configuração");
+  assert.equal(piFor("pt-BR")("apiKeyMissingSuffix"), " — API key ausente");
+  assert.equal(piFor("pt-PT")("apiKeyMissingSuffix"), " — API key em falta");
+  assert.equal(piFor("de-DE")("openGui"), "Open configuration GUI");
+  assert.equal(piFor("en-US")("advancedOptions"), "Advanced options");
 });

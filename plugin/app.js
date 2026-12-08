@@ -5325,7 +5325,7 @@ let guiLocalesCache = null;
 
 function guiLocales() {
   if (!guiLocalesCache) {
-    guiLocalesCache = loadGuiLocales(ROOT_DIR, ["en", "pt_PT"]);
+    guiLocalesCache = loadGuiLocales(ROOT_DIR, ["en", "pt_PT", "pt_BR"]);
   }
 
   return guiLocalesCache;

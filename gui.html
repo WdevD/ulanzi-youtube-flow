@@ -1046,6 +1046,7 @@
     <select id="lang" aria-label="Language">
       <option value="en">EN</option>
       <option value="pt_PT">PT</option>
+      <option value="pt_BR">PT-BR</option>
     </select>
   </div>
 </header>
@@ -1189,28 +1190,31 @@
   /* i18n                                                          */
   /* ------------------------------------------------------------ */
 
-  var T = { en: {}, pt_PT: {} };
+  var T = { en: {}, pt_PT: {}, pt_BR: {} };
 
   function setLocales(locales) {
     if (!locales) { return; }
 
     T = {
       en: locales.en || {},
-      pt_PT: locales.pt_PT || {}
+      pt_PT: locales.pt_PT || {},
+      pt_BR: locales.pt_BR || locales.pt_PT || {}
     };
   }
 
   /*
-   * Auto-detect the system language on first run. Only English and
-   * Portuguese (pt_PT) are supported today; anything else falls back
-   * to English.
+   * Auto-detect the system language on first run. Portuguese is split
+   * into pt_BR and pt_PT; any other language falls back to English.
    */
   function detectLanguage() {
     var nav = String(
       navigator.language || navigator.userLanguage || 'en'
     ).toLowerCase();
 
-    return nav.indexOf('pt') === 0 ? 'pt_PT' : 'en';
+    if (nav === 'pt-br') { return 'pt_BR'; }
+    if (nav.indexOf('pt') === 0) { return 'pt_PT'; }
+
+    return 'en';
   }
 
   var storedLang =
@@ -1228,7 +1232,10 @@
   var LANG = storedLang;
 
   function t(key) {
-    return (T[LANG] && T[LANG][key]) || T.en[key] || key;
+    var dict = T[LANG] || {};
+    var fallback = LANG === 'pt_BR' ? T.pt_PT || {} : {};
+
+    return dict[key] || fallback[key] || T.en[key] || key;
   }
 
   /*
@@ -1240,8 +1247,9 @@
     if (text == null) { return ''; }
 
     var dict = T[LANG] || {};
+    var fallback = LANG === 'pt_BR' ? T.pt_PT || {} : {};
 
-    return dict[text] || text;
+    return dict[text] || fallback[text] || text;
   }
 
   function trf(key, params) {
@@ -4259,7 +4267,11 @@
 
   function applyI18n() {
     document.documentElement.lang =
-      LANG === 'en' ? 'en' : 'pt-PT';
+      LANG === 'en'
+        ? 'en'
+        : LANG === 'pt_BR'
+          ? 'pt-BR'
+          : 'pt-PT';
 
     var search = document.getElementById('search');
     if (search) {
