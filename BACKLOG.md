@@ -285,17 +285,16 @@ accounts, instead of the plain 1080p entry. The UI must make the Premium require
 it; otherwise the plugin selects plain 1080p (or the closest plain quality) and logs the downgrade.
 
 **Open questions:**
-- Confirm the exact label in the target account/browser. YouTube Premium is often exposed as
-  “1080p Premium” (enhanced bitrate), while standard 1080p60 may be available without Premium —
-  verify before implementing.
+- Confirmed label in the target account/browser: **`1080p Premium`** (enhanced bitrate) and
+  **`1080p`** (conventional). A standard 60fps entry is not Premium.
 - Per-channel, per-live or global? `videoQuality` is currently per action and per live record.
 - macOS-only until Windows quality automation lands (B3 phase 2).
 
-**Status:** implemented — `1080p60 (YouTube Premium)` option added to GUI/PI above plain 1080p,
-distinct quality target, explicit fallback to plain 1080p when Premium/60fps is unavailable, and
-closest-resolution fallback prefers the Premium/60fps entry over the plain one. A standard 60fps
-entry is conventional, not Premium; an explicit plain target never upgrades to Premium. Pending
-validation against the real YouTube menu label for the target account/browser.
+**Status:** implemented and validated end-to-end on macOS Safari. The menu automation now waits
+for the quality submenu instead of assuming a fixed delay, handles a settings menu that opens
+directly on the quality panel, and selects: 4K target → `1080p Premium`; plain 1080p target →
+`1080p`; Premium target → `1080p Premium`. Logs the selected resolution. Pending Windows
+validation.
 
 **Priority:** feature request; schedule after the current B3/B5/B6 work.
 

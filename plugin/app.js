@@ -5754,18 +5754,25 @@ function buildQualityJs(videoId, qualityTarget) {
     "const btn=document.querySelector('.ytp-settings-button');" +
     "if(!btn){window.__ytflowQ=T+':err:no-settings';return;}" +
     "if(btn.getAttribute('aria-expanded')==='true'){btn.click();await sleep(250);}" +
-    "btn.click();await sleep(500);" +
+    "btn.click();await sleep(300);" +
     "const lower=s=>(s||'').toLowerCase();" +
-    "const panels=[...document.querySelectorAll('.ytp-panel-menu')];" +
-    "const menu=panels[panels.length-1];" +
-    "if(!menu){btn.click();window.__ytflowQ=T+':err:no-menu';return;}" +
-    "const items=[...menu.querySelectorAll('.ytp-menuitem')];" +
-    "const q=items.find(i=>lower(i.textContent).indexOf('qualidade')!==-1||lower(i.textContent).indexOf('quality')!==-1);" +
-    "if(!q){btn.click();window.__ytflowQ=T+':err:no-quality-item';return;}" +
-    "q.click();await sleep(550);" +
-    "const panels2=[...document.querySelectorAll('.ytp-panel-menu')];" +
-    "const sub=panels2[panels2.length-1];" +
-    "const opts=[...sub.querySelectorAll('.ytp-menuitem')];" +
+    "const readPanel=()=>{const ps=[...document.querySelectorAll('.ytp-panel-menu')];const el=ps[ps.length-1];return {el:el,items:el?[...el.querySelectorAll('.ytp-menuitem')]:[]};};" +
+    "const isAuto=s=>lower(s).indexOf('auto')!==-1||lower(s).indexOf('automático')!==-1;" +
+    "const isQualityItem=s=>['144p','240p','360p','480p','720p','1080p'].some(h=>lower(s).indexOf(h)!==-1);" +
+    "const withoutQualityLabel=items=>items.filter(i=>lower(i.textContent).indexOf('qualidade')===-1&&lower(i.textContent).indexOf('quality')===-1);" +
+    "const isQualityPanel=p=>{const opts=withoutQualityLabel(p.items);return opts.some(i=>isAuto(i.textContent))&&opts.some(i=>isQualityItem(i.textContent));};" +
+    "const waitFor=async(fn,ms)=>{const start=Date.now();for(;;){const v=fn();if(v)return v;if(Date.now()-start>ms)return null;await sleep(200);}};" +
+    "let panel=await waitFor(()=>{const p=readPanel();return p.items.length?p:null;},3000);" +
+    "for(let attempt=0;attempt<3;attempt++){" +
+    "if(!panel||isQualityPanel(panel))break;" +
+    "const q=panel.items.find(i=>lower(i.textContent).indexOf('qualidade')!==-1||lower(i.textContent).indexOf('quality')!==-1);" +
+    "if(q){q.click();panel=await waitFor(()=>{const p=readPanel();return isQualityPanel(p)?p:null;},5000);break;}" +
+    "const back=document.querySelector('.ytp-settings-menu .ytp-panel-back-button')||document.querySelector('.ytp-settings-menu [aria-label=Voltar]')||document.querySelector('.ytp-settings-menu [aria-label=Back]');" +
+    "if(back){back.click();await sleep(400);panel=readPanel();continue;}" +
+    "break;" +
+    "}" +
+    "if(!panel||!isQualityPanel(panel)){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T+':err:no-quality-menu';return;}" +
+    "const opts=withoutQualityLabel(panel.items);" +
     "const numOf=s=>{let n='';for(const c of s){if(c>='0'&&c<='9')n+=c;else if(n)break;}return n?+n:null;};" +
     `const target=${JSON.stringify(qualityTarget).replace(/"/g, "'")};` +
     "const nums=opts.map(o=>({m:o,p:numOf(o.textContent),t:lower(o.textContent)})).filter(o=>o.p!==null);" +
