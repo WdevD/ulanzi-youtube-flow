@@ -48,10 +48,10 @@ const MENU_WITH_PREMIUM = [
 ];
 
 test("pickQualityOption: Premium target prefers the Premium option", () => {
-  assert.deepEqual(
-    pickQualityOption(MENU_WITH_PREMIUM, parseQualityTarget("1080p60")),
-    { index: 0, fallback: false }
-  );
+  assert.deepEqual(pickQualityOption(MENU_WITH_PREMIUM, parseQualityTarget("1080p60")), {
+    index: 0,
+    fallback: false
+  });
 });
 
 test("pickQualityOption: Premium target falls back to plain 1080p", () => {
@@ -60,10 +60,10 @@ test("pickQualityOption: Premium target falls back to plain 1080p", () => {
     { height: 720, text: "720p" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("1080p60")),
-    { index: 0, fallback: true }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("1080p60")), {
+    index: 0,
+    fallback: true
+  });
 });
 
 test("pickQualityOption: Premium target falls back to nearest plain quality", () => {
@@ -72,17 +72,17 @@ test("pickQualityOption: Premium target falls back to nearest plain quality", ()
     { height: 480, text: "480p" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("1080p60")),
-    { index: 0, fallback: true }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("1080p60")), {
+    index: 0,
+    fallback: true
+  });
 });
 
 test("pickQualityOption: plain 1080p target avoids the Premium option", () => {
-  assert.deepEqual(
-    pickQualityOption(MENU_WITH_PREMIUM, parseQualityTarget("1080")),
-    { index: 1, fallback: false }
-  );
+  assert.deepEqual(pickQualityOption(MENU_WITH_PREMIUM, parseQualityTarget("1080")), {
+    index: 1,
+    fallback: false
+  });
 });
 
 test("pickQualityOption: standard 1080p60 is not mistaken for Premium", () => {
@@ -92,10 +92,10 @@ test("pickQualityOption: standard 1080p60 is not mistaken for Premium", () => {
     { height: 720, text: "720p" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("1080")),
-    { index: 1, fallback: false }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("1080")), {
+    index: 1,
+    fallback: false
+  });
 });
 
 test("pickQualityOption: plain target never upgrades to Premium at the same height", () => {
@@ -104,10 +104,10 @@ test("pickQualityOption: plain target never upgrades to Premium at the same heig
     { height: 720, text: "720p" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("1080")),
-    { index: 1, fallback: false }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("1080")), {
+    index: 1,
+    fallback: false
+  });
 });
 
 test("pickQualityOption: Premium target accepts standard 1080p60 as fallback", () => {
@@ -116,10 +116,10 @@ test("pickQualityOption: Premium target accepts standard 1080p60 as fallback", (
     { height: 720, text: "720p" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("1080p60")),
-    { index: 0, fallback: true }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("1080p60")), {
+    index: 0,
+    fallback: true
+  });
 });
 
 test("pickQualityOption: higher plain target prefers Premium at the closest height", () => {
@@ -129,10 +129,10 @@ test("pickQualityOption: higher plain target prefers Premium at the closest heig
     { height: 720, text: "720p" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("2160")),
-    { index: 0, fallback: false }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("2160")), {
+    index: 0,
+    fallback: false
+  });
 });
 
 test("pickQualityOption: higher plain target prefers Premium over standard 60fps", () => {
@@ -142,10 +142,10 @@ test("pickQualityOption: higher plain target prefers Premium over standard 60fps
     { height: 720, text: "720p" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("2160")),
-    { index: 1, fallback: false }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("2160")), {
+    index: 1,
+    fallback: false
+  });
 });
 
 test("pickQualityOption: higher plain target uses the closest plain height when Premium is lower", () => {
@@ -154,39 +154,37 @@ test("pickQualityOption: higher plain target uses the closest plain height when 
     { height: 720, text: "720p Premium" }
   ];
 
-  assert.deepEqual(
-    pickQualityOption(menu, parseQualityTarget("2160")),
-    { index: 0, fallback: false }
-  );
+  assert.deepEqual(pickQualityOption(menu, parseQualityTarget("2160")), {
+    index: 0,
+    fallback: false
+  });
 });
 
 test("pickQualityOption: auto and empty menus", () => {
   assert.deepEqual(
     pickQualityOption(
-      [{ height: null, text: "Auto" }, { height: 1080, text: "1080p" }],
+      [
+        { height: null, text: "Auto" },
+        { height: 1080, text: "1080p" }
+      ],
       parseQualityTarget("auto")
     ),
     { index: 0, fallback: false }
   );
 
-  assert.equal(
-    pickQualityOption([], parseQualityTarget("1080p60")),
-    null
-  );
+  assert.equal(pickQualityOption([], parseQualityTarget("1080p60")), null);
 });
 
 test("pickQualityOption: serialized source is self-contained and AppleScript-safe", () => {
-  const source = pickQualityOption
-    .toString()
-    .replace(/\n\s*/g, " ");
+  const source = pickQualityOption.toString().replace(/\n\s*/g, " ");
 
   assert.equal(source.includes('"'), false);
   assert.equal(source.includes("\n"), false);
 
   const injected = new Function(`return (${source});`)();
 
-  assert.deepEqual(
-    injected(MENU_WITH_PREMIUM, parseQualityTarget("1080p60")),
-    { index: 0, fallback: false }
-  );
+  assert.deepEqual(injected(MENU_WITH_PREMIUM, parseQualityTarget("1080p60")), {
+    index: 0,
+    fallback: false
+  });
 });

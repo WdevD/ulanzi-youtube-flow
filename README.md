@@ -202,12 +202,17 @@ The repository is the source of truth; the installed plugin folder is a deployme
 make check          # syntax checks
 make test           # unit tests (bundled Node)
 make verify         # syntax checks + unit tests (same as CI)
+make lint           # ESLint (requires eslint in PATH)
+make format         # Prettier on JS/JSON (HTML/CSS are excluded)
 make deploy         # sync code/assets to the installed plugin folder
 make deploy-dry     # show what would change
 make deploy-restart # deploy and restart Ulanzi Studio
 make gui-url        # print the authenticated config-GUI URL
 make package        # build dist/com.ulanzi.YouTubeFlow.ulanziPlugin + zip
 ```
+
+CI installs ESLint and Prettier temporarily; they are not runtime dependencies and are never
+included in the plugin package. HTML and CSS are intentionally excluded from Prettier for now.
 
 Runtime data is never deployed or packaged:
 

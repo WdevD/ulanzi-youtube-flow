@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-dry deploy-restart watch check test verify package gui-url
+.PHONY: deploy deploy-dry deploy-restart watch check test verify package gui-url lint format
 
 # Sync code/assets into the installed Ulanzi plugin folder (runtime DB preserved).
 deploy:
@@ -26,6 +26,8 @@ check:
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/learning.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/platform.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/quality.js
+	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/browser-target.js
+	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check plugin/lib/hub-nav.js
 	"/Applications/Ulanzi Studio.app/Contents/MacOS/NodeJS/node" --check property-inspector/youtube/inspector.js
 
 test:
@@ -38,6 +40,14 @@ package:
 	./scripts/package.sh
 
 # Print the authenticated config-GUI URL (token lives in the installed plugin).
+lint:
+	@command -v eslint >/dev/null 2>&1 || { echo "eslint not found — install it or use CI"; exit 1; }
+	eslint plugin/app.js plugin/lib tests property-inspector/youtube/inspector.js
+
+format:
+	@command -v prettier >/dev/null 2>&1 || { echo "prettier not found — install it or use CI"; exit 1; }
+	prettier --write plugin/app.js "plugin/lib/**/*.js" "tests/**/*.js" property-inspector/youtube/inspector.js eslint.config.js package.json
+
 gui-url:
 	@T="$$HOME/Library/Application Support/Ulanzi/UlanziDeck/Plugins/com.ulanzi.YouTubeFlow.ulanziPlugin"; \
 	if [ -s "$$T/gui-url.txt" ]; then \

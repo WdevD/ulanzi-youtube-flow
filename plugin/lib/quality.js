@@ -18,11 +18,7 @@ export const VIDEO_QUALITIES = [
 ];
 
 export function normalizeVideoQuality(value) {
-  let quality = String(
-    value === undefined || value === null
-      ? ""
-      : value
-  )
+  let quality = String(value === undefined || value === null ? "" : value)
     .trim()
     .toLowerCase();
 
@@ -41,9 +37,7 @@ export function normalizeVideoQuality(value) {
 
   quality = quality.replace(/p$/, "");
 
-  return VIDEO_QUALITIES.includes(quality)
-    ? quality
-    : "auto";
+  return VIDEO_QUALITIES.includes(quality) ? quality : "auto";
 }
 
 export function parseQualityTarget(value) {
@@ -79,6 +73,7 @@ export function parseQualityTarget(value) {
  * target had to settle for a conventional
  * quality.
  */
+// prettier-ignore
 export function pickQualityOption(options, target) {
   const height =
     target && target.height ? target.height : 0;
@@ -215,4 +210,4 @@ export function pickQualityOption(options, target) {
     atHeight[0];
 
   return { index: best.index, fallback: false };
-}
+};

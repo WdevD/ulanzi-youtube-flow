@@ -32,11 +32,7 @@ export function parseDayToken(token) {
 
   const number = Number(value);
 
-  if (
-    Number.isInteger(number) &&
-    number >= 0 &&
-    number <= 6
-  ) {
+  if (Number.isInteger(number) && number >= 0 && number <= 6) {
     return number;
   }
 
@@ -64,9 +60,7 @@ export function parseHours(raw) {
       continue;
     }
 
-    const range = token.match(
-      /^(\d{1,2})(?::\d{2})?\s*-\s*(\d{1,2})(?::\d{2})?$/
-    );
+    const range = token.match(/^(\d{1,2})(?::\d{2})?\s*-\s*(\d{1,2})(?::\d{2})?$/);
 
     if (range) {
       const start = Number(range[1]);
@@ -106,11 +100,7 @@ export function parseHours(raw) {
 
     const single = Number(token.replace(/:00$/, ""));
 
-    if (
-      Number.isInteger(single) &&
-      single >= 0 &&
-      single <= 23
-    ) {
+    if (Number.isInteger(single) && single >= 0 && single <= 23) {
       hours.add(single);
     }
   }

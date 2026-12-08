@@ -1,0 +1,7 @@
+# HTML/CSS are intentionally not reformatted yet.
+*.html
+*.css
+
+node_modules/
+dist/
+libs/

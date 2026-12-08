@@ -64,11 +64,12 @@ Legend: **P0** = release blocker, **P1** = before public release, **P2** = quali
 ### P2 — Quality and maintainability
 
 - [ ] Split `plugin/app.js` into modules (`db`, `youtube`, `scheduler`, `render`, `gui-server`,
-      `platform`). Progress: `schedule`, `channels`, `text`, `watched` and `learning` are extracted.
+      `platform`). Progress: `schedule`, `channels`, `text`, `watched`, `learning`, `quality`,
+      `browser-target` and `hub-nav` are extracted. `app.js` is down to ~7.2k lines.
 - [x] Add ESLint/formatter configuration and a normal print width.
-  `.editorconfig` + Prettier (`printWidth: 100`); applying the formatter is a separate mechanical
-  change still to do.
-- [x] Add CI: syntax check, tests, package build (GitHub Actions, no npm dependencies).
+  `.editorconfig` + Prettier (`printWidth: 100`), flat ESLint config, `make lint`, `make format`
+  and CI lint/format checks. JS/JSON are formatted; HTML/CSS are excluded for now.
+- [x] Add CI: syntax check, lint, format check, tests, package build (GitHub Actions).
 - [x] Remove dead/duplicated Property Inspector fields and the stale `resources/gui.html` copy.
 - [x] Add tests for watched-history pruning.
 - [x] Add tests for learned publish windows.

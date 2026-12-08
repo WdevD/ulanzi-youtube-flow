@@ -15,9 +15,7 @@ export function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
 
-  return sorted.length % 2
-    ? sorted[middle]
-    : (sorted[middle - 1] + sorted[middle]) / 2;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 export function sortedPublishTimes(times) {
@@ -47,15 +45,9 @@ export function autoIntervalMinutes(times) {
     return null;
   }
 
-  const duration = Math.min(
-    12 * HOUR_MS,
-    Math.max(30 * 60 * 1000, gap / 8)
-  );
+  const duration = Math.min(12 * HOUR_MS, Math.max(30 * 60 * 1000, gap / 8));
 
-  return Math.max(
-    1,
-    Math.round(duration / 60000)
-  );
+  return Math.max(1, Math.round(duration / 60000));
 }
 
 /*
@@ -70,13 +62,7 @@ export function autoIntervalMinutes(times) {
  * channels (median gap >= 10 days) get a
  * predicted next publish instead.
  */
-export function deriveWindows(
-  times,
-  {
-    dynamicWindows = true,
-    now = Date.now()
-  } = {}
-) {
+export function deriveWindows(times, { dynamicWindows = true, now = Date.now() } = {}) {
   let learnedWindows = [];
   let nextPredictedAt = null;
   let learnConfidence = "low";
@@ -101,9 +87,7 @@ export function deriveWindows(
 
   const cutoff = now - 180 * DAY_MS;
 
-  let sample = all.filter(
-    (value) => value >= cutoff && value <= now
-  );
+  let sample = all.filter((value) => value >= cutoff && value <= now);
 
   if (sample.length < 6) {
     sample = all;
@@ -117,12 +101,7 @@ export function deriveWindows(
 
   const medianGap = median(gaps);
 
-  learnConfidence =
-    sample.length >= 25
-      ? "high"
-      : sample.length >= 10
-        ? "medium"
-        : "low";
+  learnConfidence = sample.length >= 25 ? "high" : sample.length >= 10 ? "medium" : "low";
 
   /*
    * Interval model: sparse channels get a
@@ -181,27 +160,19 @@ export function deriveWindows(
     })
     .sort((a, b) => a.min - b.min);
 
-  const dailySupport = Math.max(
-    3,
-    Math.ceil(sample.length * 0.3)
-  );
+  const dailySupport = Math.max(3, Math.ceil(sample.length * 0.3));
 
   let cluster = [allEntries[0]];
 
   for (let i = 1; i <= allEntries.length; i += 1) {
-    if (
-      i === allEntries.length ||
-      allEntries[i].min - allEntries[i - 1].min > 90
-    ) {
+    if (i === allEntries.length || allEntries[i].min - allEntries[i - 1].min > 90) {
       const perDay = {};
 
       for (const entry of cluster) {
         perDay[entry.wd] = (perDay[entry.wd] || 0) + 1;
       }
 
-      const qualifyingDays = Object.values(perDay).filter(
-        (count) => count >= 2
-      ).length;
+      const qualifyingDays = Object.values(perDay).filter((count) => count >= 2).length;
 
       /*
        * A true daily pattern is tight: all days
@@ -209,24 +180,14 @@ export function deriveWindows(
        * days at different hours belong to
        * per-day windows instead.
        */
-      const bandSpan =
-        cluster[cluster.length - 1].min - cluster[0].min;
+      const bandSpan = cluster[cluster.length - 1].min - cluster[0].min;
 
-      if (
-        cluster.length >= dailySupport &&
-        qualifyingDays >= 4 &&
-        bandSpan <= 90
-      ) {
+      if (cluster.length >= dailySupport && qualifyingDays >= 4 && bandSpan <= 90) {
         windows.push({
           day: -1, // every day
           startMin: Math.min(1439, cluster[0].min + 3),
-          endMin: Math.min(
-            1439,
-            cluster[cluster.length - 1].min + 60
-          ),
-          lastAt: Math.max(
-            ...cluster.map((entry) => entry.t)
-          )
+          endMin: Math.min(1439, cluster[cluster.length - 1].min + 60),
+          lastAt: Math.max(...cluster.map((entry) => entry.t))
         });
       }
 
@@ -246,10 +207,7 @@ export function deriveWindows(
     let dayCluster = [entries[0]];
 
     for (let i = 1; i <= entries.length; i += 1) {
-      if (
-        i === entries.length ||
-        entries[i].min - entries[i - 1].min > 90
-      ) {
+      if (i === entries.length || entries[i].min - entries[i - 1].min > 90) {
         if (dayCluster.length >= 2) {
           windows.push({
             day: Number(weekday),
@@ -260,17 +218,9 @@ export function deriveWindows(
              * posts before 10:00, and +3 min
              * absorbs YouTube's broadcast delays.
              */
-            startMin: Math.min(
-              1439,
-              dayCluster[0].min + 3
-            ),
-            endMin: Math.min(
-              1439,
-              dayCluster[dayCluster.length - 1].min + 60
-            ),
-            lastAt: Math.max(
-              ...dayCluster.map((entry) => entry.t)
-            )
+            startMin: Math.min(1439, dayCluster[0].min + 3),
+            endMin: Math.min(1439, dayCluster[dayCluster.length - 1].min + 60),
+            lastAt: Math.max(...dayCluster.map((entry) => entry.t))
           });
         }
 
@@ -295,9 +245,7 @@ export function deriveWindows(
     (window) =>
       window.day === -1 ||
       !daily.some(
-        (covered) =>
-          covered.startMin <= window.startMin &&
-          covered.endMin >= window.endMin
+        (covered) => covered.startMin <= window.startMin && covered.endMin >= window.endMin
       )
   );
 

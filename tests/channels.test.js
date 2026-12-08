@@ -1,10 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  normalizeChannelInput,
-  channelBaseUrl
-} from "../plugin/lib/channels.js";
+import { normalizeChannelInput, channelBaseUrl } from "../plugin/lib/channels.js";
 
 test("normalizeChannelInput: handles are lowercased", () => {
   assert.equal(normalizeChannelInput("@KimPaim"), "@kimpaim");
@@ -19,32 +16,15 @@ test("normalizeChannelInput: UC ids keep their case", () => {
 
 test("normalizeChannelInput: channel URLs", () => {
   assert.equal(
-    normalizeChannelInput(
-      "https://www.youtube.com/channel/UC1QfiqkRwy8GAsV4LQOMPDQ"
-    ),
+    normalizeChannelInput("https://www.youtube.com/channel/UC1QfiqkRwy8GAsV4LQOMPDQ"),
     "UC1QfiqkRwy8GAsV4LQOMPDQ"
   );
 
-  assert.equal(
-    normalizeChannelInput(
-      "https://www.youtube.com/@KimPaim/videos"
-    ),
-    "@kimpaim"
-  );
+  assert.equal(normalizeChannelInput("https://www.youtube.com/@KimPaim/videos"), "@kimpaim");
 
-  assert.equal(
-    normalizeChannelInput(
-      "https://youtube.com/user/SomeUser"
-    ),
-    "someuser"
-  );
+  assert.equal(normalizeChannelInput("https://youtube.com/user/SomeUser"), "someuser");
 
-  assert.equal(
-    normalizeChannelInput(
-      "https://youtube.com/c/SomeChannel"
-    ),
-    "somechannel"
-  );
+  assert.equal(normalizeChannelInput("https://youtube.com/c/SomeChannel"), "somechannel");
 });
 
 test("normalizeChannelInput: empty input", () => {
@@ -59,15 +39,9 @@ test("channelBaseUrl: UC id and handle URLs", () => {
     "https://www.youtube.com/channel/UC1QfiqkRwy8GAsV4LQOMPDQ"
   );
 
-  assert.equal(
-    channelBaseUrl("@kimpaim"),
-    "https://www.youtube.com/@kimpaim"
-  );
+  assert.equal(channelBaseUrl("@kimpaim"), "https://www.youtube.com/@kimpaim");
 
-  assert.equal(
-    channelBaseUrl("kimpaim"),
-    "https://www.youtube.com/@kimpaim"
-  );
+  assert.equal(channelBaseUrl("kimpaim"), "https://www.youtube.com/@kimpaim");
 
   assert.equal(channelBaseUrl(""), null);
 });

@@ -42,8 +42,5 @@ export const CAPABILITIES = Object.freeze({
 });
 
 export function unsupportedAutomation(feature) {
-  return (
-    `${feature} is macOS-only ` +
-    `(current platform: ${PLATFORM})`
-  );
+  return `${feature} is macOS-only ` + `(current platform: ${PLATFORM})`;
 }

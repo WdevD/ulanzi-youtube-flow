@@ -4,10 +4,7 @@ import assert from "node:assert/strict";
 import { capWatched } from "../plugin/lib/watched.js";
 
 test("capWatched: keeps the newest entries", () => {
-  const result = capWatched(
-    ["a", "b", "c", "d"],
-    2
-  );
+  const result = capWatched(["a", "b", "c", "d"], 2);
 
   assert.deepEqual([...result], ["c", "d"]);
 });
@@ -19,10 +16,7 @@ test("capWatched: keeps everything below the limit", () => {
 });
 
 test("capWatched: accepts a Set and preserves order", () => {
-  const result = capWatched(
-    new Set(["a", "b", "c"]),
-    2
-  );
+  const result = capWatched(new Set(["a", "b", "c"]), 2);
 
   assert.deepEqual([...result], ["b", "c"]);
 });

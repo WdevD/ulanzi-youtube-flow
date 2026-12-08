@@ -20,6 +20,15 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Install lint and format tooling
+        run: npm install --global eslint@9 prettier@3
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
       - name: Syntax checks and tests
         run: ./scripts/verify.sh
 

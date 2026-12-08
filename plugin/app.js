@@ -5,27 +5,15 @@ import path from "node:path";
 import { spawn, execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import {
-  parseHours,
-  parseDays
-} from "./lib/schedule.js";
+import { parseHours, parseDays } from "./lib/schedule.js";
 
-import {
-  normalizeChannelInput,
-  channelBaseUrl
-} from "./lib/channels.js";
+import { normalizeChannelInput, channelBaseUrl } from "./lib/channels.js";
 
-import {
-  parseKeywordList,
-  isoDurationSeconds
-} from "./lib/text.js";
+import { parseKeywordList, isoDurationSeconds } from "./lib/text.js";
 
 import { capWatched } from "./lib/watched.js";
 
-import {
-  autoIntervalMinutes,
-  deriveWindows
-} from "./lib/learning.js";
+import { autoIntervalMinutes, deriveWindows } from "./lib/learning.js";
 
 import {
   PLATFORM,
@@ -35,11 +23,23 @@ import {
   unsupportedAutomation
 } from "./lib/platform.js";
 
+import { normalizeVideoQuality, parseQualityTarget, pickQualityOption } from "./lib/quality.js";
+
 import {
-  normalizeVideoQuality,
-  parseQualityTarget,
-  pickQualityOption
-} from "./lib/quality.js";
+  BROWSER_APPS,
+  CHROMIUM_BROWSERS,
+  buildTargetScripts,
+  openChromiumUrl,
+  openSafariUrl
+} from "./lib/browser-target.js";
+
+import {
+  buildHubNavList,
+  hubNavFooterText as hubFooterText,
+  isNewestHubMode,
+  pickHubVideoFromRecords,
+  sortHubRecords
+} from "./lib/hub-nav.js";
 
 /*
  * Redact secret fields before logging raw
@@ -55,11 +55,7 @@ function redactSecrets(value) {
     const out = {};
 
     for (const [key, val] of Object.entries(value)) {
-      out[key] = /api[-_]?key/i.test(key)
-        ? val
-          ? "***"
-          : val
-        : redactSecrets(val);
+      out[key] = /api[-_]?key/i.test(key) ? (val ? "***" : val) : redactSecrets(val);
     }
 
     return out;
@@ -82,32 +78,21 @@ function log(msg, level = "info") {
   } catch (_) {}
 }
 
-console.log(
-  `[YouTube Flow] module loaded | Node ${process.version} | cwd: ${process.cwd()}`
-);
+console.log(`[YouTube Flow] module loaded | Node ${process.version} | cwd: ${process.cwd()}`);
 
 process.on("uncaughtException", (err) => {
-  log(
-    `UNCAUGHT EXCEPTION: ${err.stack || err.message}`,
-    "error"
-  );
+  log(`UNCAUGHT EXCEPTION: ${err.stack || err.message}`, "error");
 });
 
 process.on("unhandledRejection", (reason) => {
-  log(
-    `UNHANDLED REJECTION: ${
-      (reason && reason.stack) || reason
-    }`,
-    "error"
-  );
+  log(`UNHANDLED REJECTION: ${(reason && reason.stack) || reason}`, "error");
 });
 
 import UlanziApi from "../libs/plugin-common-node/index.js";
 
 const $UD = new UlanziApi();
 
-const PLUGIN_UUID =
-  "com.ulanzi.ulanzistudio.YouTubeFlow";
+const PLUGIN_UUID = "com.ulanzi.ulanzistudio.YouTubeFlow";
 
 const DEFAULT_INTERVAL_MIN = 60;
 const MIN_INTERVAL_MIN = 1;
@@ -128,9 +113,7 @@ log("step 0/6: connect requested");
 /* Plugin folders                                                      */
 /* ------------------------------------------------------------------ */
 
-const PLUGIN_DIR = path.dirname(
-  fileURLToPath(import.meta.url)
-);
+const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.dirname(PLUGIN_DIR);
 const CACHE_DIR = path.join(ROOT_DIR, "cache");
 const GLOBAL_FILE = path.join(ROOT_DIR, "global.json");
@@ -138,10 +121,7 @@ const DB_FILE = path.join(ROOT_DIR, "db.json");
 const BLOBS_DIR = path.join(ROOT_DIR, "blobs");
 
 fs.mkdirSync(BLOBS_DIR, { recursive: true });
-const DEFAULTS_FILE = path.join(
-  ROOT_DIR,
-  "defaults.json"
-);
+const DEFAULTS_FILE = path.join(ROOT_DIR, "defaults.json");
 
 /*
  * User-defined defaults for NEW channels.
@@ -192,11 +172,7 @@ function presetName(value) {
     .trim()
     .slice(0, 64);
 
-  if (
-    ["__proto__", "prototype", "constructor"].includes(
-      name
-    )
-  ) {
+  if (["__proto__", "prototype", "constructor"].includes(name)) {
     return "";
   }
 
@@ -204,11 +180,7 @@ function presetName(value) {
 }
 
 function presetKind(value) {
-  return value === "live"
-    ? "live"
-    : value === "hub"
-      ? "hub"
-      : "channel";
+  return value === "live" ? "live" : value === "hub" ? "hub" : "channel";
 }
 
 function presetMap(kind) {
@@ -277,35 +249,19 @@ function presetFieldList(kind) {
 }
 
 function hasPreset(name, kind = "channel") {
-  return Object.prototype.hasOwnProperty.call(
-    presetMap(kind),
-    name
-  );
+  return Object.prototype.hasOwnProperty.call(presetMap(kind), name);
 }
 
 function loadDefaultsFile() {
   let raw = {};
 
   try {
-    raw = JSON.parse(
-      fs.readFileSync(DEFAULTS_FILE, "utf8")
-    );
+    raw = JSON.parse(fs.readFileSync(DEFAULTS_FILE, "utf8"));
   } catch (_) {}
 
-  if (
-    raw &&
-    raw.presets &&
-    typeof raw.presets === "object" &&
-    !Array.isArray(raw.presets)
-  ) {
-    defaultPresets = Object.assign(
-      Object.create(null),
-      raw.presets
-    );
-    defaultsActive =
-      presetName(raw.active) ||
-      Object.keys(defaultPresets)[0] ||
-      "Default";
+  if (raw && raw.presets && typeof raw.presets === "object" && !Array.isArray(raw.presets)) {
+    defaultPresets = Object.assign(Object.create(null), raw.presets);
+    defaultsActive = presetName(raw.active) || Object.keys(defaultPresets)[0] || "Default";
   } else {
     defaultPresets = {
       Default: raw || {}
@@ -314,10 +270,7 @@ function loadDefaultsFile() {
   }
 
   for (const name of Object.keys(defaultPresets)) {
-    if (
-      !defaultPresets[name] ||
-      typeof defaultPresets[name] !== "object"
-    ) {
+    if (!defaultPresets[name] || typeof defaultPresets[name] !== "object") {
       defaultPresets[name] = {};
     }
   }
@@ -330,8 +283,7 @@ function loadDefaultsFile() {
     defaultsActive = Object.keys(defaultPresets)[0];
   }
 
-  channelDefaults =
-    defaultPresets[defaultsActive] || {};
+  channelDefaults = defaultPresets[defaultsActive] || {};
 
   if (
     raw &&
@@ -339,23 +291,13 @@ function loadDefaultsFile() {
     typeof raw.livePresets === "object" &&
     !Array.isArray(raw.livePresets)
   ) {
-    livePresets = Object.assign(
-      Object.create(null),
-      raw.livePresets
-    );
+    livePresets = Object.assign(Object.create(null), raw.livePresets);
     liveDefaultsActive =
-      presetName(raw.activeLive) ||
-      Object.keys(livePresets)[0] ||
-      "Live default";
+      presetName(raw.activeLive) || Object.keys(livePresets)[0] || "Live default";
   } else {
     const seed = defaultLiveConfig();
 
-    for (const field of [
-      "idleTitle",
-      "videoQuality",
-      "autoFullscreen",
-      "browser"
-    ]) {
+    for (const field of ["idleTitle", "videoQuality", "autoFullscreen", "browser"]) {
       if (channelDefaults[field] !== undefined) {
         seed[field] = channelDefaults[field];
       }
@@ -368,10 +310,7 @@ function loadDefaultsFile() {
   }
 
   for (const name of Object.keys(livePresets)) {
-    if (
-      !livePresets[name] ||
-      typeof livePresets[name] !== "object"
-    ) {
+    if (!livePresets[name] || typeof livePresets[name] !== "object") {
       livePresets[name] = {};
     }
   }
@@ -381,12 +320,10 @@ function loadDefaultsFile() {
   }
 
   if (!livePresets[liveDefaultsActive]) {
-    liveDefaultsActive =
-      Object.keys(livePresets)[0];
+    liveDefaultsActive = Object.keys(livePresets)[0];
   }
 
-  liveDefaults =
-    livePresets[liveDefaultsActive] || {};
+  liveDefaults = livePresets[liveDefaultsActive] || {};
 
   if (
     raw &&
@@ -394,14 +331,8 @@ function loadDefaultsFile() {
     typeof raw.hubPresets === "object" &&
     !Array.isArray(raw.hubPresets)
   ) {
-    hubPresets = Object.assign(
-      Object.create(null),
-      raw.hubPresets
-    );
-    hubPresetsActive =
-      presetName(raw.activeHub) ||
-      Object.keys(hubPresets)[0] ||
-      "Hub default";
+    hubPresets = Object.assign(Object.create(null), raw.hubPresets);
+    hubPresetsActive = presetName(raw.activeHub) || Object.keys(hubPresets)[0] || "Hub default";
   } else {
     hubPresets = {
       "Hub default": defaultHubConfig()
@@ -410,10 +341,7 @@ function loadDefaultsFile() {
   }
 
   for (const name of Object.keys(hubPresets)) {
-    if (
-      !hubPresets[name] ||
-      typeof hubPresets[name] !== "object"
-    ) {
+    if (!hubPresets[name] || typeof hubPresets[name] !== "object") {
       hubPresets[name] = {};
     }
   }
@@ -426,8 +354,7 @@ function loadDefaultsFile() {
     hubPresetsActive = Object.keys(hubPresets)[0];
   }
 
-  hubPresetDefaults =
-    hubPresets[hubPresetsActive] || {};
+  hubPresetDefaults = hubPresets[hubPresetsActive] || {};
 }
 
 function saveDefaultsFile() {
@@ -449,10 +376,7 @@ function saveDefaultsFile() {
       )
     );
   } catch (error) {
-    log(
-      `defaults save failed: ${error.message}`,
-      "error"
-    );
+    log(`defaults save failed: ${error.message}`, "error");
   }
 }
 
@@ -481,47 +405,33 @@ try {
 
   for (const dir of [ROOT_DIR, PLUGIN_DIR]) {
     try {
-      manifestRaw = fs.readFileSync(
-        path.join(dir, "manifest.json"),
-        "utf8"
-      );
+      manifestRaw = fs.readFileSync(path.join(dir, "manifest.json"), "utf8");
       break;
     } catch (_) {}
   }
 
-  const manifestVersion = manifestRaw
-    ? JSON.parse(manifestRaw).Version
-    : "?";
+  const manifestVersion = manifestRaw ? JSON.parse(manifestRaw).Version : "?";
 
   appVersion = manifestVersion;
 
   const selfHash = crypto
     .createHash("sha256")
-    .update(
-      fs.readFileSync(
-        fileURLToPath(import.meta.url)
-      )
-    )
+    .update(fs.readFileSync(fileURLToPath(import.meta.url)))
     .digest("hex")
     .slice(0, 16);
 
   appBuild = selfHash;
 
-  log(
-    `YouTube Flow v${manifestVersion} | build ${selfHash} | dir ${PLUGIN_DIR}`
-  );
+  log(`YouTube Flow v${manifestVersion} | build ${selfHash} | dir ${PLUGIN_DIR}`);
 } catch (error) {
-  log(
-    `boot identity failed: ${error.message}`,
-    "error"
-  );
+  log(`boot identity failed: ${error.message}`, "error");
 }
 
 log(
   `platform ${PLATFORM}/${process.arch} | ` +
-  `speed=${CAPABILITIES.speedControl ? "on" : "off"} ` +
-  `fullscreen=${CAPABILITIES.fullscreen ? "on" : "off"} ` +
-  `dom=${CAPABILITIES.domAutomation ? "on" : "off"}`
+    `speed=${CAPABILITIES.speedControl ? "on" : "off"} ` +
+    `fullscreen=${CAPABILITIES.fullscreen ? "on" : "off"} ` +
+    `dom=${CAPABILITIES.domAutomation ? "on" : "off"}`
 );
 
 fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -544,28 +454,16 @@ const globalSettings = {
 
 function loadGlobal() {
   try {
-    const raw = fs.readFileSync(
-      GLOBAL_FILE,
-      "utf8"
-    );
-    Object.assign(
-      globalSettings,
-      JSON.parse(raw)
-    );
+    const raw = fs.readFileSync(GLOBAL_FILE, "utf8");
+    Object.assign(globalSettings, JSON.parse(raw));
   } catch (_) {}
 }
 
 function saveGlobal() {
   try {
-    fs.writeFileSync(
-      GLOBAL_FILE,
-      JSON.stringify(globalSettings, null, 2)
-    );
+    fs.writeFileSync(GLOBAL_FILE, JSON.stringify(globalSettings, null, 2));
   } catch (error) {
-    log(
-      `failed to save global.json: ${error.message}`,
-      "error"
-    );
+    log(`failed to save global.json: ${error.message}`, "error");
   }
 }
 
@@ -591,10 +489,7 @@ function extractGlobals(param, allowEmpty = false) {
     ["globalLiveOffline", "liveOffline"]
   ]) {
     if (param[key] !== undefined) {
-      const value = String(
-        param[key] ||
-          (field === "browser" ? "system" : "")
-      ).trim();
+      const value = String(param[key] || (field === "browser" ? "system" : "")).trim();
 
       /*
        * A blank API key NEVER clears the
@@ -607,13 +502,7 @@ function extractGlobals(param, allowEmpty = false) {
       }
 
       if (field === "safariWindow") {
-        globalSettings[field] = [
-          "active",
-          "last",
-          "new"
-        ].includes(value)
-          ? value
-          : "active";
+        globalSettings[field] = ["active", "last", "new"].includes(value) ? value : "active";
 
         changed = true;
         continue;
@@ -724,9 +613,7 @@ function normalizeLiveUrl(raw) {
 }
 
 function liveVideoId(url) {
-  const m = String(url || "").match(
-    /[?&]v=([\w-]{11})/
-  );
+  const m = String(url || "").match(/[?&]v=([\w-]{11})/);
 
   return m ? m[1] : null;
 }
@@ -778,8 +665,7 @@ function createLiveRecord(url) {
     if (liveDefaults[k] !== undefined) {
       rec[k] =
         k === "autoFullscreen"
-          ? liveDefaults[k] === true ||
-            liveDefaults[k] === "true"
+          ? liveDefaults[k] === true || liveDefaults[k] === "true"
           : liveDefaults[k];
     }
   }
@@ -848,8 +734,7 @@ function upsertBinding(rec, view, type) {
   }
 
   rec.bindings.set(ctx, {
-    position:
-      view.position || ctx.split("___")[1] || "?",
+    position: view.position || ctx.split("___")[1] || "?",
     controller: view.controller || "key",
     type,
     lastSeenAt: Date.now(),
@@ -864,11 +749,7 @@ function stopLiveTimer(rec) {
   }
 }
 
-function applyLiveFields(
-  rec,
-  settings = {},
-  options = {}
-) {
+function applyLiveFields(rec, settings = {}, options = {}) {
   if (!settings) {
     return false;
   }
@@ -902,15 +783,9 @@ function applyLiveFields(
   };
 
   if (settings.liveUrl !== undefined) {
-    const u = normalizeLiveUrl(
-      settings.liveUrl
-    );
+    const u = normalizeLiveUrl(settings.liveUrl);
 
-    if (
-      u &&
-      liveVideoId(u) &&
-      u !== rec.liveUrl
-    ) {
+    if (u && liveVideoId(u) && u !== rec.liveUrl) {
       db.lives.delete(rec.key);
       rec.liveUrl = u;
       rec.key = u;
@@ -924,49 +799,26 @@ function applyLiveFields(
 
   set(
     "idleTitle",
-    settings.idleTitle !== undefined
-      ? String(settings.idleTitle).slice(
-          0,
-          16
-        )
-      : undefined
+    settings.idleTitle !== undefined ? String(settings.idleTitle).slice(0, 16) : undefined
   );
 
   set(
     "thumbMinutes",
     settings.thumbMinutes !== undefined
-      ? Math.max(
-          1,
-          Number(settings.thumbMinutes) || 60
-        )
+      ? Math.max(1, Number(settings.thumbMinutes) || 60)
       : undefined
   );
 
   set(
     "videoQuality",
-    settings.videoQuality !== undefined
-      ? normalizeVideoQuality(
-          settings.videoQuality
-        )
-      : undefined
+    settings.videoQuality !== undefined ? normalizeVideoQuality(settings.videoQuality) : undefined
   );
 
-  if (
-    settings.autoFullscreen !== undefined
-  ) {
-    set(
-      "autoFullscreen",
-      settings.autoFullscreen === true ||
-        settings.autoFullscreen === "true"
-    );
+  if (settings.autoFullscreen !== undefined) {
+    set("autoFullscreen", settings.autoFullscreen === true || settings.autoFullscreen === "true");
   }
 
-  set(
-    "browser",
-    settings.browser !== undefined
-      ? String(settings.browser || "system")
-      : undefined
-  );
+  set("browser", settings.browser !== undefined ? String(settings.browser || "system") : undefined);
 
   rec.configured = true;
 
@@ -980,15 +832,7 @@ function restartLiveTimer(rec) {
     await refreshLive(rec);
 
     if (rec.consumers.size) {
-      rec.timer = setTimeout(
-        tick,
-        Math.max(
-          1,
-          Number(rec.thumbMinutes) || 60
-        ) *
-          60 *
-          1000
-      );
+      rec.timer = setTimeout(tick, Math.max(1, Number(rec.thumbMinutes) || 60) * 60 * 1000);
     }
   };
 
@@ -1003,12 +847,9 @@ function restartLiveTimer(rec) {
 function parseLivePage(html) {
   const text = String(html || "");
 
-  const idm = text.match(
-    /"videoId":"([\w-]{11})"/
-  );
+  const idm = text.match(/"videoId":"([\w-]{11})"/);
 
-  const isLive =
-    text.indexOf('"isLive":true') !== -1;
+  const isLive = text.indexOf('"isLive":true') !== -1;
 
   /*
    * The video title comes free with the
@@ -1018,14 +859,10 @@ function parseLivePage(html) {
    */
   let title = null;
 
-  const tm = text.match(
-    /<title>([^<]+)<\/title>/i
-  );
+  const tm = text.match(/<title>([^<]+)<\/title>/i);
 
   if (tm) {
-    title = tm[1]
-      .replace(/\s*-\s*YouTube\s*$/i, "")
-      .trim();
+    title = tm[1].replace(/\s*-\s*YouTube\s*$/i, "").trim();
   }
 
   return {
@@ -1048,18 +885,13 @@ async function liveThumbBase64(rec) {
     try {
       await throttleApi();
 
-      const response =
-        await fetchWithTimeout(url);
+      const response = await fetchWithTimeout(url);
 
       if (!response.ok) {
-        throw new Error(
-          `thumb HTTP ${response.status}`
-        );
+        throw new Error(`thumb HTTP ${response.status}`);
       }
 
-      const buffer = Buffer.from(
-        await response.arrayBuffer()
-      );
+      const buffer = Buffer.from(await response.arrayBuffer());
 
       return buffer.toString("base64");
     } catch (error) {
@@ -1081,30 +913,20 @@ async function refreshLive(rec) {
 
   rec.inflight = (async () => {
     try {
-      const response =
-        await fetchWithTimeout(rec.liveUrl);
+      const response = await fetchWithTimeout(rec.liveUrl);
 
       if (!response.ok) {
-        throw new Error(
-          `watch page HTTP ${response.status}`
-        );
+        throw new Error(`watch page HTTP ${response.status}`);
       }
 
-      const info = parseLivePage(
-        await response.text()
-      );
+      const info = parseLivePage(await response.text());
 
-      if (
-        info.videoId &&
-        info.videoId !== rec.videoId
-      ) {
+      if (info.videoId && info.videoId !== rec.videoId) {
         rec.videoId = info.videoId;
         rec.thumbBase64 = null;
         rec.thumbBlobOk = false;
 
-        log(
-          `live restreamed, new videoId ${info.videoId} [${rec.liveUrl}]`
-        );
+        log(`live restreamed, new videoId ${info.videoId} [${rec.liveUrl}]`);
       }
 
       rec.isOffline = !info.isLive;
@@ -1119,13 +941,9 @@ async function refreshLive(rec) {
        * picks up owner-side thumb updates
        * and restreams.
        */
-      rec.thumbBase64 =
-        await liveThumbBase64(rec);
+      rec.thumbBase64 = await liveThumbBase64(rec);
 
-      rec.thumbBlobOk = await writeBlobFile(
-        liveBlobFile(rec),
-        rec.thumbBase64
-      );
+      rec.thumbBlobOk = await writeBlobFile(liveBlobFile(rec), rec.thumbBase64);
 
       rec.lastFetch = Date.now();
       rec.lastError = null;
@@ -1134,10 +952,7 @@ async function refreshLive(rec) {
     } catch (error) {
       rec.lastError = error.message;
 
-      log(
-        `live refresh error [${rec.liveUrl}]: ${error.message}`,
-        "error"
-      );
+      log(`live refresh error [${rec.liveUrl}]: ${error.message}`, "error");
     }
 
     renderLiveConsumers(rec);
@@ -1166,10 +981,7 @@ async function renderLiveView(view, rec) {
    * idleTitle dynamic).
    */
   const footer = target.isOffline
-    ? String(
-        globalSettings.liveOffline ||
-          "Offline"
-      ).slice(0, 16)
+    ? String(globalSettings.liveOffline || "Offline").slice(0, 16)
     : target.idleTitle || "";
 
   await setFooterText(view, footer);
@@ -1180,11 +992,7 @@ async function renderLiveView(view, rec) {
    * (re)sent when a thumbnail exists.
    */
   if (target.thumbBase64) {
-    await $UD.setBaseDataIcon(
-      view.context,
-      `data:image/jpeg;base64,${target.thumbBase64}`,
-      ""
-    );
+    await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${target.thumbBase64}`, "");
   }
 }
 
@@ -1197,18 +1005,11 @@ function renderLiveConsumers(rec) {
     }
 
     try {
-      renderLiveView(view, rec).catch(
-        (error) =>
-          log(
-            `live render failed (${ctx}): ${error.message}`,
-            "error"
-          )
+      renderLiveView(view, rec).catch((error) =>
+        log(`live render failed (${ctx}): ${error.message}`, "error")
       );
     } catch (error) {
-      log(
-        `live render failed (${ctx}): ${error.message}`,
-        "error"
-      );
+      log(`live render failed (${ctx}): ${error.message}`, "error");
     }
   }
 }
@@ -1221,10 +1022,7 @@ function renderAllLives() {
 
 function pushLiveConfig(view) {
   try {
-    if (
-      typeof $UD.sendToPropertyInspector ===
-      "function"
-    ) {
+    if (typeof $UD.sendToPropertyInspector === "function") {
       const rec = view.liveRec;
 
       $UD.sendToPropertyInspector(
@@ -1232,13 +1030,9 @@ function pushLiveConfig(view) {
           type: "live-config",
           liveUrl: view.liveUrl || "",
           exists: Boolean(rec),
-          config: rec
-            ? liveConfigSnapshot(rec)
-            : null,
+          config: rec ? liveConfigSnapshot(rec) : null,
           videoId: rec ? rec.videoId : null,
-          isOffline: rec
-            ? rec.isOffline
-            : null,
+          isOffline: rec ? rec.isOffline : null,
           lastFetch: rec ? rec.lastFetch : 0,
           lastError: rec ? rec.lastError : null
         },
@@ -1246,10 +1040,7 @@ function pushLiveConfig(view) {
       );
     }
   } catch (error) {
-    log(
-      `failed to push live config: ${error.message}`,
-      "error"
-    );
+    log(`failed to push live config: ${error.message}`, "error");
   }
 }
 
@@ -1266,7 +1057,7 @@ const CHANNEL_CONFIG_FIELDS = [
   "dynamicWindows",
   "windowIntervalMin",
   "checkLive",
-    "apiKey",
+  "apiKey",
   "displayMode",
   "pressAction",
   "livePriorityImage",
@@ -1290,8 +1081,8 @@ function defaultChannelConfig() {
     watchedDays: "", // empty = follow global (0 = any age)
     ignoreShorts: true,
     shortsMaxMinutes: 3, // max duration to be treated as a Short
-    ignoreKeywords: "",  // comma-separated; matched in title/description
-    idleTitle: "",       // footer text when there is nothing new
+    ignoreKeywords: "", // comma-separated; matched in title/description
+    idleTitle: "", // footer text when there is nothing new
     dynamicWindows: true, // learn publishing patterns
     windowIntervalMin: 15, // fast cycle inside a learned window
     refreshMinutesAuto: true, // plugin manages Refresh (min) until manually overridden
@@ -1386,10 +1177,7 @@ function findRecord(channelId) {
       return rec;
     }
 
-    if (
-      String(rec.channelId).toLowerCase() ===
-      id.toLowerCase()
-    ) {
+    if (String(rec.channelId).toLowerCase() === id.toLowerCase()) {
       return rec;
     }
   }
@@ -1443,15 +1231,10 @@ function serializeDb() {
 
     out[key] = {
       ...serializable,
-      watched: [
-        ...capWatched(rec.watched, MAX_WATCHED)
-      ],
+      watched: [...capWatched(rec.watched, MAX_WATCHED)],
       consumers: {},
       bindings: Object.fromEntries(
-        safeBindingsEntries(rec.bindings).map(([ctx, b]) => [
-          ctx,
-          { ...b, seen: false }
-        ])
+        safeBindingsEntries(rec.bindings).map(([ctx, b]) => [ctx, { ...b, seen: false }])
       )
     };
   }
@@ -1459,13 +1242,7 @@ function serializeDb() {
   const livesOut = {};
 
   for (const [key, rec] of db.lives) {
-    const {
-      timer,
-      inflight,
-      thumbBase64,
-      thumbBlobOk,
-      ...serializable
-    } = rec;
+    const { timer, inflight, thumbBase64, thumbBlobOk, ...serializable } = rec;
 
     if (thumbBase64 && !thumbBlobOk) {
       serializable.thumbBase64 = thumbBase64;
@@ -1475,10 +1252,7 @@ function serializeDb() {
       ...serializable,
       consumers: {},
       bindings: Object.fromEntries(
-        safeBindingsEntries(rec.bindings).map(([ctx, b]) => [
-          ctx,
-          { ...b, seen: false }
-        ])
+        safeBindingsEntries(rec.bindings).map(([ctx, b]) => [ctx, { ...b, seen: false }])
       )
     };
   }
@@ -1518,20 +1292,11 @@ async function writeDb() {
      * write is async so a multi-MB snapshot
      * does not block the event loop.
      */
-    await fs.promises.writeFile(
-      tmpFile,
-      json
-    );
+    await fs.promises.writeFile(tmpFile, json);
 
-    await fs.promises.rename(
-      tmpFile,
-      DB_FILE
-    );
+    await fs.promises.rename(tmpFile, DB_FILE);
   } catch (error) {
-    log(
-      `db save failed: ${error.message}`,
-      "error"
-    );
+    log(`db save failed: ${error.message}`, "error");
   } finally {
     dbWriteRunning = false;
 
@@ -1551,17 +1316,11 @@ function writeDbSync() {
   try {
     const tmpFile = DB_FILE + ".exit.tmp";
 
-    fs.writeFileSync(
-      tmpFile,
-      serializeDb()
-    );
+    fs.writeFileSync(tmpFile, serializeDb());
 
     fs.renameSync(tmpFile, DB_FILE);
   } catch (error) {
-    log(
-      `db save failed (exit): ${error.message}`,
-      "error"
-    );
+    log(`db save failed (exit): ${error.message}`, "error");
   }
 }
 
@@ -1591,21 +1350,14 @@ function saveDb() {
  * when the process is being torn down).
  */
 process.on("exit", () => {
-  if (
-    saveDbPending ||
-    dbWriteRunning ||
-    dbWriteQueued
-  ) {
+  if (saveDbPending || dbWriteRunning || dbWriteQueued) {
     writeDbSync();
   }
 });
 
 function loadDb() {
   try {
-    const raw = fs.readFileSync(
-      DB_FILE,
-      "utf8"
-    );
+    const raw = fs.readFileSync(DB_FILE, "utf8");
     const data = JSON.parse(raw);
     db.migrated = Boolean(data.migrated);
     db.hubIcons = data.hubIcons || {};
@@ -1613,18 +1365,14 @@ function loadDb() {
 
     let blobsMigrated = false;
 
-    for (const [key, rec] of Object.entries(
-      data.channels || {}
-    )) {
+    for (const [key, rec] of Object.entries(data.channels || {})) {
       const restored = {
         ...createRecord(rec.channelId || key),
         ...rec
       };
 
       restored.key = key;
-      restored.watched = new Set(
-        rec.watched || []
-      );
+      restored.watched = new Set(rec.watched || []);
       /*
        * Consumers are session-scoped: the
        * host only adds actions that are
@@ -1636,9 +1384,7 @@ function loadDb() {
        */
       restored.consumers = new Map();
       restored.bindings = new Map(
-        Object.entries(rec.bindings || {}).map(
-          ([ctx, b]) => [ctx, { ...b, seen: false }]
-        )
+        Object.entries(rec.bindings || {}).map(([ctx, b]) => [ctx, { ...b, seen: false }])
       );
       restored.timer = null;
       restored.inflight = null;
@@ -1646,21 +1392,12 @@ function loadDb() {
 
       db.channels.set(key, restored);
 
-      if (
-        hydrateRecordBlob(
-          restored,
-          avatarBlobFile(restored),
-          "avatarBase64",
-          "avatarBlobOk"
-        )
-      ) {
+      if (hydrateRecordBlob(restored, avatarBlobFile(restored), "avatarBase64", "avatarBlobOk")) {
         blobsMigrated = true;
       }
     }
 
-    for (const [key, rec] of Object.entries(
-      data.lives || {}
-    )) {
+    for (const [key, rec] of Object.entries(data.lives || {})) {
       const restored = {
         ...createLiveRecord(rec.liveUrl || key),
         ...rec
@@ -1669,9 +1406,7 @@ function loadDb() {
       restored.key = key;
       restored.consumers = new Map();
       restored.bindings = new Map(
-        Object.entries(rec.bindings || {}).map(
-          ([ctx, b]) => [ctx, { ...b, seen: false }]
-        )
+        Object.entries(rec.bindings || {}).map(([ctx, b]) => [ctx, { ...b, seen: false }])
       );
       /*
        * Pre-feature records lack "configured":
@@ -1689,14 +1424,7 @@ function loadDb() {
 
       db.lives.set(key, restored);
 
-      if (
-        hydrateRecordBlob(
-          restored,
-          liveBlobFile(restored),
-          "thumbBase64",
-          "thumbBlobOk"
-        )
-      ) {
+      if (hydrateRecordBlob(restored, liveBlobFile(restored), "thumbBase64", "thumbBlobOk")) {
         blobsMigrated = true;
       }
     }
@@ -1708,9 +1436,7 @@ function loadDb() {
 
     cleanupOrphanBlobs();
 
-    log(
-      `step 3/6: db loaded (${db.channels.size} channel record(s), ${db.lives.size} live(s))`
-    );
+    log(`step 3/6: db loaded (${db.channels.size} channel record(s), ${db.lives.size} live(s))`);
   } catch (_) {
     log("step 3/6: no previous db (fresh start)");
   }
@@ -1737,16 +1463,9 @@ function importLegacyCache() {
       }
 
       try {
-        const data = JSON.parse(
-          fs.readFileSync(
-            path.join(CACHE_DIR, file),
-            "utf8"
-          )
-        );
+        const data = JSON.parse(fs.readFileSync(path.join(CACHE_DIR, file), "utf8"));
 
-        const ids = [
-          ...(data.watched || []),
-        ].filter(Boolean);
+        const ids = [...(data.watched || [])].filter(Boolean);
 
         const uc = data.channelUC || null;
 
@@ -1754,14 +1473,10 @@ function importLegacyCache() {
           continue;
         }
 
-        let rec = uc
-          ? findRecord(uc)
-          : null;
+        let rec = uc ? findRecord(uc) : null;
 
         if (!rec) {
-          const id =
-            uc ||
-            file.replace(/\.json$/, "");
+          const id = uc || file.replace(/\.json$/, "");
           rec = createRecord(id);
           rec.channelUC = uc;
           db.channels.set(id, rec);
@@ -1778,9 +1493,7 @@ function importLegacyCache() {
 
   if (imported) {
     saveDb();
-    log(
-      `legacy cache imported into db (${imported} file(s))`
-    );
+    log(`legacy cache imported into db (${imported} file(s))`);
   }
 }
 
@@ -1807,10 +1520,7 @@ function rekeyRecord(rec) {
       Object.assign(existing, {
         ...rec,
         watched: existing.watched,
-        consumers: new Map([
-          ...existing.consumers,
-          ...rec.consumers
-        ])
+        consumers: new Map([...existing.consumers, ...rec.consumers])
       });
     } else {
       for (const [ctx, type] of rec.consumers) {
@@ -1849,23 +1559,14 @@ function refreshManagedBy(rec) {
     }
   }
 
-  rec.managedBy = hasAction
-    ? "action"
-    : hasHub
-      ? "hub"
-      : "idle";
+  rec.managedBy = hasAction ? "action" : hasHub ? "hub" : "idle";
 
   if (rec.managedBy === "idle") {
     stopChannelTimer(rec);
   }
 }
 
-function subscribeChannel(
-  view,
-  channelId,
-  type,
-  seedParams = null
-) {
+function subscribeChannel(view, channelId, type, seedParams = null) {
   const id = normalizeChannelInput(channelId);
 
   if (!id) {
@@ -1887,10 +1588,7 @@ function subscribeChannel(
      * refreshMinutes). Hubs layer their own
      * defaults on top.
      */
-    const seed =
-      type === "hub"
-        ? hubDefaultsConfig(view)
-        : {};
+    const seed = type === "hub" ? hubDefaultsConfig(view) : {};
 
     applyChannelFields(rec, {
       ...channelDefaults,
@@ -1898,10 +1596,7 @@ function subscribeChannel(
     });
     rec.configured = true;
   } else if (!rec.configured) {
-    const seed =
-      type === "hub"
-        ? hubDefaultsConfig(view)
-        : {};
+    const seed = type === "hub" ? hubDefaultsConfig(view) : {};
 
     applyChannelFields(rec, {
       ...channelDefaults,
@@ -1956,10 +1651,7 @@ function unsubscribeView(view) {
 }
 
 function hubPositionKey(view) {
-  return view.context
-    .split("___")
-    .slice(0, 2)
-    .join("___");
+  return view.context.split("___").slice(0, 2).join("___");
 }
 
 /*
@@ -1982,13 +1674,11 @@ function hubDefaultsConfig(view) {
   }
 
   if (d.defRefreshMinutes !== undefined) {
-    merged.refreshMinutes =
-      d.defRefreshMinutes;
+    merged.refreshMinutes = d.defRefreshMinutes;
   }
 
   if (d.defIgnoreShorts !== undefined) {
-    merged.ignoreShorts =
-      d.defIgnoreShorts;
+    merged.ignoreShorts = d.defIgnoreShorts;
   }
 
   if (d.defCheckLive !== undefined) {
@@ -2000,9 +1690,7 @@ function hubDefaultsConfig(view) {
 
 function num(value, fallback) {
   const n = Number(value);
-  return Number.isFinite(n) && n > 0
-    ? n
-    : fallback;
+  return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
 /*
@@ -2010,11 +1698,7 @@ function num(value, fallback) {
  * Returns true when a data-affecting field
  * changed (forces a refetch).
  */
-function applyChannelFields(
-  rec,
-  settings = {},
-  options = {}
-) {
+function applyChannelFields(rec, settings = {}, options = {}) {
   if (!settings) {
     return false;
   }
@@ -2030,17 +1714,13 @@ function applyChannelFields(
    * moments ago). They only seed fresh,
    * unconfigured records.
    */
-  if (
-    options.fromHost === true &&
-    rec.configured
-  ) {
+  if (options.fromHost === true && rec.configured) {
     return false;
   }
 
   let dataAffected = false;
 
-  const bool = (v) =>
-    v === true || v === "true";
+  const bool = (v) => v === true || v === "true";
 
   const set = (field, value, affects) => {
     if (value === undefined) {
@@ -2057,76 +1737,43 @@ function applyChannelFields(
   };
 
   if (settings.refreshMinutes !== undefined) {
-    const raw = String(
-      settings.refreshMinutes
-    ).trim();
+    const raw = String(settings.refreshMinutes).trim();
 
     if (raw === "") {
       /*
        * Field cleared: the plugin resumes
        * managing the interval.
        */
-      set(
-        "refreshMinutesAuto",
-        true,
-        false
-      );
+      set("refreshMinutesAuto", true, false);
     } else {
-      set(
-        "refreshMinutesAuto",
-        false,
-        false
-      );
+      set("refreshMinutesAuto", false, false);
 
-      set(
-        "refreshMinutes",
-        Math.max(
-          MIN_INTERVAL_MIN,
-          Number(raw) || DEFAULT_INTERVAL_MIN
-        ),
-        true
-      );
+      set("refreshMinutes", Math.max(MIN_INTERVAL_MIN, Number(raw) || DEFAULT_INTERVAL_MIN), true);
     }
 
-    if (
-      rec.refreshMinutesAuto &&
-      rec.learnConfidence === "high"
-    ) {
+    if (rec.refreshMinutesAuto && rec.learnConfidence === "high") {
       /*
        * The plugin stretches the interval
        * only at HIGH confidence; while the
        * channel is still learning, cleared
        * field = the default cycle.
        */
-      const auto =
-        computeAutoIntervalMin(rec);
+      const auto = computeAutoIntervalMin(rec);
 
       if (auto) {
         set("refreshMinutes", auto, true);
       }
     } else if (rec.refreshMinutesAuto) {
-      set(
-        "refreshMinutes",
-        DEFAULT_INTERVAL_MIN,
-        true
-      );
+      set("refreshMinutes", DEFAULT_INTERVAL_MIN, true);
     }
-  } else if (
-    settings.refreshInterval !== undefined
-  ) {
-    set(
-      "refreshMinutesAuto",
-      false,
-      false
-    );
+  } else if (settings.refreshInterval !== undefined) {
+    set("refreshMinutesAuto", false, false);
 
     set(
       "refreshMinutes",
       Math.max(
         MIN_INTERVAL_MIN,
-        Math.round(
-          Number(settings.refreshInterval) / 60
-        ) || DEFAULT_INTERVAL_MIN
+        Math.round(Number(settings.refreshInterval) / 60) || DEFAULT_INTERVAL_MIN
       ),
       true
     );
@@ -2134,24 +1781,18 @@ function applyChannelFields(
 
   set(
     "activeHours",
-    settings.activeHours !== undefined
-      ? String(settings.activeHours).trim()
-      : undefined,
+    settings.activeHours !== undefined ? String(settings.activeHours).trim() : undefined,
     true
   );
 
   set(
     "activeDays",
-    settings.activeDays !== undefined
-      ? String(settings.activeDays).trim()
-      : undefined,
+    settings.activeDays !== undefined ? String(settings.activeDays).trim() : undefined,
     true
   );
 
   if (settings.videoCount !== undefined) {
-    const raw = String(
-      settings.videoCount
-    ).trim();
+    const raw = String(settings.videoCount).trim();
 
     if (raw === "") {
       set("videoCount", "", true);
@@ -2163,53 +1804,32 @@ function applyChannelFields(
        * migrated to "follow global". Real PI
        * edits (fromHost=false) always apply.
        */
-      const legacyStale =
-        options.fromHost === true &&
-        rec.videoCount === "" &&
-        raw === "10";
+      const legacyStale = options.fromHost === true && rec.videoCount === "" && raw === "10";
 
       if (!legacyStale) {
-        set(
-          "videoCount",
-          Math.min(
-            50,
-            Math.max(1, Number(raw) || 10)
-          ),
-          true
-        );
+        set("videoCount", Math.min(50, Math.max(1, Number(raw) || 10)), true);
       }
     }
   }
 
   if (settings.watchedDays !== undefined) {
-    const raw = String(
-      settings.watchedDays
-    ).trim();
+    const raw = String(settings.watchedDays).trim();
 
     if (raw === "") {
       // empty = follow global (0 = any age)
       set("watchedDays", "", true);
     } else {
-      const legacyStale =
-        options.fromHost === true &&
-        rec.watchedDays === "" &&
-        raw === "7";
+      const legacyStale = options.fromHost === true && rec.watchedDays === "" && raw === "7";
 
       if (!legacyStale) {
-        set(
-          "watchedDays",
-          Math.max(0, Number(raw) || 0),
-          true
-        );
+        set("watchedDays", Math.max(0, Number(raw) || 0), true);
       }
     }
   }
 
   set(
     "ignoreShorts",
-    settings.ignoreShorts !== undefined
-      ? bool(settings.ignoreShorts)
-      : undefined,
+    settings.ignoreShorts !== undefined ? bool(settings.ignoreShorts) : undefined,
     true
   );
 
@@ -2217,13 +1837,9 @@ function applyChannelFields(
     "shortsMaxMinutes",
     settings.shortsMaxMinutes !== undefined
       ? (() => {
-          const n = Number(
-            settings.shortsMaxMinutes
-          );
+          const n = Number(settings.shortsMaxMinutes);
 
-          return Number.isFinite(n)
-            ? Math.max(0, n)
-            : 3;
+          return Number.isFinite(n) ? Math.max(0, n) : 3;
         })()
       : undefined,
     true
@@ -2231,113 +1847,60 @@ function applyChannelFields(
 
   set(
     "ignoreKeywords",
-    settings.ignoreKeywords !== undefined
-      ? String(settings.ignoreKeywords)
-      : undefined,
+    settings.ignoreKeywords !== undefined ? String(settings.ignoreKeywords) : undefined,
     true
   );
 
   set(
     "idleTitle",
-    settings.idleTitle !== undefined
-      ? String(settings.idleTitle).slice(
-          0,
-          16
-        )
-      : undefined,
+    settings.idleTitle !== undefined ? String(settings.idleTitle).slice(0, 16) : undefined,
     false
   );
 
   set(
     "dynamicWindows",
-    settings.dynamicWindows !== undefined
-      ? bool(settings.dynamicWindows)
-      : undefined,
+    settings.dynamicWindows !== undefined ? bool(settings.dynamicWindows) : undefined,
     false
   );
 
   set(
     "windowIntervalMin",
     settings.windowIntervalMin !== undefined
-      ? Math.max(
-          1,
-          Number(settings.windowIntervalMin) ||
-            15
-        )
+      ? Math.max(1, Number(settings.windowIntervalMin) || 15)
       : undefined,
     false
   );
 
-  set(
-    "checkLive",
-    settings.checkLive !== undefined
-      ? bool(settings.checkLive)
-      : undefined,
-    false
-  );
+  set("checkLive", settings.checkLive !== undefined ? bool(settings.checkLive) : undefined, false);
 
-  set(
-    "apiKey",
-    settings.apiKey !== undefined
-      ? String(settings.apiKey).trim()
-      : undefined,
-    false
-  );
+  set("apiKey", settings.apiKey !== undefined ? String(settings.apiKey).trim() : undefined, false);
 
-  set(
-    "displayMode",
-    settings.displayMode,
-    false
-  );
+  set("displayMode", settings.displayMode, false);
 
-  set(
-    "pressAction",
-    settings.pressAction,
-    false
-  );
+  set("pressAction", settings.pressAction, false);
 
   set(
     "livePriorityImage",
-    settings.livePriorityImage !== undefined
-      ? bool(settings.livePriorityImage)
-      : undefined,
+    settings.livePriorityImage !== undefined ? bool(settings.livePriorityImage) : undefined,
     false
   );
 
   set(
     "livePriorityOpen",
-    settings.livePriorityOpen !== undefined
-      ? bool(settings.livePriorityOpen)
-      : undefined,
+    settings.livePriorityOpen !== undefined ? bool(settings.livePriorityOpen) : undefined,
     false
   );
 
-  set(
-    "showCount",
-    settings.showCount !== undefined
-      ? bool(settings.showCount)
-      : undefined,
-    false
-  );
+  set("showCount", settings.showCount !== undefined ? bool(settings.showCount) : undefined, false);
 
-  set(
-    "navMode",
-    settings.navMode,
-    false
-  );
+  set("navMode", settings.navMode, false);
 
   set(
     "idleSeconds",
     settings.idleSeconds !== undefined
-      ? Math.max(
-          0,
-          Number(settings.idleSeconds) || 0
-        )
+      ? Math.max(0, Number(settings.idleSeconds) || 0)
       : settings.idleMinutes !== undefined
-        ? Math.max(
-            0,
-            Number(settings.idleMinutes) * 60
-          )
+        ? Math.max(0, Number(settings.idleMinutes) * 60)
         : undefined,
     false
   );
@@ -2346,19 +1909,9 @@ function applyChannelFields(
     "playbackSpeed",
     settings.playbackSpeed !== undefined
       ? (() => {
-          const n = Number(
-            settings.playbackSpeed
-          );
-          const clamped =
-            Number.isFinite(n)
-              ? Math.min(
-                  4,
-                  Math.max(0.25, n)
-                )
-              : 1;
-          return (
-            Math.round(clamped * 4) / 4
-          );
+          const n = Number(settings.playbackSpeed);
+          const clamped = Number.isFinite(n) ? Math.min(4, Math.max(0.25, n)) : 1;
+          return Math.round(clamped * 4) / 4;
         })()
       : undefined,
     false
@@ -2366,35 +1919,21 @@ function applyChannelFields(
 
   set(
     "videoQuality",
-    settings.videoQuality !== undefined
-      ? normalizeVideoQuality(
-          settings.videoQuality
-        )
-      : undefined,
+    settings.videoQuality !== undefined ? normalizeVideoQuality(settings.videoQuality) : undefined,
     false
   );
 
-  set(
-    "autoLike",
-    settings.autoLike !== undefined
-      ? bool(settings.autoLike)
-      : undefined,
-    false
-  );
+  set("autoLike", settings.autoLike !== undefined ? bool(settings.autoLike) : undefined, false);
 
   set(
     "autoFullscreen",
-    settings.autoFullscreen !== undefined
-      ? bool(settings.autoFullscreen)
-      : undefined,
+    settings.autoFullscreen !== undefined ? bool(settings.autoFullscreen) : undefined,
     false
   );
 
   set(
     "browser",
-    settings.browser !== undefined
-      ? String(settings.browser || "system")
-      : undefined,
+    settings.browser !== undefined ? String(settings.browser || "system") : undefined,
     false
   );
 
@@ -2438,10 +1977,7 @@ function defaultsSnapshot(config) {
       continue;
     }
 
-    snap[field] =
-      source[field] !== undefined
-        ? source[field]
-        : base[field];
+    snap[field] = source[field] !== undefined ? source[field] : base[field];
   }
 
   snap.apiKeySet = Boolean(source.apiKey);
@@ -2455,10 +1991,7 @@ function liveDefaultsSnapshot(config) {
   const snap = {};
 
   for (const field of LIVE_PRESET_FIELDS) {
-    snap[field] =
-      source[field] !== undefined
-        ? source[field]
-        : base[field];
+    snap[field] = source[field] !== undefined ? source[field] : base[field];
   }
 
   return snap;
@@ -2470,10 +2003,7 @@ function hubDefaultsSnapshot(config) {
   const snap = {};
 
   for (const field of HUB_PRESET_FIELDS) {
-    snap[field] =
-      source[field] !== undefined
-        ? source[field]
-        : base[field];
+    snap[field] = source[field] !== undefined ? source[field] : base[field];
   }
 
   return snap;
@@ -2490,20 +2020,18 @@ function getInstance(context) {
     const fresh = {
       context,
 
-      isHub:
-        context.split("___")[0].endsWith(".hub"),
+      isHub: context.split("___")[0].endsWith(".hub"),
 
-      isLive:
-        context.split("___")[0].endsWith(".live"),
+      isLive: context.split("___")[0].endsWith(".live"),
 
       // hub
       hubChannels: "",
       hubPress: "oldest-all",
       hubIdleImage: "video", // video | last
-      hubIdleTitle: "",      // footer when there is nothing new
+      hubIdleTitle: "", // footer when there is nothing new
       hubKnobPress: "screen", // knob press: the video on screen
       hubButtonImage: "list", // button image: list | new | icon
-      hubIcon: "",           // user image (data URL), stored with the hub config | none
+      hubIcon: "", // user image (data URL), stored with the hub config | none
       hubDefaults: {
         defVideoCount: 10,
         defWatchedDays: 7,
@@ -2530,18 +2058,14 @@ function getInstance(context) {
     };
 
     if (fresh.isHub) {
-      const stored =
-        db.hubIcons[hubPositionKey(fresh)];
+      const stored = db.hubIcons[hubPositionKey(fresh)];
 
       if (typeof stored === "string") {
         fresh.hubIcon = stored;
       }
 
       if (Object.keys(hubPresetDefaults).length) {
-        applyViewSettings(
-          fresh,
-          hubPresetDefaults
-        );
+        applyViewSettings(fresh, hubPresetDefaults);
       }
     }
 
@@ -2551,11 +2075,7 @@ function getInstance(context) {
   return instances.get(context);
 }
 
-function applyViewSettings(
-  view,
-  settings = {},
-  fromHost = false
-) {
+function applyViewSettings(view, settings = {}, fromHost = false) {
   if (!settings) {
     return;
   }
@@ -2564,11 +2084,8 @@ function applyViewSettings(
     if (settings.hubChannels !== undefined) {
       const list = [];
 
-      for (const part of String(
-        settings.hubChannels
-      ).split(",")) {
-        const value =
-          normalizeChannelInput(part);
+      for (const part of String(settings.hubChannels).split(",")) {
+        const value = normalizeChannelInput(part);
 
         if (value) {
           list.push(value);
@@ -2579,46 +2096,27 @@ function applyViewSettings(
     }
 
     if (settings.hubIdleImage !== undefined) {
-      const allowed = [
-        "video",
-        "last",
-        "image",
-        "new"
-      ];
+      const allowed = ["video", "last", "image", "new"];
 
-      view.hubIdleImage = allowed.includes(
-        settings.hubIdleImage
-      )
-        ? settings.hubIdleImage
-        : "video";
+      view.hubIdleImage = allowed.includes(settings.hubIdleImage) ? settings.hubIdleImage : "video";
     }
 
     if (settings.hubIcon !== undefined) {
-      const value = String(
-        settings.hubIcon || ""
-      );
+      const value = String(settings.hubIcon || "");
 
-      view.hubIcon = value.startsWith(
-        "data:image/"
-      )
-        ? value.slice(0, 200000)
-        : "";
+      view.hubIcon = value.startsWith("data:image/") ? value.slice(0, 200000) : "";
 
       /*
        * Persist in OUR database (the host
        * may drop oversized params) and push
        * the current value back to the PI.
        */
-      db.hubIcons[hubPositionKey(view)] =
-        view.hubIcon;
+      db.hubIcons[hubPositionKey(view)] = view.hubIcon;
 
       saveDb();
 
       try {
-        if (
-          typeof $UD.sendToPropertyInspector ===
-          "function"
-        ) {
+        if (typeof $UD.sendToPropertyInspector === "function") {
           $UD.sendToPropertyInspector(
             {
               type: "hub-icon",
@@ -2631,94 +2129,54 @@ function applyViewSettings(
     }
 
     if (settings.hubButtonImage !== undefined) {
-      const allowed = [
-        "list",
-        "new",
-        "icon"
-      ];
+      const allowed = ["list", "new", "icon"];
 
-      view.hubButtonImage =
-        allowed.includes(
-          settings.hubButtonImage
-        )
-          ? settings.hubButtonImage
-          : "list";
+      view.hubButtonImage = allowed.includes(settings.hubButtonImage)
+        ? settings.hubButtonImage
+        : "list";
     }
 
     if (settings.hubKnobPress !== undefined) {
-      view.hubKnobPress =
-        "screen";
+      view.hubKnobPress = "screen";
     }
 
     if (settings.hubIdleTitle !== undefined) {
-      view.hubIdleTitle = String(
-        settings.hubIdleTitle || ""
-      ).slice(0, 16);
+      view.hubIdleTitle = String(settings.hubIdleTitle || "").slice(0, 16);
     }
 
     if (settings.hubPress !== undefined) {
-      const allowed = [
-        "oldest-all",
-        "oldest-priority",
-        "newest-all",
-        "newest-priority",
-        "smart"
-      ];
+      const allowed = ["oldest-all", "oldest-priority", "newest-all", "newest-priority", "smart"];
 
-      view.hubPress = allowed.includes(
-        settings.hubPress
-      )
-        ? settings.hubPress
-        : "oldest-all";
+      view.hubPress = allowed.includes(settings.hubPress) ? settings.hubPress : "oldest-all";
     }
 
     if (settings.idleSeconds !== undefined) {
-      view.hubIdleSeconds = Math.max(
-        0,
-        Number(settings.idleSeconds) || 0
-      );
+      view.hubIdleSeconds = Math.max(0, Number(settings.idleSeconds) || 0);
     }
 
     const d = view.hubDefaults;
 
     if (settings.defVideoCount !== undefined) {
-      d.defVideoCount = num(
-        settings.defVideoCount,
-        10
-      );
+      d.defVideoCount = num(settings.defVideoCount, 10);
     }
 
     if (settings.defWatchedDays !== undefined) {
-      d.defWatchedDays = num(
-        settings.defWatchedDays,
-        7
-      );
+      d.defWatchedDays = num(settings.defWatchedDays, 7);
     }
 
-    if (
-      settings.defRefreshMinutes !== undefined
-    ) {
+    if (settings.defRefreshMinutes !== undefined) {
       d.defRefreshMinutes = Math.max(
         MIN_INTERVAL_MIN,
-        num(
-          settings.defRefreshMinutes,
-          DEFAULT_INTERVAL_MIN
-        )
+        num(settings.defRefreshMinutes, DEFAULT_INTERVAL_MIN)
       );
     }
 
-    if (
-      settings.defIgnoreShorts !== undefined
-    ) {
-      d.defIgnoreShorts =
-        settings.defIgnoreShorts === true ||
-        settings.defIgnoreShorts === "true";
+    if (settings.defIgnoreShorts !== undefined) {
+      d.defIgnoreShorts = settings.defIgnoreShorts === true || settings.defIgnoreShorts === "true";
     }
 
     if (settings.defCheckLive !== undefined) {
-      d.defCheckLive =
-        settings.defCheckLive === true ||
-        settings.defCheckLive === "true";
+      d.defCheckLive = settings.defCheckLive === true || settings.defCheckLive === "true";
     }
 
     if (settings.hubChannels !== undefined) {
@@ -2731,15 +2189,11 @@ function applyViewSettings(
   // fixed live action
   if (view.isLive) {
     if (settings.liveUrl !== undefined) {
-      const next = normalizeLiveUrl(
-        settings.liveUrl
-      );
+      const next = normalizeLiveUrl(settings.liveUrl);
 
       if (next !== view.liveUrl) {
         if (view.liveRec) {
-          view.liveRec.consumers.delete(
-            view.context
-          );
+          view.liveRec.consumers.delete(view.context);
 
           if (!view.liveRec.consumers.size) {
             stopLiveTimer(view.liveRec);
@@ -2772,9 +2226,7 @@ function applyViewSettings(
 
   // channel action
   if (settings.channelId !== undefined) {
-    const next = normalizeChannelInput(
-      settings.channelId
-    );
+    const next = normalizeChannelInput(settings.channelId);
 
     if (next !== view.channelId) {
       for (const rec of db.channels.values()) {
@@ -2786,12 +2238,7 @@ function applyViewSettings(
       view.channelId = next;
 
       if (next) {
-        subscribeChannel(
-          view,
-          next,
-          "action",
-          settings
-        );
+        subscribeChannel(view, next, "action", settings);
       } else {
         view.rec = null;
       }
@@ -2799,10 +2246,9 @@ function applyViewSettings(
   }
 
   if (view.rec) {
-    const dataAffected =
-      applyChannelFields(view.rec, settings, {
-        fromHost
-      });
+    const dataAffected = applyChannelFields(view.rec, settings, {
+      fromHost
+    });
 
     if (dataAffected) {
       restartChannelTimer(view.rec);
@@ -2848,8 +2294,7 @@ function hubSettingsSnapshot(view) {
     idleSeconds: view.hubIdleSeconds ?? 30,
     defVideoCount: view.hubDefaults.defVideoCount,
     defWatchedDays: view.hubDefaults.defWatchedDays,
-    defRefreshMinutes:
-      view.hubDefaults.defRefreshMinutes,
+    defRefreshMinutes: view.hubDefaults.defRefreshMinutes,
     defIgnoreShorts: view.hubDefaults.defIgnoreShorts,
     defCheckLive: view.hubDefaults.defCheckLive
   };
@@ -2860,8 +2305,7 @@ function persistHubSettings(view) {
     return;
   }
 
-  db.hubs[hubPositionKey(view)] =
-    hubSettingsSnapshot(view);
+  db.hubs[hubPositionKey(view)] = hubSettingsSnapshot(view);
 
   saveDb();
 }
@@ -2881,10 +2325,7 @@ function pushHubSettingsToPI(view) {
   }
 
   try {
-    if (
-      typeof $UD.sendToPropertyInspector ===
-      "function"
-    ) {
+    if (typeof $UD.sendToPropertyInspector === "function") {
       $UD.sendToPropertyInspector(
         {
           type: "hub-settings",
@@ -2900,8 +2341,6 @@ function pushHubSettingsToPI(view) {
 /* Scheduling (per channel record)                                     */
 /* ------------------------------------------------------------------ */
 
-const HOUR_MS = 60 * 60 * 1000;
-
 /*
  * A channel with a non-empty own window
  * is manually gated. When empty AND the
@@ -2913,12 +2352,7 @@ const HOUR_MS = 60 * 60 * 1000;
  */
 function hasLearnedWindows(rec) {
   return (
-    rec.dynamicWindows &&
-    (
-      (rec.learnedWindows || [])
-        .length > 0 ||
-      Boolean(rec.nextPredictedAt)
-    )
+    rec.dynamicWindows && ((rec.learnedWindows || []).length > 0 || Boolean(rec.nextPredictedAt))
   );
 }
 
@@ -2954,7 +2388,6 @@ function effectiveActiveDays(rec) {
   return g.size ? g : null;
 }
 
-
 /* ------------------------------------------------------------------ */
 /* Dynamic windows — learned publishing patterns                      */
 /* ------------------------------------------------------------------ */
@@ -2967,10 +2400,8 @@ function effectiveActiveDays(rec) {
  * no hunt, no special wake — until a
  * new publish lands inside it.
  */
-const WINDOW_COOLDOWN_MS =
-  30 * 24 * 60 * 60 * 1000;
-const WINDOW_DEATH_MS =
-  60 * 24 * 60 * 60 * 1000;
+const WINDOW_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+const WINDOW_DEATH_MS = 60 * 24 * 60 * 60 * 1000;
 
 /*
  * Thin wrapper around the pure learning
@@ -2982,13 +2413,10 @@ function computeAutoIntervalMin(rec) {
 }
 
 function learnChannel(rec) {
-  const learned = deriveWindows(
-    rec.publishTimes || [],
-    {
-      dynamicWindows: rec.dynamicWindows,
-      now: Date.now()
-    }
-  );
+  const learned = deriveWindows(rec.publishTimes || [], {
+    dynamicWindows: rec.dynamicWindows,
+    now: Date.now()
+  });
 
   rec.learnedWindows = learned.learnedWindows;
   rec.nextPredictedAt = learned.nextPredictedAt;
@@ -3006,26 +2434,15 @@ function windowIdAt(rec, t) {
   const wd = d.getDay();
   const min = d.getHours() * 60 + d.getMinutes();
 
-  const stamp =
-    `${d.getFullYear()}-` +
-    `${d.getMonth()}-` +
-    `${d.getDate()}`;
+  const stamp = `${d.getFullYear()}-` + `${d.getMonth()}-` + `${d.getDate()}`;
 
   for (const w of rec.learnedWindows || []) {
-    if (
-      (w.day === -1 || w.day === wd) &&
-      min >= w.startMin &&
-      min <= w.endMin
-    ) {
+    if ((w.day === -1 || w.day === wd) && min >= w.startMin && min <= w.endMin) {
       return `${w.day}:${w.startMin}:${stamp}`;
     }
   }
 
-  if (
-    rec.nextPredictedAt &&
-    Math.abs(t - rec.nextPredictedAt) <=
-      24 * 60 * 60 * 1000
-  ) {
+  if (rec.nextPredictedAt && Math.abs(t - rec.nextPredictedAt) <= 24 * 60 * 60 * 1000) {
     return `pred:${rec.nextPredictedAt}`;
   }
 
@@ -3041,10 +2458,7 @@ function nextWindowStart(rec, from) {
   const DAY = 24 * 60 * 60 * 1000;
 
   for (const w of rec.learnedWindows || []) {
-    if (
-      w.lastAt &&
-      from - w.lastAt > WINDOW_DEATH_MS
-    ) {
+    if (w.lastAt && from - w.lastAt > WINDOW_DEATH_MS) {
       continue; // dead window
     }
 
@@ -3091,8 +2505,7 @@ function nextWindowStart(rec, from) {
   }
 
   if (rec.nextPredictedAt) {
-    const pred =
-      rec.nextPredictedAt - DAY;
+    const pred = rec.nextPredictedAt - DAY;
 
     if (pred > from && (best === null || pred < best)) {
       best = pred;
@@ -3107,10 +2520,7 @@ function learnedSummary(rec) {
     return "off";
   }
 
-  const names = [
-    "Sun", "Mon", "Tue", "Wed",
-    "Thu", "Fri", "Sat"
-  ];
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   const fmt = (m) =>
     `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -3118,21 +2528,15 @@ function learnedSummary(rec) {
   const parts = [];
 
   for (const w of rec.learnedWindows || []) {
-    parts.push(
-      `${w.day === -1 ? "Daily" : names[w.day]} ${fmt(w.startMin)}-${fmt(w.endMin)}`
-    );
+    parts.push(`${w.day === -1 ? "Daily" : names[w.day]} ${fmt(w.startMin)}-${fmt(w.endMin)}`);
   }
 
   if (rec.nextPredictedAt) {
-    parts.push(
-      `next ~${new Date(rec.nextPredictedAt).toLocaleDateString("en-GB")}`
-    );
+    parts.push(`next ~${new Date(rec.nextPredictedAt).toLocaleDateString("en-GB")}`);
   }
 
   if (!parts.length) {
-    return rec.learnConfidence === "low"
-      ? "learning"
-      : "no pattern";
+    return rec.learnConfidence === "low" ? "learning" : "no pattern";
   }
 
   return `${parts.join(", ")} (${rec.learnConfidence})`;
@@ -3152,57 +2556,28 @@ function nextWakeDelay(rec) {
   const huntWindow =
     windowId === null
       ? null
-      : (rec.learnedWindows || []).find(
-          (w) =>
-            windowId.startsWith(
-              `${w.day}:${w.startMin}`
-            )
-        ) || null;
+      : (rec.learnedWindows || []).find((w) => windowId.startsWith(`${w.day}:${w.startMin}`)) ||
+        null;
 
   const windowAge =
-    huntWindow &&
-    Number.isFinite(huntWindow.lastAt)
-      ? now - huntWindow.lastAt
-      : null;
+    huntWindow && Number.isFinite(huntWindow.lastAt) ? now - huntWindow.lastAt : null;
 
   /*
    * A window with no usable lastAt (e.g.
    * legacy data) stays alive — never let
    * missing metadata silently kill a hunt.
    */
-  const windowAlive =
-    huntWindow !== null &&
-    (
-      windowAge === null ||
-      windowAge <= WINDOW_DEATH_MS
-    );
+  const windowAlive = huntWindow !== null && (windowAge === null || windowAge <= WINDOW_DEATH_MS);
 
-  const inHunt =
-    windowAlive &&
-    windowId !== rec.lastCatchWindowId;
+  const inHunt = windowAlive && windowId !== rec.lastCatchWindowId;
 
   const baseMin = inHunt
-    ? Math.max(
-        1,
-        Number(rec.windowIntervalMin) || 15
-      ) *
-      (windowAge > WINDOW_COOLDOWN_MS
-        ? 2
-        : 1)
-    : Math.max(
-        MIN_INTERVAL_MIN,
-        Number(rec.refreshMinutes) ||
-          DEFAULT_INTERVAL_MIN
-      );
+    ? Math.max(1, Number(rec.windowIntervalMin) || 15) * (windowAge > WINDOW_COOLDOWN_MS ? 2 : 1)
+    : Math.max(MIN_INTERVAL_MIN, Number(rec.refreshMinutes) || DEFAULT_INTERVAL_MIN);
 
-  const backoff = Math.pow(
-    2,
-    Math.min(rec.failCount, 5)
-  );
+  const backoff = Math.pow(2, Math.min(rec.failCount, 5));
 
-  let target =
-    now +
-    baseMin * backoff * 60 * 1000;
+  let target = now + baseMin * backoff * 60 * 1000;
 
   /*
    * Error backoff ceiling: long auto
@@ -3211,8 +2586,7 @@ function nextWakeDelay(rec) {
    * never go silent for weeks. 24h is
    * more than polite enough.
    */
-  const MAX_ERROR_DELAY_MS =
-    24 * 60 * 60 * 1000;
+  const MAX_ERROR_DELAY_MS = 24 * 60 * 60 * 1000;
 
   if (target - now > MAX_ERROR_DELAY_MS) {
     target = now + MAX_ERROR_DELAY_MS;
@@ -3235,11 +2609,9 @@ function nextWakeDelay(rec) {
     for (let i = 0; i < 192; i += 1) {
       const d = new Date(value);
 
-      const hourOk =
-        !hours || hours.has(d.getHours());
+      const hourOk = !hours || hours.has(d.getHours());
 
-      const dayOk =
-        !days || days.has(d.getDay());
+      const dayOk = !days || days.has(d.getDay());
 
       if (hourOk && dayOk) {
         break;
@@ -3267,10 +2639,7 @@ function nextWakeDelay(rec) {
    * open window, the hunt for THIS
    * instance is gate-limited — say so.
    */
-  if (
-    inHunt &&
-    windowIdAt(rec, target) !== windowId
-  ) {
+  if (inHunt && windowIdAt(rec, target) !== windowId) {
     log(
       `hunt gate-limited [${rec.channelId}]: the active-hours gate moved the next cycle past this window instance`
     );
@@ -3282,15 +2651,9 @@ function nextWakeDelay(rec) {
    * the active hours/days).
    */
   if (rec.dynamicWindows) {
-    const nextStart = nextWindowStart(
-      rec,
-      now
-    );
+    const nextStart = nextWindowStart(rec, now);
 
-    if (
-      nextStart !== null &&
-      nextStart < target
-    ) {
+    if (nextStart !== null && nextStart < target) {
       target = applyGates(nextStart);
     }
   }
@@ -3325,10 +2688,7 @@ function restartChannelTimer(rec) {
     await refreshChannel(rec);
 
     if (rec.managedBy !== "idle") {
-      rec.timer = setTimeout(
-        tick,
-        nextWakeDelay(rec)
-      );
+      rec.timer = setTimeout(tick, nextWakeDelay(rec));
     }
   };
 
@@ -3339,13 +2699,7 @@ function restartChannelTimer(rec) {
    * when many channels schedule at once.
    * After the boot window: immediate.
    */
-  const stagger =
-    Date.now() - BOOT_AT < 60 * 1000
-      ? Math.min(
-          30000,
-          (bootStaggerIndex++) * 700
-        )
-      : 0;
+  const stagger = Date.now() - BOOT_AT < 60 * 1000 ? Math.min(30000, bootStaggerIndex++ * 700) : 0;
 
   rec.timer = setTimeout(tick, stagger);
 }
@@ -3353,34 +2707,23 @@ function restartChannelTimer(rec) {
 function effectiveVideoCount(rec) {
   const own = Number(rec.videoCount);
 
-  if (
-    rec.videoCount !== "" &&
-    Number.isFinite(own) &&
-    own >= 1
-  ) {
+  if (rec.videoCount !== "" && Number.isFinite(own) && own >= 1) {
     return Math.min(50, Math.floor(own));
   }
 
   const g = Number(globalSettings.videoCount);
 
-  return Number.isFinite(g) && g >= 1
-    ? Math.min(50, Math.max(1, Math.floor(g)))
-    : 10;
+  return Number.isFinite(g) && g >= 1 ? Math.min(50, Math.max(1, Math.floor(g))) : 10;
 }
 
 function effectiveWatchedDays(rec) {
   if (rec.watchedDays !== "") {
-    return Math.max(
-      0,
-      Number(rec.watchedDays) || 0
-    );
+    return Math.max(0, Number(rec.watchedDays) || 0);
   }
 
   const g = Number(globalSettings.watchedDays);
 
-  return Number.isFinite(g) && g >= 0
-    ? Math.floor(g)
-    : 7;
+  return Number.isFinite(g) && g >= 0 ? Math.floor(g) : 7;
 }
 
 function effectiveApiKey(rec) {
@@ -3388,10 +2731,7 @@ function effectiveApiKey(rec) {
 }
 
 function effectiveBrowser(rec) {
-  const b =
-    rec.browser && rec.browser !== "system"
-      ? rec.browser
-      : globalSettings.browser;
+  const b = rec.browser && rec.browser !== "system" ? rec.browser : globalSettings.browser;
 
   return b || "system";
 }
@@ -3409,13 +2749,9 @@ const FETCH_TIMEOUT_MS = 12000;
  * block every later refresh).
  */
 async function fetchWithTimeout(url) {
-  const controller =
-    new AbortController();
+  const controller = new AbortController();
 
-  const timer = setTimeout(
-    () => controller.abort(),
-    FETCH_TIMEOUT_MS
-  );
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     return await fetch(url, {
@@ -3423,9 +2759,7 @@ async function fetchWithTimeout(url) {
     });
   } catch (error) {
     if (error.name === "AbortError") {
-      throw new Error(
-        `request timed out after ${FETCH_TIMEOUT_MS}ms`
-      );
+      throw new Error(`request timed out after ${FETCH_TIMEOUT_MS}ms`);
     }
 
     /*
@@ -3434,17 +2768,9 @@ async function fetchWithTimeout(url) {
      * reason is in error.cause.
      */
     const cause = error.cause;
-    const detail = cause
-      ? [cause.code, cause.message]
-          .filter(Boolean)
-          .join(" ")
-      : "";
+    const detail = cause ? [cause.code, cause.message].filter(Boolean).join(" ") : "";
 
-    const wrapped = new Error(
-      detail
-        ? `fetch failed: ${detail}`
-        : error.message
-    );
+    const wrapped = new Error(detail ? `fetch failed: ${detail}` : error.message);
 
     wrapped.cause = error;
     throw wrapped;
@@ -3465,14 +2791,10 @@ const API_MIN_GAP_MS = 400;
 let lastApiCallAt = 0;
 
 async function throttleApi() {
-  const wait =
-    lastApiCallAt + API_MIN_GAP_MS -
-    Date.now();
+  const wait = lastApiCallAt + API_MIN_GAP_MS - Date.now();
 
   if (wait > 0) {
-    await new Promise((resolve) =>
-      setTimeout(resolve, wait)
-    );
+    await new Promise((resolve) => setTimeout(resolve, wait));
   }
 
   lastApiCallAt = Date.now();
@@ -3481,27 +2803,20 @@ async function throttleApi() {
 async function youtube(endpoint, params, apiKey) {
   await throttleApi();
 
-  const url = new URL(
-    `https://www.googleapis.com/youtube/v3/${endpoint}`
-  );
+  const url = new URL(`https://www.googleapis.com/youtube/v3/${endpoint}`);
 
-  Object.entries(params).forEach(
-    ([key, value]) => {
-      url.searchParams.set(key, value);
-    }
-  );
+  Object.entries(params).forEach(([key, value]) => {
+    url.searchParams.set(key, value);
+  });
 
   url.searchParams.set("key", apiKey);
 
-  const response =
-    await fetchWithTimeout(url);
+  const response = await fetchWithTimeout(url);
 
   if (!response.ok) {
     const error = await response.text();
 
-    throw new Error(
-      `YouTube API ${response.status}: ${error}`
-    );
+    throw new Error(`YouTube API ${response.status}: ${error}`);
   }
 
   return response.json();
@@ -3511,9 +2826,7 @@ async function getChannelMeta(rec) {
   const apiKey = effectiveApiKey(rec);
 
   if (!apiKey) {
-    throw new Error(
-      "API Key not configured (neither in the channel nor globally)."
-    );
+    throw new Error("API Key not configured (neither in the channel nor globally).");
   }
 
   const params = {
@@ -3528,16 +2841,10 @@ async function getChannelMeta(rec) {
     params.forHandle = `@${rec.channelId}`;
   }
 
-  const result = await youtube(
-    "channels",
-    params,
-    apiKey
-  );
+  const result = await youtube("channels", params, apiKey);
 
   if (!result.items || !result.items.length) {
-    throw new Error(
-      "YouTube channel not found."
-    );
+    throw new Error("YouTube channel not found.");
   }
 
   const channel = result.items[0];
@@ -3545,21 +2852,14 @@ async function getChannelMeta(rec) {
   rec.channelUC = channel.id;
   rekeyRecord(rec);
 
-  rec.uploadsPlaylist =
-    channel.contentDetails
-      ?.relatedPlaylists
-      ?.uploads || null;
+  rec.uploadsPlaylist = channel.contentDetails?.relatedPlaylists?.uploads || null;
 
   rec.avatarFetchedAt = Date.now();
 
-  rec.channelName =
-    channel.snippet?.title;
+  rec.channelName = channel.snippet?.title;
 
   const avatar =
-    channel.snippet?.thumbnails?.medium
-      ?.url ||
-    channel.snippet?.thumbnails?.default
-      ?.url;
+    channel.snippet?.thumbnails?.medium?.url || channel.snippet?.thumbnails?.default?.url;
 
   if (avatar && avatar !== rec.avatarUrl) {
     rec.avatarUrl = avatar;
@@ -3571,17 +2871,12 @@ async function getChannelMeta(rec) {
 }
 
 function mapPlaylistItem(item) {
-  const thumbs =
-    item.snippet.thumbnails || {};
+  const thumbs = item.snippet.thumbnails || {};
 
   const thumbnail =
-    thumbs.maxres?.url ||
-    thumbs.high?.url ||
-    thumbs.medium?.url ||
-    thumbs.default?.url;
+    thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url;
 
-  const videoId =
-    item.snippet.resourceId?.videoId;
+  const videoId = item.snippet.resourceId?.videoId;
 
   if (!videoId || !thumbnail) {
     return null;
@@ -3590,11 +2885,9 @@ function mapPlaylistItem(item) {
   return {
     id: videoId,
     title: item.snippet.title,
-    description:
-      item.snippet.description || "",
+    description: item.snippet.description || "",
     thumbnail,
-    publishedAt:
-      item.snippet.publishedAt,
+    publishedAt: item.snippet.publishedAt,
     url: `https://www.youtube.com/watch?v=${videoId}`
   };
 }
@@ -3605,16 +2898,12 @@ async function getVideos(rec, fetchCount) {
     {
       part: "snippet",
       playlistId: rec.uploadsPlaylist,
-      maxResults: String(
-        fetchCount || effectiveVideoCount(rec)
-      )
+      maxResults: String(fetchCount || effectiveVideoCount(rec))
     },
     effectiveApiKey(rec)
   );
 
-  return (result.items || [])
-    .map(mapPlaylistItem)
-    .filter(Boolean);
+  return (result.items || []).map(mapPlaylistItem).filter(Boolean);
 }
 
 /*
@@ -3635,8 +2924,7 @@ async function importHistory(rec) {
    * instead of re-fetching everything.
    */
   const out = rec.importPartial || [];
-  let pageToken =
-    rec.importPageToken || null;
+  let pageToken = rec.importPageToken || null;
 
   for (let page = 0; page < 6; page += 1) {
     const params = {
@@ -3649,11 +2937,7 @@ async function importHistory(rec) {
       params.pageToken = pageToken;
     }
 
-    const result = await youtube(
-      "playlistItems",
-      params,
-      effectiveApiKey(rec)
-    );
+    const result = await youtube("playlistItems", params, effectiveApiKey(rec));
 
     for (const item of result.items || []) {
       const video = mapPlaylistItem(item);
@@ -3691,9 +2975,7 @@ async function importHistory(rec) {
  * identification and upcoming premieres.
  */
 async function getVideoDetails(rec, videos) {
-  const ids = (videos || rec.videos)
-    .slice(0, 50)
-    .map((video) => video.id);
+  const ids = (videos || rec.videos).slice(0, 50).map((video) => video.id);
 
   if (!ids.length) {
     return {
@@ -3722,29 +3004,16 @@ async function getVideoDetails(rec, videos) {
   for (const item of result.items || []) {
     const lsd = item.liveStreamingDetails;
 
-    if (
-      lsd?.scheduledStartTime &&
-      !lsd?.actualStartTime
-    ) {
+    if (lsd?.scheduledStartTime && !lsd?.actualStartTime) {
       upcoming.add(item.id);
       continue;
     }
 
-    if (
-      lsd?.actualStartTime &&
-      !lsd?.actualEndTime &&
-      !liveVideo
-    ) {
-      liveVideo =
-        source.find(
-          (video) => video.id === item.id
-        ) || null;
+    if (lsd?.actualStartTime && !lsd?.actualEndTime && !liveVideo) {
+      liveVideo = source.find((video) => video.id === item.id) || null;
     }
 
-    const seconds =
-      isoDurationSeconds(
-        item.contentDetails?.duration
-      );
+    const seconds = isoDurationSeconds(item.contentDetails?.duration);
 
     /*
      * Shorts: comparing against the
@@ -3752,20 +3021,11 @@ async function getVideoDetails(rec, videos) {
      * (default 3 = the current YouTube
      * Shorts definition).
      */
-    const mins =
-      Number(rec.shortsMaxMinutes);
+    const mins = Number(rec.shortsMaxMinutes);
 
-    const maxSeconds =
-      (
-        Number.isFinite(mins)
-          ? Math.max(0, mins)
-          : 3
-      ) * 60;
+    const maxSeconds = (Number.isFinite(mins) ? Math.max(0, mins) : 3) * 60;
 
-    if (
-      seconds > 0 &&
-      seconds <= maxSeconds
-    ) {
+    if (seconds > 0 && seconds <= maxSeconds) {
       shorts.add(item.id);
     }
   }
@@ -3779,24 +3039,15 @@ function blobFile(prefix, key) {
     .update(String(key || "unknown"))
     .digest("hex");
 
-  return path.join(
-    BLOBS_DIR,
-    `${prefix}-${digest}.b64`
-  );
+  return path.join(BLOBS_DIR, `${prefix}-${digest}.b64`);
 }
 
 function avatarBlobFile(rec) {
-  return blobFile(
-    "avatar",
-    rec.avatarUrl || recordKey(rec)
-  );
+  return blobFile("avatar", rec.avatarUrl || recordKey(rec));
 }
 
 function liveBlobFile(rec) {
-  return blobFile(
-    "live",
-    rec.videoId || rec.liveUrl
-  );
+  return blobFile("live", rec.videoId || rec.liveUrl);
 }
 
 function readBlobFile(file) {
@@ -3823,10 +3074,7 @@ function hydrateRecordBlob(rec, file, field, flag) {
     } catch (error) {
       rec[flag] = false;
 
-      log(
-        `blob migration failed (${path.basename(file)}): ${error.message}`,
-        "error"
-      );
+      log(`blob migration failed (${path.basename(file)}): ${error.message}`, "error");
 
       return false;
     }
@@ -3844,18 +3092,11 @@ function hydrateRecordBlob(rec, file, field, flag) {
 
 async function writeBlobFile(file, base64) {
   try {
-    await fs.promises.writeFile(
-      file,
-      base64,
-      "utf8"
-    );
+    await fs.promises.writeFile(file, base64, "utf8");
 
     return true;
   } catch (error) {
-    log(
-      `blob write failed (${path.basename(file)}): ${error.message}`,
-      "error"
-    );
+    log(`blob write failed (${path.basename(file)}): ${error.message}`, "error");
 
     return false;
   }
@@ -3872,17 +3113,13 @@ function cleanupOrphanBlobs() {
 
   for (const rec of db.channels.values()) {
     if (rec.avatarBase64) {
-      keep.add(
-        path.basename(avatarBlobFile(rec))
-      );
+      keep.add(path.basename(avatarBlobFile(rec)));
     }
   }
 
   for (const rec of db.lives.values()) {
     if (rec.thumbBase64) {
-      keep.add(
-        path.basename(liveBlobFile(rec))
-      );
+      keep.add(path.basename(liveBlobFile(rec)));
     }
   }
 
@@ -3890,18 +3127,14 @@ function cleanupOrphanBlobs() {
 
   try {
     for (const file of fs.readdirSync(BLOBS_DIR)) {
-      if (
-        !file.endsWith(".b64") ||
-        keep.has(file)
-      ) {
+      if (!file.endsWith(".b64") || keep.has(file)) {
         continue;
       }
 
       const full = path.join(BLOBS_DIR, file);
 
       try {
-        const age =
-          Date.now() - fs.statSync(full).mtimeMs;
+        const age = Date.now() - fs.statSync(full).mtimeMs;
 
         if (age > DAY_MS) {
           fs.unlinkSync(full);
@@ -3912,27 +3145,20 @@ function cleanupOrphanBlobs() {
   } catch (_) {}
 
   if (removed) {
-    log(
-      `blob cleanup: removed ${removed} orphan file(s)`
-    );
+    log(`blob cleanup: removed ${removed} orphan file(s)`);
   }
 }
 
 async function downloadBase64(url) {
   await throttleApi();
 
-  const response =
-    await fetchWithTimeout(url);
+  const response = await fetchWithTimeout(url);
 
   if (!response.ok) {
-    throw new Error(
-      `Failed to download image (HTTP ${response.status}).`
-    );
+    throw new Error(`Failed to download image (HTTP ${response.status}).`);
   }
 
-  const buffer = Buffer.from(
-    await response.arrayBuffer()
-  );
+  const buffer = Buffer.from(await response.arrayBuffer());
 
   return buffer.toString("base64");
 }
@@ -3965,20 +3191,14 @@ async function thumbBase64(rec, video) {
 
   for (const url of candidates) {
     try {
-      const base64 =
-        await downloadBase64(url);
+      const base64 = await downloadBase64(url);
 
       if (rec.thumbCache.size > 50) {
-        const first =
-          rec.thumbCache.keys().next()
-            .value;
+        const first = rec.thumbCache.keys().next().value;
         rec.thumbCache.delete(first);
       }
 
-      rec.thumbCache.set(
-        video.id,
-        base64
-      );
+      rec.thumbCache.set(video.id, base64);
 
       return base64;
     } catch (error) {
@@ -3991,8 +3211,7 @@ async function thumbBase64(rec, video) {
    * show WHY the thumb failed instead of
    * silently showing the avatar.
    */
-  rec.lastRenderError =
-    `thumb download: ${lastError.message}`;
+  rec.lastRenderError = `thumb download: ${lastError.message}`;
 
   throw lastError;
 }
@@ -4016,21 +3235,13 @@ async function avatarBase64(rec) {
    */
   let lastError = null;
 
-  for (
-    let attempt = 0;
-    attempt < 2;
-    attempt += 1
-  ) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const base64 =
-        await downloadBase64(rec.avatarUrl);
+      const base64 = await downloadBase64(rec.avatarUrl);
 
       rec.avatarBase64 = base64;
 
-      rec.avatarBlobOk = await writeBlobFile(
-        avatarBlobFile(rec),
-        base64
-      );
+      rec.avatarBlobOk = await writeBlobFile(avatarBlobFile(rec), base64);
 
       rec.lastRenderError = null;
 
@@ -4039,20 +3250,14 @@ async function avatarBase64(rec) {
       lastError = error;
 
       if (attempt === 0) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, 3000)
-        );
+        await new Promise((resolve) => setTimeout(resolve, 3000));
       }
     }
   }
 
-  rec.lastRenderError =
-    `avatar download: ${lastError.message}`;
+  rec.lastRenderError = `avatar download: ${lastError.message}`;
 
-  log(
-    `failed to download avatar: ${lastError.message}`,
-    "error"
-  );
+  log(`failed to download avatar: ${lastError.message}`, "error");
 
   /*
    * Remediation: fall back to the LAST
@@ -4081,18 +3286,12 @@ function markWatched(rec, videoId) {
    * immediately (no need to wait for the
    * next cycle to recompute isLive).
    */
-  if (
-    rec.liveVideo &&
-    rec.liveVideo.id === videoId
-  ) {
+  if (rec.liveVideo && rec.liveVideo.id === videoId) {
     rec.isLive = false;
   }
 
   if (rec.watched.size > MAX_WATCHED) {
-    rec.watched = capWatched(
-      rec.watched,
-      MAX_WATCHED
-    );
+    rec.watched = capWatched(rec.watched, MAX_WATCHED);
   }
 
   saveDb();
@@ -4101,10 +3300,7 @@ function markWatched(rec, videoId) {
 function unwatchedList(rec) {
   const days = effectiveWatchedDays(rec);
 
-  const minTime =
-    days > 0
-      ? Date.now() - days * DAY_MS
-      : 0;
+  const minTime = days > 0 ? Date.now() - days * DAY_MS : 0;
 
   return rec.videos.filter((video) => {
     if (rec.watched.has(video.id)) {
@@ -4112,9 +3308,7 @@ function unwatchedList(rec) {
     }
 
     if (minTime > 0) {
-      const published = new Date(
-        video.publishedAt || 0
-      ).getTime();
+      const published = new Date(video.publishedAt || 0).getTime();
 
       if (published && published < minTime) {
         return false;
@@ -4136,9 +3330,7 @@ async function refreshChannel(rec) {
 
   rec.inflight = (async () => {
     if (!effectiveApiKey(rec)) {
-      log(
-        `waiting for API key: ${rec.channelId}`
-      );
+      log(`waiting for API key: ${rec.channelId}`);
       return;
     }
 
@@ -4151,17 +3343,13 @@ async function refreshChannel(rec) {
        * has elapsed. This saves 1 quota
        * unit per cycle per channel.
        */
-      const avatarDays = Math.max(
-        1,
-        Number(globalSettings.avatarDays) || 7
-      );
+      const avatarDays = Math.max(1, Number(globalSettings.avatarDays) || 7);
 
       const metaStale =
         !rec.channelUC ||
         !rec.uploadsPlaylist ||
         !rec.avatarFetchedAt ||
-        Date.now() - rec.avatarFetchedAt >
-          avatarDays * DAY_MS;
+        Date.now() - rec.avatarFetchedAt > avatarDays * DAY_MS;
 
       if (metaStale) {
         await getChannelMeta(rec);
@@ -4187,76 +3375,44 @@ async function refreshChannel(rec) {
 
         rec.historyImported = true;
 
-        const known = new Set(
-          rec.publishTimes
-        );
+        const known = new Set(rec.publishTimes);
 
         for (const video of videos) {
-          if (
-            video.publishedAt &&
-            !known.has(video.publishedAt)
-          ) {
-            rec.publishTimes.push(
-              video.publishedAt
-            );
+          if (video.publishedAt && !known.has(video.publishedAt)) {
+            rec.publishTimes.push(video.publishedAt);
 
             known.add(video.publishedAt);
           }
         }
 
-        rec.publishTimes =
-          rec.publishTimes.slice(-300);
+        rec.publishTimes = rec.publishTimes.slice(-300);
 
         learnChannel(rec);
 
-        if (
-          rec.refreshMinutesAuto &&
-          rec.learnConfidence === "high"
-        ) {
-          const auto =
-            computeAutoIntervalMin(rec);
+        if (rec.refreshMinutesAuto && rec.learnConfidence === "high") {
+          const auto = computeAutoIntervalMin(rec);
 
           if (auto) {
             rec.refreshMinutes = auto;
           }
         }
       } else {
-        const fetchCount =
-          rec.ignoreShorts
-            ? Math.min(
-                50,
-                effectiveVideoCount(rec) * 3
-              )
-            : effectiveVideoCount(rec);
+        const fetchCount = rec.ignoreShorts
+          ? Math.min(50, effectiveVideoCount(rec) * 3)
+          : effectiveVideoCount(rec);
 
-        videos = await getVideos(
-          rec,
-          fetchCount
-        );
+        videos = await getVideos(rec, fetchCount);
       }
 
       rec.listStale = false;
       rec.lastFetch = Date.now();
 
-      const details =
-        await getVideoDetails(
-          rec,
-          videos
-        );
+      const details = await getVideoDetails(rec, videos);
 
-      const excluded = new Set([
-        ...(rec.ignoreShorts
-          ? details.shorts
-          : []),
-        ...details.upcoming
-      ]);
+      const excluded = new Set([...(rec.ignoreShorts ? details.shorts : []), ...details.upcoming]);
 
       if (excluded.size) {
-        const kept =
-          videos.filter(
-            (video) =>
-              !excluded.has(video.id)
-          );
+        const kept = videos.filter((video) => !excluded.has(video.id));
 
         log(
           `excluded: ${details.shorts.size} shorts${rec.ignoreShorts ? "" : " (off)"}, ${details.upcoming.size} upcoming — kept ${kept.length} (target ${effectiveVideoCount(rec)}) [${rec.channelId}]`
@@ -4269,65 +3425,38 @@ async function refreshChannel(rec) {
        * Keyword exclusion (title or
        * description), case-insensitive.
        */
-      const keywords =
-        parseKeywordList(rec.ignoreKeywords);
+      const keywords = parseKeywordList(rec.ignoreKeywords);
 
       if (keywords.length) {
         const before = videos.length;
 
-        videos = videos.filter(
-          (video) => {
-            const title =
-              String(
-                video.title || ""
-              ).toLowerCase();
+        videos = videos.filter((video) => {
+          const title = String(video.title || "").toLowerCase();
 
-            const description =
-              String(
-                video.description || ""
-              ).toLowerCase();
+          const description = String(video.description || "").toLowerCase();
 
-            return !keywords.some(
-              (keyword) =>
-                title.includes(keyword) ||
-                description.includes(
-                  keyword
-                )
-            );
-          }
-        );
+          return !keywords.some(
+            (keyword) => title.includes(keyword) || description.includes(keyword)
+          );
+        });
 
-        const removedKeywords =
-          before - videos.length;
+        const removedKeywords = before - videos.length;
 
         if (removedKeywords > 0) {
-          log(
-            `excluded: ${removedKeywords} video(s) by keyword(s) [${rec.channelId}]`
-          );
+          log(`excluded: ${removedKeywords} video(s) by keyword(s) [${rec.channelId}]`);
         }
       }
 
-      videos = videos.slice(
-        0,
-        effectiveVideoCount(rec)
-      );
+      videos = videos.slice(0, effectiveVideoCount(rec));
 
-      if (
-        videos.length &&
-        videos[0].id !== rec.latestTitleId
-      ) {
-        log(
-          `new video [${rec.channelId}]: ${videos[0].title}`
-        );
+      if (videos.length && videos[0].id !== rec.latestTitleId) {
+        log(`new video [${rec.channelId}]: ${videos[0].title}`);
       }
 
-      const prevIds = new Set(
-        rec.videos.map((video) => video.id)
-      );
+      const prevIds = new Set(rec.videos.map((video) => video.id));
 
       rec.videos = videos;
-      rec.latestTitleId =
-        videos[0]?.id || null;
+      rec.latestTitleId = videos[0]?.id || null;
 
       /*
        * Learning: register publish times of
@@ -4335,34 +3464,24 @@ async function refreshChannel(rec) {
        * re-derive windows and the
        * plugin-managed interval.
        */
-      const fresh = videos.filter(
-        (video) => !prevIds.has(video.id)
-      );
+      const fresh = videos.filter((video) => !prevIds.has(video.id));
 
       for (const video of fresh) {
         if (!video.publishedAt) {
           continue;
         }
 
-        rec.publishTimes.push(
-          video.publishedAt
-        );
+        rec.publishTimes.push(video.publishedAt);
 
         if (rec.publishTimes.length > 300) {
-          rec.publishTimes =
-            rec.publishTimes.slice(-300);
+          rec.publishTimes = rec.publishTimes.slice(-300);
         }
       }
 
-
       learnChannel(rec);
 
-      if (
-        rec.refreshMinutesAuto &&
-        rec.learnConfidence === "high"
-      ) {
-        const auto =
-          computeAutoIntervalMin(rec);
+      if (rec.refreshMinutesAuto && rec.learnConfidence === "high") {
+        const auto = computeAutoIntervalMin(rec);
 
         if (auto) {
           rec.refreshMinutes = auto;
@@ -4393,22 +3512,14 @@ async function refreshChannel(rec) {
        * badge only returns for the NEXT
        * live.
        */
-      rec.isLive = Boolean(
-        rec.liveVideo
-      ) && !rec.watched.has(
-        rec.liveVideo.id
-      );
+      rec.isLive = Boolean(rec.liveVideo) && !rec.watched.has(rec.liveVideo.id);
 
       if (rec.isLive) {
-        log(
-          `channel LIVE [${rec.channelId}]: ${rec.liveVideo.title}`
-        );
+        log(`channel LIVE [${rec.channelId}]: ${rec.liveVideo.title}`);
       }
 
-      rec.latestVideoUrl =
-        rec.videos[0]?.url || null;
-      rec.latestTitle =
-        rec.videos[0]?.title || null;
+      rec.latestVideoUrl = rec.videos[0]?.url || null;
+      rec.latestTitle = rec.videos[0]?.title || null;
 
       rec.failCount = 0;
       rec.lastError = null;
@@ -4417,10 +3528,7 @@ async function refreshChannel(rec) {
       rec.failCount += 1;
       rec.lastError = error.message;
 
-      log(
-        `error [${rec.channelId}] (attempt ${rec.failCount}): ${error.message}`,
-        "error"
-      );
+      log(`error [${rec.channelId}] (attempt ${rec.failCount}): ${error.message}`, "error");
     }
 
     notifyConsumers(rec);
@@ -4449,35 +3557,21 @@ function notifyConsumers(rec) {
     try {
       if (type === "hub") {
         if (view.browsing) {
-          renderHubView(view).catch(
-            (error) =>
-              log(
-                `hub render failed (${ctx}): ${error.message}`,
-                "error"
-              )
+          renderHubView(view).catch((error) =>
+            log(`hub render failed (${ctx}): ${error.message}`, "error")
           );
         } else {
-          renderHubIdle(view).catch(
-            (error) =>
-              log(
-                `hub idle render failed (${ctx}): ${error.message}`,
-                "error"
-              )
+          renderHubIdle(view).catch((error) =>
+            log(`hub idle render failed (${ctx}): ${error.message}`, "error")
           );
         }
       } else if (!view.browsing) {
         renderButton(view).catch((error) =>
-          log(
-            `render failed (${ctx}): ${error.message}`,
-            "error"
-          )
+          log(`render failed (${ctx}): ${error.message}`, "error")
         );
       }
     } catch (error) {
-      log(
-        `notify failed (${ctx}): ${error.message}`,
-        "error"
-      );
+      log(`notify failed (${ctx}): ${error.message}`, "error");
     }
   }
 }
@@ -4495,73 +3589,42 @@ function refreshAllChannels() {
 /* ------------------------------------------------------------------ */
 
 function getNavList(rec) {
-  const unwatched =
-    unwatchedList(rec);
+  const unwatched = unwatchedList(rec);
 
   let list;
 
   if (rec.navMode === "new-only") {
     list = unwatched;
   } else {
-    const rest =
-      rec.videos.filter(
-        (video) =>
-          !unwatched.some(
-            (item) => item.id === video.id
-          )
-      );
+    const rest = rec.videos.filter((video) => !unwatched.some((item) => item.id === video.id));
 
     list = [...unwatched, ...rest];
   }
 
-  if (
-    rec.livePriorityImage &&
-    rec.liveVideo &&
-    !rec.watched.has(rec.liveVideo.id)
-  ) {
-    list = [
-      rec.liveVideo,
-      ...list.filter(
-        (video) =>
-          video.id !== rec.liveVideo.id
-      )
-    ];
+  if (rec.livePriorityImage && rec.liveVideo && !rec.watched.has(rec.liveVideo.id)) {
+    list = [rec.liveVideo, ...list.filter((video) => video.id !== rec.liveVideo.id)];
   }
 
   return list;
 }
 
 function navFooterText(rec, index) {
-  const unwatched =
-    unwatchedList(rec);
+  const unwatched = unwatchedList(rec);
 
   if (rec.navMode === "new-only") {
     return `${index + 1} of ${unwatched.length}`;
   }
 
-  const restCount =
-    rec.videos.length -
-    unwatched.length;
+  const restCount = rec.videos.length - unwatched.length;
 
   if (index < unwatched.length) {
     return `*${index + 1} of ${unwatched.length}`;
   }
 
-  return `${
-    index - unwatched.length + 1
-  } of ${restCount}`;
+  return `${index - unwatched.length + 1} of ${restCount}`;
 }
 
 /* ---------- hub aggregation over records ---------- */
-
-const HUB_NEWEST_MODES = [
-  "newest-all",
-  "newest-priority"
-];
-
-function isNewestHubMode(mode) {
-  return HUB_NEWEST_MODES.includes(mode);
-}
 
 function hubRecords(view) {
   const list = hubChannelsList(view);
@@ -4570,10 +3633,7 @@ function hubRecords(view) {
   for (const id of list) {
     const rec = findRecord(id);
 
-    if (
-      rec &&
-      rec.consumers.has(view.context)
-    ) {
+    if (rec && rec.consumers.has(view.context)) {
       records.push(rec);
     }
   }
@@ -4582,99 +3642,19 @@ function hubRecords(view) {
 }
 
 function orderedHubRecords(view) {
-  const records = hubRecords(view);
-
-  if (view.hubPress.endsWith("priority")) {
-    const order = hubChannelsList(view);
-
-    const indexOf = (rec) => {
-      const id =
-        normalizeChannelInput(
-          rec.channelId
-        );
-
-      let i = order.indexOf(id);
-
-      if (i === -1 && rec.channelUC) {
-        i = order.indexOf(rec.channelUC);
-      }
-
-      return i === -1 ? 999 : i;
-    };
-
-    return records.sort(
-      (a, b) => indexOf(a) - indexOf(b)
-    );
-  }
-
-  return records.sort(
-    (a, b) =>
-      (b.unwatchedCount || 0) -
-      (a.unwatchedCount || 0)
-  );
+  return sortHubRecords(hubRecords(view), {
+    priority: view.hubPress.endsWith("priority"),
+    order: hubChannelsList(view),
+    normalize: normalizeChannelInput
+  });
 }
 
 function pickHubVideo(view) {
-  const records =
-    orderedHubRecords(view);
-
-  const newest =
-    isNewestHubMode(view.hubPress);
-
-  const lives = records.filter(
-    (rec) =>
-      rec.livePriorityOpen &&
-      rec.isLive &&
-      rec.liveVideo
-  );
-
-  if (lives.length) {
-    return {
-      rec: lives[0],
-      video: lives[0].liveVideo
-    };
-  }
-
-  if (view.hubPress.endsWith("priority")) {
-    for (const rec of records) {
-      const unwatched =
-        unwatchedList(rec);
-
-      if (!unwatched.length) {
-        continue;
-      }
-
-      return {
-        rec,
-        video: newest
-          ? unwatched[0]
-          : unwatched[unwatched.length - 1]
-      };
-    }
-
-    return null;
-  }
-
-  let best = null;
-
-  for (const rec of records) {
-    for (const video of unwatchedList(rec)) {
-      const t = new Date(
-        video.publishedAt || 0
-      ).getTime();
-
-      if (
-        !best ||
-        (newest ? t > best.t : t < best.t)
-      ) {
-        best = { rec, video, t };
-      }
-    }
-  }
-
-  return best
-    ? { rec: best.rec, video: best.video }
-    : null;
+  return pickHubVideoFromRecords(orderedHubRecords(view), {
+    newest: isNewestHubMode(view.hubPress),
+    priority: view.hubPress.endsWith("priority"),
+    unwatchedList
+  });
 }
 
 /*
@@ -4691,120 +3671,24 @@ function pickHubVideo(view) {
  * fallback (already watched) segment.
  */
 function hubNavList(view) {
-  const records =
-    orderedHubRecords(view);
+  const result = buildHubNavList(orderedHubRecords(view), {
+    newest: isNewestHubMode(view.hubPress),
+    priority: view.hubPress.endsWith("priority"),
+    unwatchedList
+  });
 
-  const newest =
-    isNewestHubMode(view.hubPress);
+  view.hubStarCount = result.starredCount;
+  view.hubLiveCount = result.liveCount;
 
-  const entries = [];
-
-  const byPublished = (a, b) =>
-    newest
-      ? Date.parse(
-          b.video.publishedAt || 0
-        ) -
-        Date.parse(
-          a.video.publishedAt || 0
-        )
-      : Date.parse(
-          a.video.publishedAt || 0
-        ) -
-        Date.parse(
-          b.video.publishedAt || 0
-        );
-
-  const collect =
-    (rec, unwatched) => {
-      for (const video of unwatched) {
-        entries.push({ video, rec });
-      }
-    };
-
-  if (view.hubPress.endsWith("priority")) {
-    for (const rec of records) {
-      const unwatched =
-        unwatchedList(rec);
-
-      // playlist order is newest → oldest
-      const ordered = newest
-        ? unwatched
-        : [...unwatched].reverse();
-
-      collect(rec, ordered);
-    }
-  } else {
-    const merged = [];
-
-    for (const rec of records) {
-      for (const video of unwatchedList(rec)) {
-        merged.push({ video, rec });
-      }
-    }
-
-    merged.sort(byPublished);
-
-    for (const entry of merged) {
-      entries.push(entry);
-    }
-  }
-
-  const starredCount = entries.length;
-
-  for (const rec of records) {
-    const unwatched = new Set(
-      unwatchedList(rec).map((v) => v.id)
-    );
-
-    for (const video of rec.videos) {
-      if (!unwatched.has(video.id)) {
-        entries.push({ video, rec });
-      }
-    }
-  }
-
-  const liveEntries = records
-    .filter(
-      (rec) =>
-        rec.livePriorityOpen &&
-        rec.isLive &&
-        rec.liveVideo
-    )
-    .map((rec) => ({
-      video: rec.liveVideo,
-      rec,
-      live: true
-    }));
-
-  view.hubStarCount = starredCount;
-  view.hubLiveCount = liveEntries.length;
-
-  return [...liveEntries, ...entries];
+  return result.entries;
 }
 
 function hubNavFooterText(view, index) {
-  const liveCount =
-    view.hubLiveCount || 0;
-
-  const starred =
-    view.hubStarCount || 0;
-
-  if (index < liveCount) {
-    return `LIVE ${index + 1}/${liveCount}`;
-  }
-
-  const i = index - liveCount;
-
-  if (i < starred) {
-    return `*${i + 1} of ${starred}`;
-  }
-
-  const restCount =
-    (view.hubNavTotal || 0) -
-    liveCount -
-    starred;
-
-  return `${i - starred + 1} of ${restCount}`;
+  return hubFooterText(index, {
+    liveCount: view.hubLiveCount || 0,
+    starred: view.hubStarCount || 0,
+    total: view.hubNavTotal || 0
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -4821,10 +3705,7 @@ function statusText(rec) {
   }
 
   if (rec.unwatchedCount > 0) {
-    return `${rec.unwatchedCount} New`.slice(
-      0,
-      16
-    );
+    return `${rec.unwatchedCount} New`.slice(0, 16);
   }
 
   /*
@@ -4837,17 +3718,11 @@ function statusText(rec) {
 }
 
 function pickDisplayVideo(rec) {
-  const unwatched =
-    unwatchedList(rec);
+  const unwatched = unwatchedList(rec);
 
-  rec.unwatchedCount =
-    unwatched.length;
+  rec.unwatchedCount = unwatched.length;
 
-  if (
-    rec.livePriorityImage &&
-    rec.isLive &&
-    rec.liveVideo
-  ) {
+  if (rec.livePriorityImage && rec.isLive && rec.liveVideo) {
     return rec.liveVideo;
   }
 
@@ -4856,9 +3731,7 @@ function pickDisplayVideo(rec) {
   }
 
   if (rec.displayMode === "unwatched") {
-    return unwatched.length
-      ? unwatched[unwatched.length - 1]
-      : null;
+    return unwatched.length ? unwatched[unwatched.length - 1] : null;
   }
 
   return rec.videos[0] || null;
@@ -4871,10 +3744,7 @@ async function setFooterText(view, text) {
     if (!titleApiMissing) {
       titleApiMissing = true;
 
-      log(
-        "$UD.setTitle not available — update libs/plugin-common-node",
-        "error"
-      );
+      log("$UD.setTitle not available — update libs/plugin-common-node", "error");
     }
 
     return;
@@ -4892,10 +3762,7 @@ async function setFooterText(view, text) {
   view.lastFooterText = text;
 
   try {
-    await $UD.setTitle(
-      view.context,
-      text
-    );
+    await $UD.setTitle(view.context, text);
 
     /*
      * A title change may make Studio repaint
@@ -4907,10 +3774,7 @@ async function setFooterText(view, text) {
 
     log(`footer set: "${text}"`);
   } catch (error) {
-    log(
-      `setTitle failed: ${error.message}`,
-      "error"
-    );
+    log(`setTitle failed: ${error.message}`, "error");
   }
 }
 
@@ -4929,14 +3793,10 @@ function staleDataPrefix(rec) {
 
   const intervalMin = Math.max(
     MIN_INTERVAL_MIN,
-    Number(rec.refreshMinutes) ||
-      DEFAULT_INTERVAL_MIN
+    Number(rec.refreshMinutes) || DEFAULT_INTERVAL_MIN
   );
 
-  if (
-    Date.now() - rec.lastFetch >
-    intervalMin * 2 * 60 * 1000
-  ) {
+  if (Date.now() - rec.lastFetch > intervalMin * 2 * 60 * 1000) {
     return "! ";
   }
 
@@ -4951,16 +3811,12 @@ async function renderButton(view) {
   }
 
   try {
-    const video =
-      pickDisplayVideo(rec);
+    const video = pickDisplayVideo(rec);
 
     let image = null;
 
     if (video) {
-      image = await thumbBase64(
-        rec,
-        video
-      );
+      image = await thumbBase64(rec, video);
     }
 
     if (!image) {
@@ -4972,22 +3828,12 @@ async function renderButton(view) {
      * no image at all and a known error,
      * show "!" so the key asks for attention.
      */
-    let footer =
-      statusText(rec) ||
-      (!image && rec.lastError
-        ? "!"
-        : "");
+    let footer = statusText(rec) || (!image && rec.lastError ? "!" : "");
 
-    const stalePrefix =
-      staleDataPrefix(rec);
+    const stalePrefix = staleDataPrefix(rec);
 
-    if (
-      stalePrefix &&
-      !footer.startsWith("!")
-    ) {
-      footer = (
-        stalePrefix + footer
-      ).slice(0, 16);
+    if (stalePrefix && !footer.startsWith("!")) {
+      footer = (stalePrefix + footer).slice(0, 16);
     }
 
     await setFooterText(view, footer);
@@ -5001,22 +3847,14 @@ async function renderButton(view) {
      * the "?" visible.
      */
     if (image) {
-      await $UD.setBaseDataIcon(
-        view.context,
-        `data:image/jpeg;base64,${image}`,
-        ""
-      );
+      await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${image}`, "");
 
       rec.lastRenderError = null;
     }
   } catch (error) {
-    rec.lastRenderError =
-      `render: ${error.message}`;
+    rec.lastRenderError = `render: ${error.message}`;
 
-    log(
-      `render error: ${error.message}`,
-      "error"
-    );
+    log(`render error: ${error.message}`, "error");
   }
 }
 
@@ -5029,8 +3867,7 @@ async function renderEncoder(view) {
 
   const list = getNavList(rec);
 
-  const video =
-    list[view.encoderIndex];
+  const video = list[view.encoderIndex];
 
   if (!video) {
     await renderButton(view);
@@ -5038,29 +3875,13 @@ async function renderEncoder(view) {
   }
 
   try {
-    const image = await thumbBase64(
-      rec,
-      video
-    );
+    const image = await thumbBase64(rec, video);
 
-    await setFooterText(
-      view,
-      navFooterText(
-        rec,
-        view.encoderIndex
-      )
-    );
+    await setFooterText(view, navFooterText(rec, view.encoderIndex));
 
-    await $UD.setBaseDataIcon(
-      view.context,
-      `data:image/jpeg;base64,${image}`,
-      ""
-    );
+    await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${image}`, "");
   } catch (error) {
-    log(
-      `encoder render error: ${error.message}`,
-      "error"
-    );
+    log(`encoder render error: ${error.message}`, "error");
   }
 }
 
@@ -5094,22 +3915,14 @@ async function sendHubImage(view, data, text) {
     return false;
   }
 
-  const key = crypto
-    .createHash("sha1")
-    .update(String(data))
-    .digest("hex") +
-    "|" +
-    String(text || "");
+  const key =
+    crypto.createHash("sha1").update(String(data)).digest("hex") + "|" + String(text || "");
 
   if (view.hubImageKey === key) {
     return false;
   }
 
-  await $UD.setBaseDataIcon(
-    view.context,
-    data,
-    text || ""
-  );
+  await $UD.setBaseDataIcon(view.context, data, text || "");
 
   view.hubImageKey = key;
   return true;
@@ -5120,11 +3933,7 @@ async function sendConfiguredImage(view) {
     return false;
   }
 
-  await sendHubImage(
-    view,
-    view.hubIcon,
-    ""
-  );
+  await sendHubImage(view, view.hubIcon, "");
 
   return true;
 }
@@ -5160,9 +3969,7 @@ async function renderHubIdle(view) {
       let entry = null;
 
       if (view.hubStarCount > 0) {
-        entry =
-          list[view.hubLiveCount || 0] ||
-          null;
+        entry = list[view.hubLiveCount || 0] || null;
       }
 
       if (!entry) {
@@ -5171,21 +3978,11 @@ async function renderHubIdle(view) {
       }
 
       try {
-        const image = await thumbBase64(
-          entry.rec,
-          entry.video
-        );
+        const image = await thumbBase64(entry.rec, entry.video);
 
-        await sendHubImage(
-          view,
-          `data:image/jpeg;base64,${image}`,
-          ""
-        );
+        await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
       } catch (error) {
-        log(
-          `hub idle thumb failed: ${error.message}`,
-          "error"
-        );
+        log(`hub idle thumb failed: ${error.message}`, "error");
 
         await sendConfiguredImage(view);
       }
@@ -5201,21 +3998,11 @@ async function renderHubIdle(view) {
     }
 
     try {
-      const image = await thumbBase64(
-        entry.rec,
-        entry.video
-      );
+      const image = await thumbBase64(entry.rec, entry.video);
 
-      await sendHubImage(
-        view,
-        `data:image/jpeg;base64,${image}`,
-        ""
-      );
+      await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
     } catch (error) {
-      log(
-        `hub idle image error: ${error.message}`,
-        "error"
-      );
+      log(`hub idle image error: ${error.message}`, "error");
     }
 
     return;
@@ -5240,9 +4027,7 @@ async function renderHubIdle(view) {
 
       if (view.hubImageLogged !== t) {
         view.hubImageLogged = t;
-        log(
-          `hub button image: ${t} [${view.context}]`
-        );
+        log(`hub button image: ${t} [${view.context}]`);
       }
     }
 
@@ -5262,31 +4047,19 @@ async function renderHubIdle(view) {
      * nothing live/new, use the configured
      * image (or keep the Studio icon).
      */
-    if (
-      view.hubLiveCount > 0 ||
-      view.hubStarCount > 0
-    ) {
+    if (view.hubLiveCount > 0 || view.hubStarCount > 0) {
       entry = list[0] || null;
     }
 
     if (!entry) {
-      const sent =
-        await sendConfiguredImage(view);
+      const sent = await sendConfiguredImage(view);
 
-      const chosenTitle = sent
-        ? "no live/new — configured image"
-        : "no live/new — icon stays";
+      const chosenTitle = sent ? "no live/new — configured image" : "no live/new — icon stays";
 
-      if (
-        view.hubImageLogged !==
-        chosenTitle
-      ) {
-        view.hubImageLogged =
-          chosenTitle;
+      if (view.hubImageLogged !== chosenTitle) {
+        view.hubImageLogged = chosenTitle;
 
-        log(
-          `hub button image: ${chosenTitle} [${view.context}]`
-        );
+        log(`hub button image: ${chosenTitle} [${view.context}]`);
       }
 
       return;
@@ -5301,9 +4074,7 @@ async function renderHubIdle(view) {
      * (or the Studio placeholder) stays.
      */
     if (view.hubStarCount > 0) {
-      entry =
-        list[view.hubLiveCount || 0] ||
-        null;
+      entry = list[view.hubLiveCount || 0] || null;
     }
 
     if (!entry) {
@@ -5311,23 +4082,14 @@ async function renderHubIdle(view) {
        * Nothing new: show the configured
        * fallback image when there is one.
        */
-      const sent =
-        await sendConfiguredImage(view);
+      const sent = await sendConfiguredImage(view);
 
-      const chosenTitle = sent
-        ? "no new — configured image"
-        : "no new — icon stays";
+      const chosenTitle = sent ? "no new — configured image" : "no new — icon stays";
 
-      if (
-        view.hubImageLogged !==
-        chosenTitle
-      ) {
-        view.hubImageLogged =
-          chosenTitle;
+      if (view.hubImageLogged !== chosenTitle) {
+        view.hubImageLogged = chosenTitle;
 
-        log(
-          `hub button image: ${chosenTitle} [${view.context}]`
-        );
+        log(`hub button image: ${chosenTitle} [${view.context}]`);
       }
 
       return;
@@ -5339,16 +4101,12 @@ async function renderHubIdle(view) {
    * — otherwise every channel cycle would
    * repeat the same line for every hub.
    */
-  const chosenTitle = entry
-    ? entry.video.title
-    : "nothing to show";
+  const chosenTitle = entry ? entry.video.title : "nothing to show";
 
   if (view.hubImageLogged !== chosenTitle) {
     view.hubImageLogged = chosenTitle;
 
-    log(
-      `hub button image: ${chosenTitle} [${view.context}]`
-    );
+    log(`hub button image: ${chosenTitle} [${view.context}]`);
   }
 
   if (!entry) {
@@ -5358,61 +4116,34 @@ async function renderHubIdle(view) {
   let image = null;
 
   try {
-    image = await thumbBase64(
-      entry.rec,
-      entry.video
-    );
+    image = await thumbBase64(entry.rec, entry.video);
   } catch (error) {
-    log(
-      `hub button thumb failed: ${error.message}`,
-      "error"
-    );
+    log(`hub button thumb failed: ${error.message}`, "error");
   }
 
   if (!image) {
     try {
       image = await avatarBase64(entry.rec);
     } catch (error) {
-      log(
-        `hub button avatar failed: ${error.message}`,
-        "error"
-      );
+      log(`hub button avatar failed: ${error.message}`, "error");
     }
   }
 
   if (image) {
-    await sendHubImage(
-      view,
-      `data:image/jpeg;base64,${image}`,
-      ""
-    );
+    await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
   }
 }
 
 async function renderHubView(view) {
-  const records =
-    hubRecords(view);
+  const records = hubRecords(view);
 
-  const total = records.reduce(
-    (sum, rec) =>
-      sum + (rec.unwatchedCount || 0),
-    0
-  );
+  const total = records.reduce((sum, rec) => sum + (rec.unwatchedCount || 0), 0);
 
-  const anyLive = records.some(
-    (rec) => rec.isLive
-  );
+  const anyLive = records.some((rec) => rec.isLive);
 
-  const text = anyLive
-    ? "LIVE"
-    : total > 0
-      ? `${total} New`
-      : view.hubIdleTitle || "";
+  const text = anyLive ? "LIVE" : total > 0 ? `${total} New` : view.hubIdleTitle || "";
 
-  await setFooterText(
-    view,
-    text.slice(0, 16)
-  );
+  await setFooterText(view, text.slice(0, 16));
 }
 
 async function renderEncoderHub(view) {
@@ -5420,8 +4151,7 @@ async function renderEncoderHub(view) {
 
   view.hubNavTotal = list.length;
 
-  const entry =
-    list[view.encoderIndex];
+  const entry = list[view.encoderIndex];
 
   if (!entry) {
     await renderHubView(view);
@@ -5429,29 +4159,13 @@ async function renderEncoderHub(view) {
   }
 
   try {
-    const image = await thumbBase64(
-      entry.rec,
-      entry.video
-    );
+    const image = await thumbBase64(entry.rec, entry.video);
 
-    await setFooterText(
-      view,
-      hubNavFooterText(
-        view,
-        view.encoderIndex
-      )
-    );
+    await setFooterText(view, hubNavFooterText(view, view.encoderIndex));
 
-    await sendHubImage(
-      view,
-      `data:image/jpeg;base64,${image}`,
-      ""
-    );
+    await sendHubImage(view, `data:image/jpeg;base64,${image}`, "");
   } catch (error) {
-    log(
-      `hub encoder render error: ${error.message}`,
-      "error"
-    );
+    log(`hub encoder render error: ${error.message}`, "error");
   }
 }
 
@@ -5486,18 +4200,13 @@ function scheduleIdle(view) {
     view.idleTimer = null;
   }
 
-  const idleSec = view.isHub
-    ? view.hubIdleSeconds ?? 30
-    : view.rec?.idleSeconds ?? 30;
+  const idleSec = view.isHub ? (view.hubIdleSeconds ?? 30) : (view.rec?.idleSeconds ?? 30);
 
   if (idleSec <= 0) {
     return;
   }
 
-  view.idleTimer = setTimeout(
-    () => finishBrowsing(view),
-    idleSec * 1000
-  );
+  view.idleTimer = setTimeout(() => finishBrowsing(view), idleSec * 1000);
 }
 
 async function finishBrowsing(view) {
@@ -5506,9 +4215,7 @@ async function finishBrowsing(view) {
 
   log(
     `knob idle — returning to default (${
-      view.isHub
-        ? view.hubIdleSeconds ?? 30
-        : view.rec?.idleSeconds ?? 30
+      view.isHub ? (view.hubIdleSeconds ?? 30) : (view.rec?.idleSeconds ?? 30)
     } s)`
   );
 
@@ -5560,16 +4267,11 @@ for ($i = 0; $i -lt ${count}; $i++) {
     { timeout: 15000, windowsHide: true },
     (error) => {
       if (error) {
-        log(
-          `playback speed hotkeys failed: ${error.message}`,
-          "error"
-        );
+        log(`playback speed hotkeys failed: ${error.message}`, "error");
         return;
       }
 
-      log(
-        `playback speed: sent "${faster ? ">" : "<"}" x${count} (Windows)`
-      );
+      log(`playback speed: sent "${faster ? ">" : "<"}" x${count} (Windows)`);
     }
   );
 }
@@ -5585,10 +4287,7 @@ function sendWindowsFullscreen() {
     { timeout: 5000, windowsHide: true },
     (error) => {
       if (error) {
-        log(
-          `fullscreen hotkey failed: ${error.message}`,
-          "error"
-        );
+        log(`fullscreen hotkey failed: ${error.message}`, "error");
         return;
       }
 
@@ -5598,21 +4297,14 @@ function sendWindowsFullscreen() {
 }
 
 function applyPlaybackSpeed(rec) {
-  const presses = Math.round(
-    ((rec.playbackSpeed || 1) - 1) / 0.25
-  );
+  const presses = Math.round(((rec.playbackSpeed || 1) - 1) / 0.25);
 
   if (!presses) {
     return;
   }
 
   if (!CAPABILITIES.speedControl) {
-    log(
-      unsupportedAutomation(
-        "playback speed automation"
-      ),
-      "error"
-    );
+    log(unsupportedAutomation("playback speed automation"), "error");
     return;
   }
 
@@ -5633,20 +4325,11 @@ function applyPlaybackSpeed(rec) {
 end repeat`;
 
     try {
-      spawn(
-        "osascript",
-        ["-e", script],
-        { detached: true, stdio: "ignore" }
-      ).unref();
+      spawn("osascript", ["-e", script], { detached: true, stdio: "ignore" }).unref();
 
-      log(
-        `playback speed: sent "${key}" x${count} (target ${rec.playbackSpeed}x)`
-      );
+      log(`playback speed: sent "${key}" x${count} (target ${rec.playbackSpeed}x)`);
     } catch (error) {
-      log(
-        `playback speed hotkeys failed: ${error.message}`,
-        "error"
-      );
+      log(`playback speed hotkeys failed: ${error.message}`, "error");
     }
   }, SPEED_KEY_DELAY_MS);
 }
@@ -5654,42 +4337,6 @@ end repeat`;
 const AUTO_LIKE_MAX_ATTEMPTS = 7;
 const AUTO_LIKE_RETRY_MS = 2000;
 const TAB_TIMEOUT_MS = 2500;
-
-function buildTargetScripts(js, target) {
-  const appName =
-    target && CHROMIUM_BROWSERS[target.browser];
-
-  const chromiumTarget =
-    appName &&
-    Number.isFinite(target.windowId) &&
-    Number.isFinite(target.tabId);
-
-  const safariTarget =
-    target &&
-    target.browser === "safari" &&
-    Number.isFinite(target.windowId) &&
-    Number.isFinite(target.tabIndex);
-
-  return {
-    chromiumScript: chromiumTarget
-      ? chromiumTargetScript(
-          appName,
-          target.windowId,
-          target.tabId,
-          js
-        )
-      : null,
-    safariScript: safariTarget
-      ? 'tell application "Safari"\n' +
-        "try\n" +
-        `set t to tab ${target.tabIndex} of window id ${target.windowId}\n` +
-        `set r to do JavaScript "${js}" in t\n` +
-        "return r\n" +
-        "end try\n" +
-        "end tell"
-      : null
-  };
-}
 
 function buildLikeJs(videoId) {
   return (
@@ -5707,23 +4354,14 @@ function runAutoLikeJs(attempt, videoId, target) {
 
   const js = buildLikeJs(videoId);
 
-  const {
-    chromiumScript,
-    safariScript
-  } = buildTargetScripts(js, target);
+  const { chromiumScript, safariScript } = buildTargetScripts(js, target);
 
   if (!chromiumScript && !safariScript) {
-    log(
-      "auto like: no targeted browser tab",
-      "error"
-    );
+    log("auto like: no targeted browser tab", "error");
     return;
   }
 
-  const chromiumLabel =
-    (target &&
-      CHROMIUM_BROWSERS[target.browser]) ||
-    "Chromium";
+  const chromiumLabel = (target && CHROMIUM_BROWSERS[target.browser]) || "Chromium";
 
   const runOne = (which, script) =>
     new Promise((resolve) => {
@@ -5732,70 +4370,38 @@ function runAutoLikeJs(attempt, videoId, target) {
         return;
       }
 
-      execFile(
-        "osascript",
-        ["-e", script],
-        { timeout: TAB_TIMEOUT_MS },
-        (error, stdout) => {
-          if (error) {
-            log(
-              `auto like error (${which}): ${String(error.message).split("\n")[0]}`,
-              "error"
-            );
-            resolve(null);
-            return;
-          }
-
-          resolve(String(stdout).trim());
+      execFile("osascript", ["-e", script], { timeout: TAB_TIMEOUT_MS }, (error, stdout) => {
+        if (error) {
+          log(`auto like error (${which}): ${String(error.message).split("\n")[0]}`, "error");
+          resolve(null);
+          return;
         }
-      );
+
+        resolve(String(stdout).trim());
+      });
     });
 
   (async () => {
-    const chromiumResult =
-      await runOne(
-        chromiumLabel,
-        chromiumScript
-      );
+    const chromiumResult = await runOne(chromiumLabel, chromiumScript);
 
-    if (
-      chromiumResult === "liked" ||
-      chromiumResult === "already liked"
-    ) {
-      log(
-        `auto like (${chromiumLabel}): ${chromiumResult}`
-      );
+    if (chromiumResult === "liked" || chromiumResult === "already liked") {
+      log(`auto like (${chromiumLabel}): ${chromiumResult}`);
       return;
     }
 
-    const safariResult =
-      await runOne("Safari", safariScript);
+    const safariResult = await runOne("Safari", safariScript);
 
-    if (
-      safariResult === "liked" ||
-      safariResult === "already liked"
-    ) {
+    if (safariResult === "liked" || safariResult === "already liked") {
       log(`auto like (Safari): ${safariResult}`);
       return;
     }
 
     if (count < AUTO_LIKE_MAX_ATTEMPTS) {
-      setTimeout(
-        () =>
-          runAutoLikeJs(
-            count + 1,
-            videoId,
-            target
-          ),
-        AUTO_LIKE_RETRY_MS
-      );
+      setTimeout(() => runAutoLikeJs(count + 1, videoId, target), AUTO_LIKE_RETRY_MS);
       return;
     }
 
-    log(
-      "auto like: could not reach the video tab after all attempts",
-      "error"
-    );
+    log("auto like: could not reach the video tab after all attempts", "error");
   })();
 }
 
@@ -5804,35 +4410,24 @@ function applyAutoLike(rec, url, target) {
     return;
   }
 
-  const match = String(url || "").match(
-    /[?&]v=([\w-]{11})/
-  );
+  const match = String(url || "").match(/[?&]v=([\w-]{11})/);
 
   if (!match) {
     return;
   }
 
   if (!CAPABILITIES.domAutomation) {
-    log(
-      unsupportedAutomation("auto like"),
-      "error"
-    );
+    log(unsupportedAutomation("auto like"), "error");
     return;
   }
 
   if (!target || !target.browser) {
-    log(
-      "auto like: no targeted browser tab",
-      "error"
-    );
+    log("auto like: no targeted browser tab", "error");
     return;
   }
 
   if (target.unsupported) {
-    log(
-      `auto like: ${target.browser} does not support JavaScript automation; skipped`,
-      "error"
-    );
+    log(`auto like: ${target.browser} does not support JavaScript automation; skipped`, "error");
     return;
   }
 
@@ -5864,9 +4459,7 @@ const QUALITY_MAX_ATTEMPTS = 10;
 const QUALITY_RETRY_MS = 2500;
 
 function buildQualityJs(videoId, qualityTarget) {
-  const pickerSource = pickQualityOption
-    .toString()
-    .replace(/\n\s*/g, " ");
+  const pickerSource = pickQualityOption.toString().replace(/\n\s*/g, " ");
 
   return (
     "(()=>{" +
@@ -5932,13 +4525,7 @@ function buildQualityJs(videoId, qualityTarget) {
   );
 }
 
-function runQualityJs(
-  attempt,
-  videoId,
-  qualityTarget,
-  target,
-  rec
-) {
+function runQualityJs(attempt, videoId, qualityTarget, target, rec) {
   const count = attempt || 0;
 
   if (rec) {
@@ -5953,32 +4540,20 @@ function runQualityJs(
     };
   }
 
-  const js = buildQualityJs(
-    videoId,
-    qualityTarget
-  );
+  const js = buildQualityJs(videoId, qualityTarget);
 
-  const {
-    chromiumScript,
-    safariScript
-  } = buildTargetScripts(js, target);
+  const { chromiumScript, safariScript } = buildTargetScripts(js, target);
 
   if (!chromiumScript && !safariScript) {
     if (rec) {
       rec.qualityStatus.final = "no-target";
     }
 
-    log(
-      "video quality: no targeted browser tab",
-      "error"
-    );
+    log("video quality: no targeted browser tab", "error");
     return;
   }
 
-  const chromiumLabel =
-    (target &&
-      CHROMIUM_BROWSERS[target.browser]) ||
-    "Chromium";
+  const chromiumLabel = (target && CHROMIUM_BROWSERS[target.browser]) || "Chromium";
 
   const runOne = (which, script) =>
     new Promise((resolve) => {
@@ -5987,29 +4562,18 @@ function runQualityJs(
         return;
       }
 
-      execFile(
-        "osascript",
-        ["-e", script],
-        { timeout: TAB_TIMEOUT_MS },
-        (error, stdout) => {
-          if (error) {
-            log(
-              `video quality error (${which}): ${String(error.message).split("\n")[0]}`,
-              "error"
-            );
-            resolve(null);
-            return;
-          }
-
-          resolve(String(stdout).trim());
+      execFile("osascript", ["-e", script], { timeout: TAB_TIMEOUT_MS }, (error, stdout) => {
+        if (error) {
+          log(`video quality error (${which}): ${String(error.message).split("\n")[0]}`, "error");
+          resolve(null);
+          return;
         }
-      );
+
+        resolve(String(stdout).trim());
+      });
     });
 
-  const isDone = (r) =>
-    r === "done" ||
-    (typeof r === "string" &&
-      r.indexOf(":set:") !== -1);
+  const isDone = (r) => r === "done" || (typeof r === "string" && r.indexOf(":set:") !== -1);
 
   /*
    * A Premium/60fps target that is not offered
@@ -6017,13 +4581,9 @@ function runQualityJs(
    * is a SUCCESS with a documented downgrade,
    * not a transient failure to retry.
    */
-  const isFallback =
-    (r) =>
-      typeof r === "string" &&
-      r.indexOf(":fallback") !== -1;
+  const isFallback = (r) => typeof r === "string" && r.indexOf(":fallback") !== -1;
 
-  const isSettled = (r) =>
-    isDone(r) || isFallback(r);
+  const isSettled = (r) => isDone(r) || isFallback(r);
 
   const settleLog = (which, result) =>
     isFallback(result)
@@ -6031,11 +4591,7 @@ function runQualityJs(
       : `video quality (${which}): ${result}`;
 
   (async () => {
-    const chromiumResult =
-      await runOne(
-        chromiumLabel,
-        chromiumScript
-      );
+    const chromiumResult = await runOne(chromiumLabel, chromiumScript);
 
     if (rec) {
       rec.qualityStatus.chromium = chromiumResult;
@@ -6043,30 +4599,18 @@ function runQualityJs(
 
     if (isSettled(chromiumResult)) {
       if (rec) {
-        rec.qualityStatus.final = isFallback(
-          chromiumResult
-        )
-          ? "fallback"
-          : "done";
+        rec.qualityStatus.final = isFallback(chromiumResult) ? "fallback" : "done";
       }
 
-      log(
-        settleLog(
-          chromiumLabel,
-          chromiumResult
-        )
-      );
+      log(settleLog(chromiumLabel, chromiumResult));
       return;
     }
 
     if (chromiumResult) {
-      log(
-        `video quality (${chromiumLabel}): ${chromiumResult}`
-      );
+      log(`video quality (${chromiumLabel}): ${chromiumResult}`);
     }
 
-    const safariResult =
-      await runOne("Safari", safariScript);
+    const safariResult = await runOne("Safari", safariScript);
 
     if (rec) {
       rec.qualityStatus.safari = safariResult;
@@ -6074,11 +4618,7 @@ function runQualityJs(
 
     if (isSettled(safariResult)) {
       if (rec) {
-        rec.qualityStatus.final = isFallback(
-          safariResult
-        )
-          ? "fallback"
-          : "done";
+        rec.qualityStatus.final = isFallback(safariResult) ? "fallback" : "done";
       }
 
       log(settleLog("Safari", safariResult));
@@ -6086,9 +4626,7 @@ function runQualityJs(
     }
 
     if (safariResult) {
-      log(
-        `video quality (Safari): ${safariResult}`
-      );
+      log(`video quality (Safari): ${safariResult}`);
     }
 
     /*
@@ -6104,14 +4642,7 @@ function runQualityJs(
       }
 
       setTimeout(
-        () =>
-          runQualityJs(
-            count + 1,
-            videoId,
-            qualityTarget,
-            target,
-            rec
-          ),
+        () => runQualityJs(count + 1, videoId, qualityTarget, target, rec),
         QUALITY_RETRY_MS
       );
       return;
@@ -6129,32 +4660,22 @@ function runQualityJs(
 }
 
 function applyVideoQuality(rec, url, browserTarget) {
-  if (
-    !rec.videoQuality ||
-    rec.videoQuality === "auto"
-  ) {
+  if (!rec.videoQuality || rec.videoQuality === "auto") {
     return;
   }
 
-  const match = String(url || "").match(
-    /[?&]v=([\w-]{11})/
-  );
+  const match = String(url || "").match(/[?&]v=([\w-]{11})/);
 
   if (!match) {
     return;
   }
 
   if (!CAPABILITIES.domAutomation) {
-    log(
-      unsupportedAutomation("video quality automation"),
-      "error"
-    );
+    log(unsupportedAutomation("video quality automation"), "error");
     return;
   }
 
-  const qualityTarget = parseQualityTarget(
-    rec.videoQuality
-  );
+  const qualityTarget = parseQualityTarget(rec.videoQuality);
 
   if (!qualityTarget.height) {
     return;
@@ -6168,10 +4689,7 @@ function applyVideoQuality(rec, url, browserTarget) {
       final: "no-target"
     };
 
-    log(
-      `video quality: no targeted browser tab (${rec.channelId})`,
-      "error"
-    );
+    log(`video quality: no targeted browser tab (${rec.channelId})`, "error");
     return;
   }
 
@@ -6191,13 +4709,7 @@ function applyVideoQuality(rec, url, browserTarget) {
   }
 
   setTimeout(() => {
-    runQualityJs(
-      0,
-      match[1],
-      qualityTarget,
-      browserTarget,
-      rec
-    );
+    runQualityJs(0, match[1], qualityTarget, browserTarget, rec);
   }, QUALITY_APPLY_DELAY_MS);
 }
 
@@ -6207,10 +4719,7 @@ function applyFullscreen(rec) {
   }
 
   if (!CAPABILITIES.fullscreen) {
-    log(
-      unsupportedAutomation("fullscreen automation"),
-      "error"
-    );
+    log(unsupportedAutomation("fullscreen automation"), "error");
     return;
   }
 
@@ -6220,33 +4729,17 @@ function applyFullscreen(rec) {
       return;
     }
 
-    const script =
-      'tell application "System Events" to keystroke "f"';
+    const script = 'tell application "System Events" to keystroke "f"';
 
     try {
-      spawn(
-        "osascript",
-        ["-e", script],
-        { detached: true, stdio: "ignore" }
-      ).unref();
+      spawn("osascript", ["-e", script], { detached: true, stdio: "ignore" }).unref();
 
       log("fullscreen: sent f");
     } catch (error) {
-      log(
-        `fullscreen hotkey failed: ${error.message}`,
-        "error"
-      );
+      log(`fullscreen hotkey failed: ${error.message}`, "error");
     }
   }, FULLSCREEN_DELAY_MS);
 }
-
-const BROWSER_APPS = {
-  safari: { mac: "Safari", win: null },
-  chrome: { mac: "Google Chrome", win: "chrome" },
-  firefox: { mac: "Firefox", win: "firefox" },
-  brave: { mac: "Brave Browser", win: "brave" },
-  edge: { mac: "Microsoft Edge", win: "msedge" }
-};
 
 const MAC_BUNDLE_BROWSERS = {
   "com.apple.safari": "safari",
@@ -6284,21 +4777,13 @@ function detectMacDefaultBrowser() {
         if (!error) {
           try {
             const data = JSON.parse(stdout);
-            const handler = (
-              data.LSHandlers || []
-            ).find(
-              (item) =>
-                item.LSHandlerURLScheme === "http"
+            const handler = (data.LSHandlers || []).find(
+              (item) => item.LSHandlerURLScheme === "http"
             );
 
-            const bundle = String(
-              (handler &&
-                handler.LSHandlerRoleAll) ||
-                ""
-            ).toLowerCase();
+            const bundle = String((handler && handler.LSHandlerRoleAll) || "").toLowerCase();
 
-            browser =
-              MAC_BUNDLE_BROWSERS[bundle] || null;
+            browser = MAC_BUNDLE_BROWSERS[bundle] || null;
           } catch (_) {}
         }
 
@@ -6321,16 +4806,13 @@ function detectWindowsDefaultBrowser() {
         let browser = null;
 
         if (!error) {
-          const match = String(stdout).match(
-            /ProgId\s+REG_SZ\s+(\S+)/i
-          );
+          const match = String(stdout).match(/ProgId\s+REG_SZ\s+(\S+)/i);
           const progId = match ? match[1] : "";
 
           if (/^FirefoxURL/i.test(progId)) {
             browser = "firefox";
           } else {
-            browser =
-              WINDOWS_PROGID_BROWSERS[progId] || null;
+            browser = WINDOWS_PROGID_BROWSERS[progId] || null;
           }
         }
 
@@ -6354,9 +4836,7 @@ function detectDefaultBrowser() {
       return;
     }
 
-    const pending = IS_MAC
-      ? detectMacDefaultBrowser()
-      : detectWindowsDefaultBrowser();
+    const pending = IS_MAC ? detectMacDefaultBrowser() : detectWindowsDefaultBrowser();
 
     pending.then((browser) => {
       defaultBrowserCache = {
@@ -6367,319 +4847,6 @@ function detectDefaultBrowser() {
       resolve(browser);
     });
   });
-}
-
-const CHROMIUM_BROWSERS = {
-  chrome: "Google Chrome",
-  brave: "Brave Browser",
-  edge: "Microsoft Edge"
-};
-
-function chromiumOpenScript(appName) {
-  return (
-    "on run argv\n" +
-    "  set theUrl to item 1 of argv\n" +
-    `  tell application "${appName}"\n` +
-    "    activate\n" +
-    "    if (count of windows) is 0 then\n" +
-    "      set w to make new window\n" +
-    "      set URL of active tab of w to theUrl\n" +
-    "    else\n" +
-    "      set w to front window\n" +
-    "      tell w to make new tab at end of tabs with properties {URL:theUrl}\n" +
-    "      set active tab index of w to (count of tabs of w)\n" +
-    "    end if\n" +
-    "    set w to front window\n" +
-    "    return (id of w as text) & \":\" & (id of active tab of w as text)\n" +
-    "  end tell\n" +
-    "end run"
-  );
-}
-
-function chromiumFindScript(appName) {
-  return (
-    "on run argv\n" +
-    "  set needle to item 1 of argv\n" +
-    `  tell application "${appName}"\n` +
-    "    repeat with w in windows\n" +
-    "      repeat with t in tabs of w\n" +
-    "        try\n" +
-    "          if URL of t contains needle then return (id of w as text) & \":\" & (id of t as text)\n" +
-    "        end try\n" +
-    "      end repeat\n" +
-    "    end repeat\n" +
-    "  end tell\n" +
-    "end run"
-  );
-}
-
-function chromiumTargetScript(appName, windowId, tabId, js) {
-  return (
-    `tell application "${appName}"\n` +
-    "  try\n" +
-    `    set w to window id ${windowId}\n` +
-    "    set oldIndex to active tab index of w\n" +
-    "    set i to 0\n" +
-    "    repeat with t in tabs of w\n" +
-    "      set i to i + 1\n" +
-    `      if id of t is ${tabId} then\n` +
-    "        set active tab index of w to i\n" +
-    "        try\n" +
-    `          set r to execute t javascript "${js}"\n` +
-    "        on error errMsg\n" +
-    "          set active tab index of w to oldIndex\n" +
-    "          error errMsg\n" +
-    "        end try\n" +
-    "        set active tab index of w to oldIndex\n" +
-    "        return r\n" +
-    "      end if\n" +
-    "    end repeat\n" +
-    "  end try\n" +
-    "end tell"
-  );
-}
-
-const SAFARI_ACTIVE_SCRIPT =
-  "on run argv\n" +
-  "  set theUrl to item 1 of argv\n" +
-  '  tell application "Safari"\n' +
-  "    activate\n" +
-  "    if (count of windows) is 0 then\n" +
-  "      make new document with properties {URL:theUrl}\n" +
-  "    else\n" +
-  "      tell front window\n" +
-  "        set current tab to (make new tab at end of tabs with properties {URL:theUrl})\n" +
-  "      end tell\n" +
-  "    end if\n" +
-  "    set w to front window\n" +
-  "    return (id of w as text) & \":\" & (index of current tab of w as text)\n" +
-  "  end tell\n" +
-  "end run";
-
-const SAFARI_NEW_SCRIPT =
-  "on run argv\n" +
-  "  set theUrl to item 1 of argv\n" +
-  '  tell application "Safari"\n' +
-  "    activate\n" +
-  "    make new document with properties {URL:theUrl}\n" +
-  "    set w to front window\n" +
-  "    return (id of w as text) & \":\" & (index of current tab of w as text)\n" +
-  "  end tell\n" +
-  "end run";
-
-const SAFARI_FIND_SCRIPT =
-  "on run argv\n" +
-  "  set needle to item 1 of argv\n" +
-  '  tell application "Safari"\n' +
-  "    repeat with w in windows\n" +
-  "      repeat with t in tabs of w\n" +
-  "        try\n" +
-  "          if URL of t contains needle then return (id of w as text) & \":\" & (index of t as text)\n" +
-  "        end try\n" +
-  "      end repeat\n" +
-  "    end repeat\n" +
-  "  end tell\n" +
-  "end run";
-
-function runAppleScript(script, args) {
-  return new Promise((resolve, reject) => {
-    execFile(
-      "osascript",
-      ["-e", script, ...args],
-      { timeout: 15000 },
-      (error, stdout, stderr) => {
-        if (error) {
-          reject(
-            new Error(
-              String(
-                stderr || error.message
-              ).trim()
-            )
-          );
-          return;
-        }
-
-        resolve(String(stdout).trim());
-      }
-    );
-  });
-}
-
-function openMacApp(app, url) {
-  return new Promise((resolve, reject) => {
-    execFile(
-      "open",
-      ["-a", app, url],
-      { timeout: 10000 },
-      (error, stdout, stderr) => {
-        if (error) {
-          reject(
-            new Error(
-              String(
-                stderr || error.message
-              ).trim()
-            )
-          );
-          return;
-        }
-
-        resolve();
-      }
-    );
-  });
-}
-
-function parseTabTarget(browser, output, app) {
-  const parts = String(output || "")
-    .trim()
-    .split(":");
-
-  if (parts.length < 2) {
-    return null;
-  }
-
-  const windowId = Number(parts[0]);
-  const index = Number(parts[1]);
-
-  if (
-    !Number.isFinite(windowId) ||
-    !Number.isFinite(index)
-  ) {
-    return null;
-  }
-
-  const base = { browser, app, windowId };
-
-  return CHROMIUM_BROWSERS[browser]
-    ? { ...base, tabId: index }
-    : { ...base, tabIndex: index };
-}
-
-function youtubeNeedle(url) {
-  const match = String(url || "").match(
-    /[?&]v=([\w-]{11})/
-  );
-
-  return match ? match[1] : String(url || "");
-}
-
-async function findChromiumTab(
-  browser,
-  appName,
-  url
-) {
-  try {
-    const output = await runAppleScript(
-      chromiumFindScript(appName),
-      [youtubeNeedle(url)]
-    );
-
-    return parseTabTarget(
-      browser,
-      output,
-      appName
-    );
-  } catch (_) {
-    return null;
-  }
-}
-
-async function findSafariTab(url) {
-  try {
-    const output = await runAppleScript(
-      SAFARI_FIND_SCRIPT,
-      [youtubeNeedle(url)]
-    );
-
-    return parseTabTarget(
-      "safari",
-      output,
-      "Safari"
-    );
-  } catch (_) {
-    return null;
-  }
-}
-
-async function openChromiumUrl(
-  browser,
-  appName,
-  url
-) {
-  try {
-    const output = await runAppleScript(
-      chromiumOpenScript(appName),
-      [url]
-    );
-    const target = parseTabTarget(
-      browser,
-      output,
-      appName
-    );
-
-    if (target) {
-      return target;
-    }
-  } catch (error) {
-    log(
-      `${browser} open script failed: ${error.message}`,
-      "error"
-    );
-  }
-
-  await openMacApp(appName, url);
-
-  return (
-    (await findChromiumTab(
-      browser,
-      appName,
-      url
-    )) || {
-      browser,
-      app: appName,
-      unsupported: true
-    }
-  );
-}
-
-async function openSafariUrl(url) {
-  const mode = String(
-    globalSettings.safariWindow || "active"
-  ).toLowerCase();
-
-  if (mode === "last") {
-    await openMacApp("Safari", url);
-
-    return findSafariTab(url);
-  }
-
-  try {
-    const output = await runAppleScript(
-      mode === "new"
-        ? SAFARI_NEW_SCRIPT
-        : SAFARI_ACTIVE_SCRIPT,
-      [url]
-    );
-
-    const target = parseTabTarget(
-      "safari",
-      output,
-      "Safari"
-    );
-
-    if (target) {
-      return target;
-    }
-  } catch (error) {
-    log(
-      `Safari script failed: ${error.message}`,
-      "error"
-    );
-  }
-
-  await openMacApp("Safari", url);
-
-  return findSafariTab(url);
 }
 
 async function openUrlSmart(rec, url) {
@@ -6698,7 +4865,7 @@ async function openUrlSmart(rec, url) {
 
   if (browser === "safari") {
     try {
-      const target = await openSafariUrl(url);
+      const target = await openSafariUrl(url, globalSettings.safariWindow, log);
 
       log(
         target
@@ -6708,10 +4875,7 @@ async function openUrlSmart(rec, url) {
 
       return target;
     } catch (error) {
-      log(
-        `Safari open failed: ${error.message}`,
-        "error"
-      );
+      log(`Safari open failed: ${error.message}`, "error");
       return null;
     }
   }
@@ -6720,11 +4884,7 @@ async function openUrlSmart(rec, url) {
 
   if (chromiumApp) {
     try {
-      const target = await openChromiumUrl(
-        browser,
-        chromiumApp,
-        url
-      );
+      const target = await openChromiumUrl(browser, chromiumApp, url, log);
 
       log(
         target
@@ -6734,10 +4894,7 @@ async function openUrlSmart(rec, url) {
 
       return target;
     } catch (error) {
-      log(
-        `${chromiumApp} open failed: ${error.message}`,
-        "error"
-      );
+      log(`${chromiumApp} open failed: ${error.message}`, "error");
       return null;
     }
   }
@@ -6766,50 +4923,34 @@ async function openUrlSmart(rec, url) {
         return { browser, unsupported: true };
       }
 
-      child = spawn(
-        "open",
-        ["-a", app.mac, url],
-        { detached: true, stdio: "ignore" }
-      );
+      child = spawn("open", ["-a", app.mac, url], { detached: true, stdio: "ignore" });
     } else if (IS_WINDOWS) {
       if (!app.win) {
         await $UD.openUrl(url);
         return { browser, unsupported: true };
       }
 
-      child = spawn(
-        "cmd",
-        ["/c", "start", "", app.win, url],
-        {
-          detached: true,
-          stdio: "ignore",
-          windowsHide: true
-        }
-      );
+      child = spawn("cmd", ["/c", "start", "", app.win, url], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+      });
     } else {
       await $UD.openUrl(url);
       return { browser, unsupported: true };
     }
 
     child.on("error", (error) => {
-      log(
-        `failed to open ${browser}: ${error.message}`,
-        "error"
-      );
+      log(`failed to open ${browser}: ${error.message}`, "error");
     });
 
     child.unref();
 
-    log(
-      `opened in ${browser} (no DOM automation): ${url}`
-    );
+    log(`opened in ${browser} (no DOM automation): ${url}`);
 
     return { browser, unsupported: true };
   } catch (error) {
-    log(
-      `failed to open ${browser}: ${error.message}`,
-      "error"
-    );
+    log(`failed to open ${browser}: ${error.message}`, "error");
 
     await $UD.openUrl(url);
     return { browser, unsupported: true };
@@ -6832,16 +4973,6 @@ async function openVideoSmart(rec, url) {
 /* Press actions                                                       */
 /* ------------------------------------------------------------------ */
 
-const PRESS_ACTIONS = [
-  "open-unwatched",
-  "open-latest",
-  "open-home",
-  "open-videos",
-  "open-live",
-  "refresh",
-  "smart"
-];
-
 const SMART_REFRESH_MIN = 15;
 
 /*
@@ -6860,11 +4991,7 @@ const SMART_REFRESH_ICON =
  */
 async function flashRefreshIcon(view) {
   try {
-    await $UD.setBaseDataIcon(
-      view.context,
-      SMART_REFRESH_ICON,
-      ""
-    );
+    await $UD.setBaseDataIcon(view.context, SMART_REFRESH_ICON, "");
 
     view.hubImageKey = "flash";
     view.flashUntil = Date.now() + 1600;
@@ -6910,10 +5037,7 @@ function smartNeedsRefresh(rec) {
     return false;
   }
 
-  return (
-    Date.now() - (rec.lastFetch || 0) >=
-    SMART_REFRESH_MIN * 60 * 1000
-  );
+  return Date.now() - (rec.lastFetch || 0) >= SMART_REFRESH_MIN * 60 * 1000;
 }
 
 async function smartPressRefresh(view, rec) {
@@ -6924,25 +5048,19 @@ async function smartPressRefresh(view, rec) {
    * quota.
    */
   if (unwatchedList(rec).length > 0 || rec.live) {
-    log(
-      `smart press: opening (content waiting) [${view.context}]`
-    );
+    log(`smart press: opening (content waiting) [${view.context}]`);
     return false;
   }
 
   const age = Date.now() - (rec.lastFetch || 0);
 
   if (channelInWindow(rec)) {
-    log(
-      `smart press: opening (inside window) [${view.context}]`
-    );
+    log(`smart press: opening (inside window) [${view.context}]`);
     return false;
   }
 
   if (age < SMART_REFRESH_MIN * 60 * 1000) {
-    log(
-      `smart press: opening (fresh, ${Math.round(age / 60000)} min) [${view.context}]`
-    );
+    log(`smart press: opening (fresh, ${Math.round(age / 60000)} min) [${view.context}]`);
     return false;
   }
 
@@ -6971,21 +5089,14 @@ async function smartPressRefresh(view, rec) {
 async function refreshHubChannels(view) {
   const records = hubRecords(view);
 
-  log(
-    `hub refresh-all: ${records.length} channel(s) [${view.context}]`
-  );
+  log(`hub refresh-all: ${records.length} channel(s) [${view.context}]`);
 
   await Promise.all(
     records.map((rec) => {
       rec.listStale = true;
       return refreshChannel(rec);
     })
-  ).catch((error) =>
-    log(
-      `hub refresh-all failed: ${error.message}`,
-      "error"
-    )
-  );
+  ).catch((error) => log(`hub refresh-all failed: ${error.message}`, "error"));
 
   /*
    * Refresh must also repaint the hub surface:
@@ -6997,15 +5108,11 @@ async function refreshHubChannels(view) {
 }
 
 async function runPressAction(message) {
-  const view = getInstance(
-    message.context
-  );
+  const view = getInstance(message.context);
 
   view.controller = "key";
 
-  log(
-    `press RAW: ${JSON.stringify(redactSecrets(message))}`
-  );
+  log(`press RAW: ${JSON.stringify(redactSecrets(message))}`);
 
   /*
    * Debounce: the D200X firmware can fire
@@ -7018,14 +5125,8 @@ async function runPressAction(message) {
    */
   const pressNow = Date.now();
 
-  if (
-    pressNow - (view.lastPressAt || 0) <
-    1500
-  ) {
-    log(
-      "press ignored (debounce): " +
-        view.context
-    );
+  if (pressNow - (view.lastPressAt || 0) < 1500) {
+    log("press ignored (debounce): " + view.context);
     return;
   }
 
@@ -7040,17 +5141,9 @@ async function runPressAction(message) {
 
     log(`open live: ${liveRec.liveUrl}`);
 
-    const liveTarget = await openUrlSmart(
-      liveRec,
-      liveRec.liveUrl
-    );
+    const liveTarget = await openUrlSmart(liveRec, liveRec.liveUrl);
 
-    applyVideoQuality(
-      liveRec,
-      liveRec.liveUrl,
-      liveTarget
-    );
-
+    applyVideoQuality(liveRec, liveRec.liveUrl, liveTarget);
 
     applyFullscreen(liveRec);
 
@@ -7058,26 +5151,18 @@ async function runPressAction(message) {
   }
 
   if (view.isHub) {
-
     if (view.hubPress === "smart") {
       hubNavList(view);
 
-      if (
-        (view.hubStarCount || 0) > 0 ||
-        (view.hubLiveCount || 0) > 0
-      ) {
-        log(
-          `smart hub press: opening (content waiting) [${view.context}]`
-        );
+      if ((view.hubStarCount || 0) > 0 || (view.hubLiveCount || 0) > 0) {
+        log(`smart hub press: opening (content waiting) [${view.context}]`);
       } else {
         const stale = hubChannelsList(view)
           .map((id) => db.channels.get(id))
           .filter((r) => r && smartNeedsRefresh(r));
 
         if (stale.length > 0) {
-          log(
-            `smart hub press: refreshing ${stale.length} stale channel(s) [${view.context}]`
-          );
+          log(`smart hub press: refreshing ${stale.length} stale channel(s) [${view.context}]`);
 
           await flashRefreshIcon(view);
 
@@ -7092,13 +5177,8 @@ async function runPressAction(message) {
         }
       }
 
-      if (
-        view.lastSmartRefreshAt &&
-        Date.now() - view.lastSmartRefreshAt < 6000
-      ) {
-        log(
-          `smart hub press: ignored (same touch, recent refresh) [${view.context}]`
-        );
+      if (view.lastSmartRefreshAt && Date.now() - view.lastSmartRefreshAt < 6000) {
+        log(`smart hub press: ignored (same touch, recent refresh) [${view.context}]`);
         return;
       }
     }
@@ -7114,18 +5194,11 @@ async function runPressAction(message) {
       return;
     }
 
-    await openVideoSmart(
-      pick.rec,
-      pick.video.url
-    );
+    await openVideoSmart(pick.rec, pick.video.url);
 
-    markWatched(
-      pick.rec,
-      pick.video.id
-    );
+    markWatched(pick.rec, pick.video.id);
 
-    pick.rec.unwatchedCount =
-      unwatchedList(pick.rec).length;
+    pick.rec.unwatchedCount = unwatchedList(pick.rec).length;
 
     notifyConsumers(pick.rec);
 
@@ -7147,23 +5220,12 @@ async function runPressAction(message) {
 
   log(`run (${rec.pressAction}): ${view.context}`);
 
-  if (
-    rec.livePriorityOpen &&
-    rec.isLive &&
-    rec.liveVideo
-  ) {
-    await openVideoSmart(
-      rec,
-      rec.liveVideo.url
-    );
+  if (rec.livePriorityOpen && rec.isLive && rec.liveVideo) {
+    await openVideoSmart(rec, rec.liveVideo.url);
 
-    markWatched(
-      rec,
-      rec.liveVideo.id
-    );
+    markWatched(rec, rec.liveVideo.id);
 
-    rec.unwatchedCount =
-      unwatchedList(rec).length;
+    rec.unwatchedCount = unwatchedList(rec).length;
 
     notifyConsumers(rec);
 
@@ -7175,38 +5237,28 @@ async function runPressAction(message) {
       return;
     }
 
-    if (
-      view.lastSmartRefreshAt &&
-      Date.now() - view.lastSmartRefreshAt < 6000
-    ) {
+    if (view.lastSmartRefreshAt && Date.now() - view.lastSmartRefreshAt < 6000) {
       /*
        * Second run event of the same touch
        * (the firmware fires run twice) — swallow
        * it so a smart refresh is not followed by
        * an unwanted open.
        */
-      log(
-        `smart press: ignored (same touch, recent refresh) [${view.context}]`
-      );
+      log(`smart press: ignored (same touch, recent refresh) [${view.context}]`);
       return;
     }
   }
 
   switch (rec.pressAction) {
     case "open-latest": {
-      const video =
-        rec.videos[0];
+      const video = rec.videos[0];
 
       if (video) {
-        await openVideoSmart(
-          rec,
-          video.url
-        );
+        await openVideoSmart(rec, video.url);
 
         markWatched(rec, video.id);
 
-        rec.unwatchedCount =
-          unwatchedList(rec).length;
+        rec.unwatchedCount = unwatchedList(rec).length;
 
         notifyConsumers(rec);
       }
@@ -7215,8 +5267,7 @@ async function runPressAction(message) {
     }
 
     case "open-home": {
-      const url =
-        channelBaseUrl(rec.channelId);
+      const url = channelBaseUrl(rec.channelId);
 
       if (url) {
         await openUrlSmart(rec, url);
@@ -7226,28 +5277,20 @@ async function runPressAction(message) {
     }
 
     case "open-videos": {
-      const url =
-        channelBaseUrl(rec.channelId);
+      const url = channelBaseUrl(rec.channelId);
 
       if (url) {
-        await openUrlSmart(
-          rec,
-          `${url}/videos`
-        );
+        await openUrlSmart(rec, `${url}/videos`);
       }
 
       break;
     }
 
     case "open-live": {
-      const url =
-        channelBaseUrl(rec.channelId);
+      const url = channelBaseUrl(rec.channelId);
 
       if (url) {
-        await openUrlSmart(
-          rec,
-          `${url}/live`
-        );
+        await openUrlSmart(rec, `${url}/live`);
       }
 
       break;
@@ -7266,17 +5309,13 @@ async function runPressAction(message) {
 
     case "open-unwatched":
     default: {
-      const unwatched =
-        unwatchedList(rec);
+      const unwatched = unwatchedList(rec);
 
       if (!unwatched.length) {
-        const url =
-          channelBaseUrl(rec.channelId);
+        const url = channelBaseUrl(rec.channelId);
 
         if (url) {
-          log(
-            "press: no unwatched — opening channel home"
-          );
+          log("press: no unwatched — opening channel home");
 
           await openUrlSmart(rec, url);
         }
@@ -7284,18 +5323,13 @@ async function runPressAction(message) {
         break;
       }
 
-      const target =
-        unwatched[unwatched.length - 1];
+      const target = unwatched[unwatched.length - 1];
 
-      await openVideoSmart(
-        rec,
-        target.url
-      );
+      await openVideoSmart(rec, target.url);
 
       markWatched(rec, target.id);
 
-      rec.unwatchedCount =
-        unwatchedList(rec).length;
+      rec.unwatchedCount = unwatchedList(rec).length;
 
       notifyConsumers(rec);
 
@@ -7311,9 +5345,7 @@ async function runPressAction(message) {
 /* ------------------------------------------------------------------ */
 
 function rotateBy(message, direction) {
-  const view = getInstance(
-    message.context
-  );
+  const view = getInstance(message.context);
 
   if (view.isHub) {
     rotateHubBy(view, direction);
@@ -7333,9 +5365,7 @@ function rotateBy(message, direction) {
   view.lastInteraction = Date.now();
 
   if (!list.length) {
-    log(
-      `knob → 0 items [${rec.channelId}]`
-    );
+    log(`knob → 0 items [${rec.channelId}]`);
 
     scheduleIdle(view);
     return;
@@ -7344,23 +5374,14 @@ function rotateBy(message, direction) {
   const total = list.length;
 
   if (!wasBrowsing) {
-    view.encoderIndex =
-      direction > 0 ? 0 : total - 1;
+    view.encoderIndex = direction > 0 ? 0 : total - 1;
   } else {
-    view.encoderIndex =
-      (
-        view.encoderIndex +
-        direction +
-        total
-      ) % total;
+    view.encoderIndex = (view.encoderIndex + direction + total) % total;
   }
 
-  const video =
-    list[view.encoderIndex];
+  const video = list[view.encoderIndex];
 
-  log(
-    `knob → [${view.encoderIndex}] ${video.title}`
-  );
+  log(`knob → [${view.encoderIndex}] ${video.title}`);
 
   scheduleIdle(view);
 
@@ -7402,28 +5423,19 @@ function rotateHubBy(view, direction) {
     view.encoderIndex < total;
 
   if (resumeFrozen || wasBrowsing) {
-    view.encoderIndex =
-      (
-        view.encoderIndex +
-        direction +
-        total
-      ) % total;
+    view.encoderIndex = (view.encoderIndex + direction + total) % total;
   } else {
-    view.encoderIndex =
-      direction > 0 ? 0 : total - 1;
+    view.encoderIndex = direction > 0 ? 0 : total - 1;
   }
 
-  let entry =
-    list[view.encoderIndex];
+  let entry = list[view.encoderIndex];
 
   if (!entry) {
     view.encoderIndex = 0;
     entry = list[0];
   }
 
-  log(
-    `hub knob → [${view.encoderIndex}] ${entry.video.title}`
-  );
+  log(`hub knob → [${view.encoderIndex}] ${entry.video.title}`);
 
   scheduleIdle(view);
 
@@ -7449,10 +5461,7 @@ async function dialHubDown(view) {
    * browsing, press keeps opening the
    * video on screen).
    */
-  if (
-    !view.browsing &&
-    (view.hubStarCount || 0) === 0
-  ) {
+  if (!view.browsing && (view.hubStarCount || 0) === 0) {
     await flashRefreshIcon(view);
     await refreshHubChannels(view);
     return;
@@ -7462,31 +5471,19 @@ async function dialHubDown(view) {
     return;
   }
 
-  const index =
-    view.browsing ||
-    view.hubIdleImage === "last"
-      ? view.encoderIndex
-      : 0;
+  const index = view.browsing || view.hubIdleImage === "last" ? view.encoderIndex : 0;
 
-  const entry =
-    nav[index] || nav[0];
+  const entry = nav[index] || nav[0];
 
   if (!entry) {
     return;
   }
 
-  await openVideoSmart(
-    entry.rec,
-    entry.video.url
-  );
+  await openVideoSmart(entry.rec, entry.video.url);
 
-  markWatched(
-    entry.rec,
-    entry.video.id
-  );
+  markWatched(entry.rec, entry.video.id);
 
-  entry.rec.unwatchedCount =
-    unwatchedList(entry.rec).length;
+  entry.rec.unwatchedCount = unwatchedList(entry.rec).length;
 
   view.browsing = false;
 
@@ -7502,24 +5499,16 @@ async function dialHubDown(view) {
   refreshHubs();
   saveDb();
 
-  log(
-    `hub dial opened: ${entry.rec.channelName || entry.rec.channelId} → ${entry.video.title}`
-  );
+  log(`hub dial opened: ${entry.rec.channelName || entry.rec.channelId} → ${entry.video.title}`);
 }
 
 if (typeof $UD.onDialRotate === "function") {
   $UD.onDialRotate((message) => {
-    getInstance(
-      message.context
-    ).controller = "dial";
+    getInstance(message.context).controller = "dial";
 
-    const event =
-      message.rotateEvent || "";
+    const event = message.rotateEvent || "";
 
-    const direction =
-      event.includes("left")
-        ? -1
-        : 1;
+    const direction = event.includes("left") ? -1 : 1;
 
     rotateBy(message, direction);
   });
@@ -7529,15 +5518,11 @@ if (typeof $UD.onDialDown === "function") {
   let lastDialAction = 0;
 
   $UD.onDialDown(async (message) => {
-    const view = getInstance(
-      message.context
-    );
+    const view = getInstance(message.context);
 
     view.controller = "dial";
 
-    log(
-      `dial down RAW: ${JSON.stringify(redactSecrets(message))}`
-    );
+    log(`dial down RAW: ${JSON.stringify(redactSecrets(message))}`);
 
     const now = Date.now();
 
@@ -7559,10 +5544,7 @@ if (typeof $UD.onDialDown === "function") {
       return;
     }
 
-    if (
-      rec.pressAction === "smart" &&
-      (await smartPressRefresh(view, rec))
-    ) {
+    if (rec.pressAction === "smart" && (await smartPressRefresh(view, rec))) {
       return;
     }
 
@@ -7570,33 +5552,20 @@ if (typeof $UD.onDialDown === "function") {
 
     let video = null;
 
-    if (
-      rec.livePriorityOpen &&
-      rec.isLive &&
-      rec.liveVideo
-    ) {
+    if (rec.livePriorityOpen && rec.isLive && rec.liveVideo) {
       video = rec.liveVideo;
-    } else if (
-      view.browsing &&
-      nav[view.encoderIndex]
-    ) {
+    } else if (view.browsing && nav[view.encoderIndex]) {
       video = nav[view.encoderIndex];
-    } else if (
-      rec.displayMode === "latest"
-    ) {
+    } else if (rec.displayMode === "latest") {
       video = rec.videos[0] || null;
     } else {
-      const unwatched =
-        unwatchedList(rec);
+      const unwatched = unwatchedList(rec);
 
       if (!unwatched.length) {
-        const url =
-          channelBaseUrl(rec.channelId);
+        const url = channelBaseUrl(rec.channelId);
 
         if (url) {
-          log(
-            "dial: no new videos — opening channel page"
-          );
+          log("dial: no new videos — opening channel page");
 
           await openUrlSmart(rec, url);
         }
@@ -7611,18 +5580,14 @@ if (typeof $UD.onDialDown === "function") {
         return;
       }
 
-      video =
-        unwatched[unwatched.length - 1];
+      video = unwatched[unwatched.length - 1];
     }
 
     if (!video) {
-      const url =
-        channelBaseUrl(rec.channelId);
+      const url = channelBaseUrl(rec.channelId);
 
       if (url) {
-        log(
-          "dial: nothing to open — opening channel home"
-        );
+        log("dial: nothing to open — opening channel home");
 
         await openUrlSmart(rec, url);
       }
@@ -7630,15 +5595,11 @@ if (typeof $UD.onDialDown === "function") {
       return;
     }
 
-    await openVideoSmart(
-      rec,
-      video.url
-    );
+    await openVideoSmart(rec, video.url);
 
     markWatched(rec, video.id);
 
-    rec.unwatchedCount =
-      unwatchedList(rec).length;
+    rec.unwatchedCount = unwatchedList(rec).length;
 
     /*
      * The watched flag lives on the shared
@@ -7676,10 +5637,7 @@ if (typeof $UD.onDialUp === "function") {
 
 function pushGlobalSettings(context) {
   try {
-    if (
-      typeof $UD.sendToPropertyInspector ===
-      "function"
-    ) {
+    if (typeof $UD.sendToPropertyInspector === "function") {
       const { apiKey, ...settings } = globalSettings;
 
       settings.apiKeySet = Boolean(apiKey);
@@ -7693,24 +5651,14 @@ function pushGlobalSettings(context) {
       );
     }
   } catch (error) {
-    log(
-      `failed to push globals to PI: ${error.message}`,
-      "error"
-    );
+    log(`failed to push globals to PI: ${error.message}`, "error");
   }
 }
 
-function pushChannelConfig(
-  context,
-  channelId
-) {
+function pushChannelConfig(context, channelId) {
   try {
-    if (
-      typeof $UD.sendToPropertyInspector ===
-      "function"
-    ) {
-      const rec =
-        findRecord(channelId);
+    if (typeof $UD.sendToPropertyInspector === "function") {
+      const rec = findRecord(channelId);
 
       log(
         `request-channel: "${channelId}" → ${rec ? `found (${recordKey(rec)})` : "not found"} (${db.channels.size} record(s))`
@@ -7721,54 +5669,26 @@ function pushChannelConfig(
           type: "channel-config",
           channelId,
           exists: Boolean(rec),
-          config: rec
-            ? channelConfigSnapshot(rec)
-            : null,
+          config: rec ? channelConfigSnapshot(rec) : null,
           lastError: rec ? rec.lastError : null,
           managedBy: rec ? rec.managedBy : null,
-          unwatchedCount: rec
-            ? rec.unwatchedCount
-            : 0,
-          videosCount: rec
-            ? rec.videos.length
-            : 0,
-          lastFetch: rec
-            ? rec.lastFetch
-            : 0,
-          avatarUrl: rec
-            ? rec.avatarUrl
-            : null,
-          recordKey: rec
-            ? recordKey(rec)
-            : null,
-          displayMode: rec
-            ? rec.displayMode
-            : null,
-          displayTarget: rec
-            ? pickDisplayVideo(rec)
-              ? "video"
-              : "avatar"
-            : null,
-          lastRenderError: rec
-            ? rec.lastRenderError
-            : null,
-          learned: rec
-            ? learnedSummary(rec)
-            : "",
-          refreshAuto: rec
-            ? Boolean(rec.refreshMinutesAuto)
-            : true,
+          unwatchedCount: rec ? rec.unwatchedCount : 0,
+          videosCount: rec ? rec.videos.length : 0,
+          lastFetch: rec ? rec.lastFetch : 0,
+          avatarUrl: rec ? rec.avatarUrl : null,
+          recordKey: rec ? recordKey(rec) : null,
+          displayMode: rec ? rec.displayMode : null,
+          displayTarget: rec ? (pickDisplayVideo(rec) ? "video" : "avatar") : null,
+          lastRenderError: rec ? rec.lastRenderError : null,
+          learned: rec ? learnedSummary(rec) : "",
+          refreshAuto: rec ? Boolean(rec.refreshMinutesAuto) : true,
           /*
            * Is THIS view (the key whose PI is
            * open) actually bound to the record?
            * "no" reveals orphan/duplicate keys.
            */
-          bound: rec
-            ? rec.consumers.has(context)
-            : false,
-          timerActive: rec
-            ? Boolean(rec.timer)
-            : false,
+          bound: rec ? rec.consumers.has(context) : false,
+          timerActive: rec ? Boolean(rec.timer) : false,
           failCount: rec ? rec.failCount : 0,
           context,
           /*
@@ -7776,19 +5696,13 @@ function pushChannelConfig(
            * status when not found.
            */
           dbSize: db.channels.size,
-          dbKeys: [...db.channels.keys()].slice(
-            0,
-            5
-          )
+          dbKeys: [...db.channels.keys()].slice(0, 5)
         },
         context
       );
     }
   } catch (error) {
-    log(
-      `failed to push channel config: ${error.message}`,
-      "error"
-    );
+    log(`failed to push channel config: ${error.message}`, "error");
   }
 }
 
@@ -7801,15 +5715,10 @@ $UD.onConnected(() => {
 });
 
 $UD.onAdd(async (message) => {
-  const view = getInstance(
-    message.context
-  );
+  const view = getInstance(message.context);
 
   if (message.controller) {
-    view.controller =
-      message.controller === "Encoder"
-        ? "dial"
-        : "key";
+    view.controller = message.controller === "Encoder" ? "dial" : "key";
   }
 
   /*
@@ -7821,24 +5730,12 @@ $UD.onAdd(async (message) => {
     view.position = message.key;
   }
 
-
-
-  log(
-    `added: ${view.context} (${view.controller})`
-  );
+  log(`added: ${view.context} (${view.controller})`);
 
   if (message.param) {
-    applyViewSettings(
-      view,
-      message.param,
-      true
-    );
+    applyViewSettings(view, message.param, true);
 
-    log(
-      `onAdd settings applied: ${JSON.stringify(
-        message.param
-      )}`
-    );
+    log(`onAdd settings applied: ${JSON.stringify(message.param)}`);
   }
 
   /*
@@ -7864,220 +5761,150 @@ $UD.onAdd(async (message) => {
   }
 });
 
-$UD.onDidReceiveSettings(
-  async (message) => {
-    const view = getInstance(
-      message.context
-    );
+$UD.onDidReceiveSettings(async (message) => {
+  const view = getInstance(message.context);
 
-    applyViewSettings(
-      view,
-      message.settings,
+  applyViewSettings(view, message.settings, true);
+
+  log(`didReceiveSettings: ${JSON.stringify(message.settings)}`);
+
+  if (view.isHub) {
+    await renderHubIdle(view);
+  } else if (view.isLive) {
+    await renderLiveView(view);
+  } else if (view.rec) {
+    await renderButton(view);
+  }
+});
+
+$UD.onParamFromPlugin(async (message) => {
+  const view = getInstance(message.context);
+
+  log(`onParamFromPlugin: ${JSON.stringify(message.param)}`);
+
+  if (!message.param) {
+    return;
+  }
+
+  const globalChanged = extractGlobals(message.param);
+
+  applyViewSettings(view, message.param);
+  persistHubSettings(view);
+
+  resetBrowsing(view);
+
+  if (globalChanged) {
+    refreshAllChannels();
+    refreshHubs();
+    renderAllLives();
+    saveDb();
+  }
+
+  if (view.isHub) {
+    await renderHubIdle(view);
+  } else if (view.isLive) {
+    await renderLiveView(view);
+  } else if (view.rec) {
+    await renderButton(view);
+  }
+});
+
+$UD.onSendToPlugin(async (message) => {
+  const view = getInstance(message.context);
+
+  log(`onSendToPlugin RAW: ${JSON.stringify(redactSecrets(message))}`);
+
+  const param =
+    (message.param && typeof message.param === "object" ? message.param : null) ||
+    message.payload ||
+    message.data ||
+    null;
+
+  if (!param) {
+    return;
+  }
+
+  if (param.type === "request-global") {
+    pushGlobalSettings(view.context);
+    return;
+  }
+
+  if (param.type === "open-config-gui") {
+    openConfigGui();
+    return;
+  }
+
+  if (param.type === "request-channel") {
+    pushChannelConfig(view.context, param.channelId);
+    return;
+  }
+
+  if (param.type === "request-hub-icon") {
+    try {
+      if (typeof $UD.sendToPropertyInspector === "function") {
+        $UD.sendToPropertyInspector(
+          {
+            type: "hub-icon",
+            value: view.hubIcon || db.hubIcons[hubPositionKey(view)] || ""
+          },
+          view.context
+        );
+      }
+    } catch (_) {}
+
+    pushHubSettingsToPI(view);
+    return;
+  }
+
+  if (param.type === "request-live") {
+    pushLiveConfig(view);
+    return;
+  }
+
+  if (param.type === "save-global" && param.settings) {
+    extractGlobals(
+      {
+        globalApiKey: param.settings.apiKey,
+        globalBrowser: param.settings.browser,
+        globalSafariWindow: param.settings.safariWindow,
+        globalHours: param.settings.hours,
+        globalDays: param.settings.days,
+        globalAvatarDays: param.settings.avatarDays,
+        globalVideoCount: param.settings.videoCount,
+        globalWatchedDays: param.settings.watchedDays
+      },
       true
     );
 
-    log(
-      `didReceiveSettings: ${JSON.stringify(
-        message.settings
-      )}`
-    );
+    pushGlobalSettings(view.context);
 
-    if (view.isHub) {
-      await renderHubIdle(view);
-    } else if (view.isLive) {
-      await renderLiveView(view);
-    } else if (view.rec) {
-      await renderButton(view);
-    }
+    refreshAllChannels();
+    refreshHubs();
+
+    return;
   }
-);
 
-$UD.onParamFromPlugin(
-  async (message) => {
-    const view = getInstance(
-      message.context
-    );
+  const globalChanged = extractGlobals(param);
 
-    log(
-      `onParamFromPlugin: ${JSON.stringify(
-        message.param
-      )}`
-    );
+  applyViewSettings(view, param);
 
-    if (!message.param) {
-      return;
-    }
+  resetBrowsing(view);
 
-    const globalChanged =
-      extractGlobals(message.param);
-
-    applyViewSettings(
-      view,
-      message.param
-    );
-    persistHubSettings(view);
-
-
-    resetBrowsing(view);
-
-    if (globalChanged) {
-      refreshAllChannels();
-      refreshHubs();
-      renderAllLives();
-      saveDb();
-    }
-
-    if (view.isHub) {
-      await renderHubIdle(view);
-    } else if (view.isLive) {
-      await renderLiveView(view);
-    } else if (view.rec) {
-      await renderButton(view);
-    }
+  if (globalChanged) {
+    refreshAllChannels();
+    renderAllLives();
   }
-);
 
-$UD.onSendToPlugin(
-  async (message) => {
-    const view = getInstance(
-      message.context
-    );
-
-    log(
-      `onSendToPlugin RAW: ${JSON.stringify(
-        redactSecrets(message)
-      )}`
-    );
-
-    const param =
-      (message.param &&
-      typeof message.param === "object"
-        ? message.param
-        : null) ||
-      message.payload ||
-      message.data ||
-      null;
-
-    if (!param) {
-      return;
-    }
-
-    if (param.type === "request-global") {
-      pushGlobalSettings(
-        view.context
-      );
-      return;
-    }
-
-    if (param.type === "open-config-gui") {
-      openConfigGui();
-      return;
-    }
-
-    if (
-      param.type === "request-channel"
-    ) {
-      pushChannelConfig(
-        view.context,
-        param.channelId
-      );
-      return;
-    }
-
-    if (
-      param.type === "request-hub-icon"
-    ) {
-      try {
-        if (
-          typeof $UD.sendToPropertyInspector ===
-          "function"
-        ) {
-          $UD.sendToPropertyInspector(
-            {
-              type: "hub-icon",
-              value:
-                view.hubIcon ||
-                db.hubIcons[
-                  hubPositionKey(view)
-                ] ||
-                ""
-            },
-            view.context
-          );
-        }
-      } catch (_) {}
-
-
-      pushHubSettingsToPI(view);
-      return;
-    }
-
-    if (
-      param.type === "request-live"
-    ) {
-      pushLiveConfig(view);
-      return;
-    }
-
-    if (
-      param.type === "save-global" &&
-      param.settings
-    ) {
-      extractGlobals(
-        {
-          globalApiKey:
-            param.settings.apiKey,
-          globalBrowser:
-            param.settings.browser,
-          globalSafariWindow:
-            param.settings.safariWindow,
-          globalHours:
-            param.settings.hours,
-          globalDays:
-            param.settings.days,
-          globalAvatarDays:
-            param.settings.avatarDays,
-          globalVideoCount:
-            param.settings.videoCount,
-          globalWatchedDays:
-            param.settings.watchedDays
-        },
-        true
-      );
-
-      pushGlobalSettings(
-        view.context
-      );
-
-      refreshAllChannels();
-      refreshHubs();
-
-      return;
-    }
-
-    const globalChanged =
-      extractGlobals(param);
-
-    applyViewSettings(view, param);
-
-    resetBrowsing(view);
-
-    if (globalChanged) {
-      refreshAllChannels();
-      renderAllLives();
-    }
-
-    if (view.isHub) {
-      await renderHubIdle(view);
-    } else if (view.isLive) {
-      await renderLiveView(view);
-    } else if (view.rec) {
-      await renderButton(view);
-    }
-
-    saveDb();
+  if (view.isHub) {
+    await renderHubIdle(view);
+  } else if (view.isLive) {
+    await renderLiveView(view);
+  } else if (view.rec) {
+    await renderButton(view);
   }
-);
+
+  saveDb();
+});
 
 $UD.onRun(runPressAction);
 
@@ -8087,9 +5914,7 @@ $UD.onClear((message) => {
   }
 
   for (const item of message.param) {
-    const view = instances.get(
-      item.context
-    );
+    const view = instances.get(item.context);
 
     if (view) {
       resetBrowsing(view);
@@ -8115,32 +5940,19 @@ loadDb();
  * against corruption.
  */
 try {
-  const BACKUP_FILE = DB_FILE.replace(
-    /\.json$/,
-    ".backup.json"
-  );
+  const BACKUP_FILE = DB_FILE.replace(/\.json$/, ".backup.json");
 
   const backupAge = fs.existsSync(BACKUP_FILE)
-    ? Date.now() -
-      fs.statSync(BACKUP_FILE).mtimeMs
+    ? Date.now() - fs.statSync(BACKUP_FILE).mtimeMs
     : Infinity;
 
-  if (
-    backupAge >
-    7 * 24 * 60 * 60 * 1000
-  ) {
-    fs.copyFileSync(
-      DB_FILE,
-      BACKUP_FILE
-    );
+  if (backupAge > 7 * 24 * 60 * 60 * 1000) {
+    fs.copyFileSync(DB_FILE, BACKUP_FILE);
 
     log("db backup created/rotated");
   }
 } catch (error) {
-  log(
-    `db backup failed: ${error.message}`,
-    "error"
-  );
+  log(`db backup failed: ${error.message}`, "error");
 }
 
 importLegacyCache();
@@ -8177,30 +5989,20 @@ for (const rec of db.channels.values()) {
    * existing channels don't start
    * learning from scratch.
    */
-  if (
-    !rec.publishTimes.length &&
-    rec.videos.length
-  ) {
+  if (!rec.publishTimes.length && rec.videos.length) {
     for (const video of rec.videos) {
       if (video.publishedAt) {
-        rec.publishTimes.push(
-          video.publishedAt
-        );
+        rec.publishTimes.push(video.publishedAt);
       }
     }
 
-    rec.publishTimes =
-      rec.publishTimes.slice(-300);
+    rec.publishTimes = rec.publishTimes.slice(-300);
   }
 
   learnChannel(rec);
 
-  if (
-    rec.refreshMinutesAuto &&
-    rec.learnConfidence === "high"
-  ) {
-    const auto =
-      computeAutoIntervalMin(rec);
+  if (rec.refreshMinutesAuto && rec.learnConfidence === "high") {
+    const auto = computeAutoIntervalMin(rec);
 
     if (auto) {
       rec.refreshMinutes = auto;
@@ -8215,8 +6017,7 @@ for (const rec of db.channels.values()) {
  * at registration time). Records that were
  * ever healthy keep hibernating untouched.
  */
-const CLEANUP_AFTER_MS =
-  7 * 24 * 60 * 60 * 1000;
+const CLEANUP_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 function cleanupNeverHealthy() {
   let removed = 0;
@@ -8229,14 +6030,9 @@ function cleanupNeverHealthy() {
      * cost 6 quota units) — it hibernates
      * instead of being deleted.
      */
-    const neverFetched =
-      !rec.lastFetch &&
-      rec.historyImported !== true;
+    const neverFetched = !rec.lastFetch && rec.historyImported !== true;
 
-    const oldEnough =
-      Date.now() -
-        (rec.createdAt || 0) >
-      CLEANUP_AFTER_MS;
+    const oldEnough = Date.now() - (rec.createdAt || 0) > CLEANUP_AFTER_MS;
 
     if (neverFetched && oldEnough) {
       db.channels.delete(key);
@@ -8247,9 +6043,7 @@ function cleanupNeverHealthy() {
   if (removed) {
     saveDb();
 
-    log(
-      `cleanup: removed ${removed} record(s) that never had a successful registration`
-    );
+    log(`cleanup: removed ${removed} record(s) that never had a successful registration`);
   }
 }
 
@@ -8286,21 +6080,13 @@ let configGuiUrl = "";
 /* Config GUI authentication                                           */
 /* ------------------------------------------------------------------ */
 
-const GUI_TOKEN_FILE = path.join(
-  ROOT_DIR,
-  "gui-token"
-);
+const GUI_TOKEN_FILE = path.join(ROOT_DIR, "gui-token");
 
-const GUI_URL_FILE = path.join(
-  ROOT_DIR,
-  "gui-url.txt"
-);
+const GUI_URL_FILE = path.join(ROOT_DIR, "gui-url.txt");
 
 function loadGuiToken() {
   try {
-    const stored = fs
-      .readFileSync(GUI_TOKEN_FILE, "utf8")
-      .trim();
+    const stored = fs.readFileSync(GUI_TOKEN_FILE, "utf8").trim();
 
     if (/^[a-f0-9]{64}$/i.test(stored)) {
       try {
@@ -8311,23 +6097,14 @@ function loadGuiToken() {
     }
   } catch (_) {}
 
-  const token = crypto
-    .randomBytes(32)
-    .toString("hex");
+  const token = crypto.randomBytes(32).toString("hex");
 
   try {
-    fs.writeFileSync(
-      GUI_TOKEN_FILE,
-      `${token}\n`,
-      { mode: 0o600 }
-    );
+    fs.writeFileSync(GUI_TOKEN_FILE, `${token}\n`, { mode: 0o600 });
 
     fs.chmodSync(GUI_TOKEN_FILE, 0o600);
   } catch (error) {
-    log(
-      `failed to save GUI token: ${error.message}`,
-      "error"
-    );
+    log(`failed to save GUI token: ${error.message}`, "error");
   }
 
   return token;
@@ -8340,10 +6117,7 @@ function constantTimeEqual(a, b) {
   const left = Buffer.from(String(a || ""), "utf8");
   const right = Buffer.from(String(b || ""), "utf8");
 
-  return (
-    left.length === right.length &&
-    crypto.timingSafeEqual(left, right)
-  );
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
 function requestCookies(req) {
@@ -8373,10 +6147,7 @@ function requestCookies(req) {
 function guiAuthorized(req, url) {
   const header = req.headers["x-ytflow-token"];
 
-  if (
-    typeof header === "string" &&
-    constantTimeEqual(header, GUI_TOKEN)
-  ) {
+  if (typeof header === "string" && constantTimeEqual(header, GUI_TOKEN)) {
     return true;
   }
 
@@ -8388,9 +6159,7 @@ function guiAuthorized(req, url) {
 
   const cookie = requestCookies(req)[GUI_COOKIE];
 
-  return Boolean(
-    cookie && constantTimeEqual(cookie, GUI_TOKEN)
-  );
+  return Boolean(cookie && constantTimeEqual(cookie, GUI_TOKEN));
 }
 
 function guiHostAllowed(req, port) {
@@ -8398,10 +6167,7 @@ function guiHostAllowed(req, port) {
     .trim()
     .toLowerCase();
 
-  return (
-    host === `127.0.0.1:${port}` ||
-    host === `localhost:${port}`
-  );
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
 }
 
 function guiOriginAllowed(req, port) {
@@ -8411,14 +6177,9 @@ function guiOriginAllowed(req, port) {
     return true;
   }
 
-  const value = String(origin)
-    .trim()
-    .toLowerCase();
+  const value = String(origin).trim().toLowerCase();
 
-  return (
-    value === `http://127.0.0.1:${port}` ||
-    value === `http://localhost:${port}`
-  );
+  return value === `http://127.0.0.1:${port}` || value === `http://localhost:${port}`;
 }
 
 function jsonResponse(res, status, data) {
@@ -8508,55 +6269,43 @@ function guiState() {
       blobs: directoryStats(BLOBS_DIR)
     },
     globals: publicGlobals(),
-    channels: [...db.channels.values()].map(
-      (rec) => ({
-        key: recordKey(rec),
-        channelId: rec.channelId,
-        channelUC: rec.channelUC,
-        channelName: rec.channelName,
-        managedBy: rec.managedBy,
-        config: channelConfigSnapshot(rec),
-        meta: {
-          unwatchedCount: rec.unwatchedCount,
-          videosCount: rec.videos.length,
-          lastFetch: rec.lastFetch,
-          lastError: rec.lastError,
-          failCount: rec.failCount || 0,
-          learned: learnedSummary(rec),
-          confidence: rec.learnConfidence,
-          historyImported: rec.historyImported,
-          refreshAuto: rec.refreshMinutesAuto,
-          quality: rec.qualityStatus || null,
-          avatar: Boolean(
-            rec.avatarUrl ||
-            rec.avatarBase64 ||
-            rec.avatarBlobOk
-          ),
-          avatarVersion: rec.avatarFetchedAt || 0,
-          bindings: [...rec.bindings.values()].map(
-            (b) => ({ ...b })
-          )
-        }
-      })
-    ),
-    lives: [...db.lives.values()].map(
-      (rec) => ({
-        key: rec.key,
-        liveUrl: rec.liveUrl,
-        videoId: rec.videoId,
-        videoTitle: rec.videoTitle,
-        config: liveConfigSnapshot(rec),
-        meta: {
-          isOffline: rec.isOffline,
-          lastFetch: rec.lastFetch,
-          lastError: rec.lastError,
-          hasThumb: Boolean(rec.thumbBase64),
-          bindings: [...rec.bindings.values()].map(
-            (b) => ({ ...b })
-          )
-        }
-      })
-    ),
+    channels: [...db.channels.values()].map((rec) => ({
+      key: recordKey(rec),
+      channelId: rec.channelId,
+      channelUC: rec.channelUC,
+      channelName: rec.channelName,
+      managedBy: rec.managedBy,
+      config: channelConfigSnapshot(rec),
+      meta: {
+        unwatchedCount: rec.unwatchedCount,
+        videosCount: rec.videos.length,
+        lastFetch: rec.lastFetch,
+        lastError: rec.lastError,
+        failCount: rec.failCount || 0,
+        learned: learnedSummary(rec),
+        confidence: rec.learnConfidence,
+        historyImported: rec.historyImported,
+        refreshAuto: rec.refreshMinutesAuto,
+        quality: rec.qualityStatus || null,
+        avatar: Boolean(rec.avatarUrl || rec.avatarBase64 || rec.avatarBlobOk),
+        avatarVersion: rec.avatarFetchedAt || 0,
+        bindings: [...rec.bindings.values()].map((b) => ({ ...b }))
+      }
+    })),
+    lives: [...db.lives.values()].map((rec) => ({
+      key: rec.key,
+      liveUrl: rec.liveUrl,
+      videoId: rec.videoId,
+      videoTitle: rec.videoTitle,
+      config: liveConfigSnapshot(rec),
+      meta: {
+        isOffline: rec.isOffline,
+        lastFetch: rec.lastFetch,
+        lastError: rec.lastError,
+        hasThumb: Boolean(rec.thumbBase64),
+        bindings: [...rec.bindings.values()].map((b) => ({ ...b }))
+      }
+    })),
 
     hubs: [...instances.values()]
       .filter((v) => v.isHub)
@@ -8571,26 +6320,15 @@ function guiState() {
 }
 
 async function handleGuiApi(req, res, pathname) {
-  if (
-    req.method === "GET" &&
-    pathname === "/api/state"
-  ) {
+  if (req.method === "GET" && pathname === "/api/state") {
     jsonResponse(res, 200, guiState());
     return true;
   }
 
-  if (
-    req.method === "GET" &&
-    pathname === "/api/channel/avatar"
-  ) {
-    const query = new URL(
-      req.url,
-      "http://localhost"
-    ).searchParams;
+  if (req.method === "GET" && pathname === "/api/channel/avatar") {
+    const query = new URL(req.url, "http://localhost").searchParams;
     const key = query.get("key");
-    const rec =
-      db.channels.get(key) ||
-      findRecord(key);
+    const rec = db.channels.get(key) || findRecord(key);
 
     if (!rec) {
       res.writeHead(404, {
@@ -8601,9 +6339,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    let data =
-      rec.avatarBase64 ||
-      readBlobFile(avatarBlobFile(rec));
+    let data = rec.avatarBase64 || readBlobFile(avatarBlobFile(rec));
 
     if (!data) {
       data = await avatarBase64(rec);
@@ -8619,20 +6355,10 @@ async function handleGuiApi(req, res, pathname) {
     }
 
     const raw = String(data);
-    const match = raw.match(
-      /^data:(image\/[a-z0-9.+-]+);base64,/i
-    );
-    const mime = match
-      ? match[1]
-      : "image/jpeg";
-    const base64 = raw.replace(
-      /^data:[^,]+,/,
-      ""
-    );
-    const buffer = Buffer.from(
-      base64,
-      "base64"
-    );
+    const match = raw.match(/^data:(image\/[a-z0-9.+-]+);base64,/i);
+    const mime = match ? match[1] : "image/jpeg";
+    const base64 = raw.replace(/^data:[^,]+,/, "");
+    const buffer = Buffer.from(base64, "base64");
 
     res.writeHead(200, {
       "Content-Type": mime,
@@ -8644,14 +6370,9 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/channel"
-  ) {
+  if (req.method === "POST" && pathname === "/api/channel") {
     const body = await readBody(req);
-    const rec =
-      db.channels.get(body.key) ||
-      findRecord(body.key);
+    const rec = db.channels.get(body.key) || findRecord(body.key);
 
     if (!rec) {
       jsonResponse(res, 404, {
@@ -8663,8 +6384,7 @@ async function handleGuiApi(req, res, pathname) {
 
     const fields = body.fields || {};
 
-    const dataAffected =
-      applyChannelFields(rec, fields);
+    const dataAffected = applyChannelFields(rec, fields);
 
     if (dataAffected) {
       rec.listStale = true;
@@ -8682,15 +6402,10 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/channel/preset"
-  ) {
+  if (req.method === "POST" && pathname === "/api/channel/preset") {
     const body = await readBody(req);
     const name = presetName(body.name);
-    const rec =
-      db.channels.get(body.key) ||
-      findRecord(body.key);
+    const rec = db.channels.get(body.key) || findRecord(body.key);
 
     if (!rec) {
       jsonResponse(res, 404, {
@@ -8708,10 +6423,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    applyChannelFields(
-      rec,
-      defaultPresets[name]
-    );
+    applyChannelFields(rec, defaultPresets[name]);
     rec.configured = true;
     rec.listStale = true;
     learnChannel(rec);
@@ -8726,15 +6438,10 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/channel/preset-bulk"
-  ) {
+  if (req.method === "POST" && pathname === "/api/channel/preset-bulk") {
     const body = await readBody(req);
     const name = presetName(body.name);
-    const keys = Array.isArray(body.keys)
-      ? body.keys.slice(0, 500)
-      : [];
+    const keys = Array.isArray(body.keys) ? body.keys.slice(0, 500) : [];
 
     if (!hasPreset(name, "channel")) {
       jsonResponse(res, 404, {
@@ -8747,18 +6454,13 @@ async function handleGuiApi(req, res, pathname) {
     let applied = 0;
 
     for (const key of keys) {
-      const rec =
-        db.channels.get(key) ||
-        findRecord(key);
+      const rec = db.channels.get(key) || findRecord(key);
 
       if (!rec) {
         continue;
       }
 
-      applyChannelFields(
-        rec,
-        defaultPresets[name]
-      );
+      applyChannelFields(rec, defaultPresets[name]);
       rec.configured = true;
       rec.listStale = true;
       learnChannel(rec);
@@ -8777,15 +6479,10 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/live/preset"
-  ) {
+  if (req.method === "POST" && pathname === "/api/live/preset") {
     const body = await readBody(req);
     const name = presetName(body.name);
-    const rec =
-      db.lives.get(body.key) ||
-      findLiveRecord(body.key);
+    const rec = db.lives.get(body.key) || findLiveRecord(body.key);
 
     if (!rec) {
       jsonResponse(res, 404, {
@@ -8816,15 +6513,10 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/live/preset-bulk"
-  ) {
+  if (req.method === "POST" && pathname === "/api/live/preset-bulk") {
     const body = await readBody(req);
     const name = presetName(body.name);
-    const keys = Array.isArray(body.keys)
-      ? body.keys.slice(0, 500)
-      : [];
+    const keys = Array.isArray(body.keys) ? body.keys.slice(0, 500) : [];
 
     if (!hasPreset(name, "live")) {
       jsonResponse(res, 404, {
@@ -8837,9 +6529,7 @@ async function handleGuiApi(req, res, pathname) {
     let applied = 0;
 
     for (const key of keys) {
-      const rec =
-        db.lives.get(key) ||
-        findLiveRecord(key);
+      const rec = db.lives.get(key) || findLiveRecord(key);
 
       if (!rec) {
         continue;
@@ -8862,10 +6552,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/hub/preset"
-  ) {
+  if (req.method === "POST" && pathname === "/api/hub/preset") {
     const body = await readBody(req);
     const name = presetName(body.name);
     const view = instances.get(body.context);
@@ -8900,10 +6587,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/hub/preset-bulk"
-  ) {
+  if (req.method === "POST" && pathname === "/api/hub/preset-bulk") {
     const body = await readBody(req);
     const name = presetName(body.name);
 
@@ -8915,9 +6599,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    const contexts = Array.isArray(body.contexts)
-      ? body.contexts.slice(0, 500)
-      : [];
+    const contexts = Array.isArray(body.contexts) ? body.contexts.slice(0, 500) : [];
 
     let applied = 0;
 
@@ -8946,10 +6628,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "GET" &&
-    pathname === "/api/defaults"
-  ) {
+  if (req.method === "GET" && pathname === "/api/defaults") {
     jsonResponse(res, 200, {
       ok: true,
       active: defaultsActive,
@@ -8958,37 +6637,27 @@ async function handleGuiApi(req, res, pathname) {
       defaults: defaultsSnapshot(channelDefaults),
       liveDefaults: liveDefaultsSnapshot(liveDefaults),
       hubDefaults: hubDefaultsSnapshot(hubPresetDefaults),
-      presets: Object.entries(defaultPresets).map(
-        ([name, config]) => ({
-          name,
-          config: defaultsSnapshot(config)
-        })
-      ),
-      livePresets: Object.entries(livePresets).map(
-        ([name, config]) => ({
-          name,
-          config: liveDefaultsSnapshot(config)
-        })
-      ),
-      hubPresets: Object.entries(hubPresets).map(
-        ([name, config]) => ({
-          name,
-          config: hubDefaultsSnapshot(config)
-        })
-      )
+      presets: Object.entries(defaultPresets).map(([name, config]) => ({
+        name,
+        config: defaultsSnapshot(config)
+      })),
+      livePresets: Object.entries(livePresets).map(([name, config]) => ({
+        name,
+        config: liveDefaultsSnapshot(config)
+      })),
+      hubPresets: Object.entries(hubPresets).map(([name, config]) => ({
+        name,
+        config: hubDefaultsSnapshot(config)
+      }))
     });
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/defaults"
-  ) {
+  if (req.method === "POST" && pathname === "/api/defaults") {
     const body = await readBody(req);
     const kind = presetKind(body.kind);
     const store = presetMap(kind);
-    const name =
-      presetName(body.name) || presetActive(kind);
+    const name = presetName(body.name) || presetActive(kind);
 
     if (!hasPreset(name, kind)) {
       jsonResponse(res, 404, {
@@ -9030,7 +6699,7 @@ async function handleGuiApi(req, res, pathname) {
 
     log(
       `defaults ${kind} preset saved via GUI: ${name} ` +
-      `(${Object.keys(clean).join(", ") || "(empty)"})`
+        `(${Object.keys(clean).join(", ") || "(empty)"})`
     );
 
     jsonResponse(res, 200, {
@@ -9041,10 +6710,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/defaults/create"
-  ) {
+  if (req.method === "POST" && pathname === "/api/defaults/create") {
     const body = await readBody(req);
     const kind = presetKind(body.kind);
     const store = presetMap(kind);
@@ -9070,10 +6736,7 @@ async function handleGuiApi(req, res, pathname) {
       ...presetBase(kind)
     };
 
-    if (
-      body.copyFrom &&
-      hasPreset(body.copyFrom, kind)
-    ) {
+    if (body.copyFrom && hasPreset(body.copyFrom, kind)) {
       base = {
         ...presetBase(kind),
         ...store[body.copyFrom]
@@ -9091,10 +6754,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/defaults/rename"
-  ) {
+  if (req.method === "POST" && pathname === "/api/defaults/rename") {
     const body = await readBody(req);
     const kind = presetKind(body.kind);
     const store = presetMap(kind);
@@ -9142,10 +6802,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/defaults/delete"
-  ) {
+  if (req.method === "POST" && pathname === "/api/defaults/delete") {
     const body = await readBody(req);
     const kind = presetKind(body.kind);
     const store = presetMap(kind);
@@ -9183,10 +6840,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/defaults/active"
-  ) {
+  if (req.method === "POST" && pathname === "/api/defaults/active") {
     const body = await readBody(req);
     const kind = presetKind(body.kind);
     const name = presetName(body.name);
@@ -9210,10 +6864,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/global"
-  ) {
+  if (req.method === "POST" && pathname === "/api/global") {
     const body = await readBody(req);
     const f = body.fields || {};
 
@@ -9238,14 +6889,9 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/live"
-  ) {
+  if (req.method === "POST" && pathname === "/api/live") {
     const body = await readBody(req);
-    const rec =
-      db.lives.get(body.key) ||
-      findLiveRecord(body.key);
+    const rec = db.lives.get(body.key) || findLiveRecord(body.key);
 
     if (!rec) {
       jsonResponse(res, 404, {
@@ -9255,10 +6901,7 @@ async function handleGuiApi(req, res, pathname) {
       return true;
     }
 
-    const changed = applyLiveFields(
-      rec,
-      body.fields || {}
-    );
+    const changed = applyLiveFields(rec, body.fields || {});
 
     if (changed) {
       restartLiveTimer(rec);
@@ -9281,10 +6924,7 @@ async function handleGuiApi(req, res, pathname) {
    * key still references the record, it
    * re-registers on the next add/boot.
    */
-  if (
-    req.method === "POST" &&
-    pathname === "/api/hub"
-  ) {
+  if (req.method === "POST" && pathname === "/api/hub") {
     const body = await readBody(req);
     const view = instances.get(body.context);
 
@@ -9306,10 +6946,7 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/channel/delete"
-  ) {
+  if (req.method === "POST" && pathname === "/api/channel/delete") {
     const body = await readBody(req);
 
     let rec = db.channels.get(body.key);
@@ -9319,9 +6956,7 @@ async function handleGuiApi(req, res, pathname) {
       rec = findRecord(body.key);
 
       if (rec) {
-        mapKey = [...db.channels.keys()].find(
-          (k) => db.channels.get(k) === rec
-        );
+        mapKey = [...db.channels.keys()].find((k) => db.channels.get(k) === rec);
       }
     }
 
@@ -9349,15 +6984,10 @@ async function handleGuiApi(req, res, pathname) {
     return true;
   }
 
-  if (
-    req.method === "POST" &&
-    pathname === "/api/live/delete"
-  ) {
+  if (req.method === "POST" && pathname === "/api/live/delete") {
     const body = await readBody(req);
 
-    const rec =
-      db.lives.get(body.key) ||
-      findLiveRecord(body.key);
+    const rec = db.lives.get(body.key) || findLiveRecord(body.key);
 
     if (!rec) {
       jsonResponse(res, 404, {
@@ -9393,10 +7023,7 @@ async function handleGuiApi(req, res, pathname) {
 
 async function openConfigGui() {
   if (!configGuiUrl) {
-    log(
-      "config GUI is not ready yet",
-      "error"
-    );
+    log("config GUI is not ready yet", "error");
     return;
   }
 
@@ -9404,10 +7031,7 @@ async function openConfigGui() {
     $UD.openUrl(configGuiUrl);
     log("config GUI opened in browser");
   } catch (error) {
-    log(
-      `failed to open config GUI: ${error.message}`,
-      "error"
-    );
+    log(`failed to open config GUI: ${error.message}`, "error");
   }
 }
 
@@ -9415,18 +7039,11 @@ function rememberGuiUrl(url) {
   configGuiUrl = url;
 
   try {
-    fs.writeFileSync(
-      GUI_URL_FILE,
-      `${url}\n`,
-      { mode: 0o600 }
-    );
+    fs.writeFileSync(GUI_URL_FILE, `${url}\n`, { mode: 0o600 });
 
     fs.chmodSync(GUI_URL_FILE, 0o600);
   } catch (error) {
-    log(
-      `failed to save GUI URL: ${error.message}`,
-      "error"
-    );
+    log(`failed to save GUI URL: ${error.message}`, "error");
   }
 }
 
@@ -9440,15 +7057,9 @@ async function startConfigGui() {
   let guiHtml = null;
 
   try {
-    guiHtml = fs.readFileSync(
-      path.join(ROOT_DIR, "gui.html"),
-      "utf8"
-    );
+    guiHtml = fs.readFileSync(path.join(ROOT_DIR, "gui.html"), "utf8");
   } catch (_) {
-    log(
-      "config GUI disabled: gui.html not found in the plugin folder",
-      "error"
-    );
+    log("config GUI disabled: gui.html not found in the plugin folder", "error");
     return;
   }
 
@@ -9463,157 +7074,116 @@ async function startConfigGui() {
   try {
     const http = await import("node:http");
 
-    const server = http.createServer(
-      async (req, res) => {
-        try {
-          const url = new URL(
-            req.url,
-            "http://localhost"
-          );
-          const pathname = url.pathname;
-          const port =
-            (server.address() &&
-              server.address().port) ||
-            req.socket.localPort;
+    const server = http.createServer(async (req, res) => {
+      try {
+        const url = new URL(req.url, "http://localhost");
+        const pathname = url.pathname;
+        const port = (server.address() && server.address().port) || req.socket.localPort;
 
-          /*
-           * Host allowlist defeats DNS
-           * rebinding: a page served from
-           * evil.example cannot make the
-           * browser reach a 127.0.0.1 server
-           * while keeping its own Host header.
-           */
-          if (!guiHostAllowed(req, port)) {
-            res.writeHead(403, {
-              "Content-Type":
-                "text/plain; charset=utf-8",
+        /*
+         * Host allowlist defeats DNS
+         * rebinding: a page served from
+         * evil.example cannot make the
+         * browser reach a 127.0.0.1 server
+         * while keeping its own Host header.
+         */
+        if (!guiHostAllowed(req, port)) {
+          res.writeHead(403, {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store"
+          });
+          res.end("Forbidden\n");
+          return;
+        }
+
+        const authorized = guiAuthorized(req, url);
+
+        if (pathname.startsWith("/api/")) {
+          if (!authorized) {
+            jsonResponse(res, 401, {
+              ok: false,
+              error: "unauthorized"
+            });
+            return;
+          }
+
+          if (req.method !== "GET" && req.method !== "HEAD") {
+            if (!guiOriginAllowed(req, port)) {
+              jsonResponse(res, 403, {
+                ok: false,
+                error: "bad origin"
+              });
+              return;
+            }
+
+            /*
+             * JSON-only bodies: a cross-site
+             * HTML form cannot send this
+             * Content-Type without a CORS
+             * preflight, which this server
+             * never grants.
+             */
+            const contentType = String(req.headers["content-type"] || "").toLowerCase();
+
+            if (!contentType.startsWith("application/json")) {
+              jsonResponse(res, 415, {
+                ok: false,
+                error: "expected application/json"
+              });
+              return;
+            }
+          }
+        }
+
+        if (await handleGuiApi(req, res, pathname)) {
+          return;
+        }
+
+        if (req.method === "GET" && pathname === "/") {
+          if (!authorized) {
+            res.writeHead(401, {
+              "Content-Type": "text/plain; charset=utf-8",
               "Cache-Control": "no-store"
             });
-            res.end("Forbidden\n");
+            res.end("YouTube Flow: abre o URL com ?token=… " + "(vê o log do plugin).\n");
             return;
           }
 
-          const authorized = guiAuthorized(
-            req,
-            url
-          );
+          const headers = {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer"
+          };
 
-          if (pathname.startsWith("/api/")) {
-            if (!authorized) {
-              jsonResponse(res, 401, {
-                ok: false,
-                error: "unauthorized"
-              });
-              return;
-            }
-
-            if (
-              req.method !== "GET" &&
-              req.method !== "HEAD"
-            ) {
-              if (!guiOriginAllowed(req, port)) {
-                jsonResponse(res, 403, {
-                  ok: false,
-                  error: "bad origin"
-                });
-                return;
-              }
-
-              /*
-               * JSON-only bodies: a cross-site
-               * HTML form cannot send this
-               * Content-Type without a CORS
-               * preflight, which this server
-               * never grants.
-               */
-              const contentType = String(
-                req.headers["content-type"] || ""
-              ).toLowerCase();
-
-              if (
-                !contentType.startsWith(
-                  "application/json"
-                )
-              ) {
-                jsonResponse(res, 415, {
-                  ok: false,
-                  error:
-                    "expected application/json"
-                });
-                return;
-              }
-            }
+          if (!requestCookies(req)[GUI_COOKIE]) {
+            headers["Set-Cookie"] =
+              `${GUI_COOKIE}=${GUI_TOKEN}; ` +
+              "Max-Age=31536000; HttpOnly; " +
+              "SameSite=Strict; Path=/";
           }
 
-          if (
-            await handleGuiApi(
-              req,
-              res,
-              pathname
-            )
-          ) {
-            return;
-          }
+          res.writeHead(200, headers);
+          let html = guiHtml;
 
-          if (
-            req.method === "GET" &&
-            pathname === "/"
-          ) {
-            if (!authorized) {
-              res.writeHead(401, {
-                "Content-Type":
-                  "text/plain; charset=utf-8",
-                "Cache-Control": "no-store"
-              });
-              res.end(
-                "YouTube Flow: abre o URL com ?token=… " +
-                  "(vê o log do plugin).\n"
-              );
-              return;
-            }
+          try {
+            html = fs.readFileSync(path.join(ROOT_DIR, "gui.html"), "utf8");
+          } catch (_) {}
 
-            const headers = {
-              "Content-Type":
-                "text/html; charset=utf-8",
-              "Cache-Control": "no-store",
-              "X-Content-Type-Options": "nosniff",
-              "Referrer-Policy": "no-referrer"
-            };
-
-            if (
-              !requestCookies(req)[GUI_COOKIE]
-            ) {
-              headers["Set-Cookie"] =
-                `${GUI_COOKIE}=${GUI_TOKEN}; ` +
-                "Max-Age=31536000; HttpOnly; " +
-                "SameSite=Strict; Path=/";
-            }
-
-            res.writeHead(200, headers);
-            let html = guiHtml;
-
-            try {
-              html = fs.readFileSync(
-                path.join(ROOT_DIR, "gui.html"),
-                "utf8"
-              );
-            } catch (_) {}
-
-            res.end(html);
-            return;
-          }
-
-          jsonResponse(res, 404, {
-            ok: false
-          });
-        } catch (error) {
-          jsonResponse(res, 500, {
-            ok: false,
-            error: error.message
-          });
+          res.end(html);
+          return;
         }
+
+        jsonResponse(res, 404, {
+          ok: false
+        });
+      } catch (error) {
+        jsonResponse(res, 500, {
+          ok: false,
+          error: error.message
+        });
       }
-    );
+    });
 
     /*
      * Fixed port so the URL is known
@@ -9627,39 +7197,24 @@ async function startConfigGui() {
         server.listen(0, "127.0.0.1", () => {
           const port = server.address().port;
 
-          rememberGuiUrl(
-            `http://127.0.0.1:${port}/?token=${GUI_TOKEN}`
-          );
+          rememberGuiUrl(`http://127.0.0.1:${port}/?token=${GUI_TOKEN}`);
 
-          log(
-            `config GUI → ${configGuiUrl} ` +
-            `(port ${GUI_PORT} busy, random port assigned)`
-          );
+          log(`config GUI → ${configGuiUrl} ` + `(port ${GUI_PORT} busy, random port assigned)`);
         });
 
         return;
       }
 
-      log(
-        `config GUI failed: ${error.message}`,
-        "error"
-      );
+      log(`config GUI failed: ${error.message}`, "error");
     });
 
     server.listen(GUI_PORT, "127.0.0.1", () => {
-      rememberGuiUrl(
-        `http://127.0.0.1:${GUI_PORT}/?token=${GUI_TOKEN}`
-      );
+      rememberGuiUrl(`http://127.0.0.1:${GUI_PORT}/?token=${GUI_TOKEN}`);
 
-      log(
-        `config GUI → ${configGuiUrl}`
-      );
+      log(`config GUI → ${configGuiUrl}`);
     });
   } catch (error) {
-    log(
-      `config GUI failed to start: ${error.message}`,
-      "error"
-    );
+    log(`config GUI failed to start: ${error.message}`, "error");
   }
 }
 

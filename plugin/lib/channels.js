@@ -6,18 +6,13 @@
 export function normalizeChannelInput(raw) {
   let value = String(raw || "").trim();
 
-  const match = value.match(
-    /youtube\.com\/(channel\/|@|user\/|c\/)?([^/?&#\s]+)/i
-  );
+  const match = value.match(/youtube\.com\/(channel\/|@|user\/|c\/)?([^/?&#\s]+)/i);
 
   if (match) {
     if (match[1] === "channel/") {
       value = match[2];
     } else if (match[1]) {
-      value =
-        match[1] === "@"
-          ? "@" + match[2]
-          : match[2];
+      value = match[1] === "@" ? "@" + match[2] : match[2];
     } else {
       value = "@" + match[2];
     }
@@ -45,7 +40,5 @@ export function channelBaseUrl(channelId) {
     return `https://www.youtube.com/channel/${channelId}`;
   }
 
-  return `https://www.youtube.com/${
-    channelId.startsWith("@") ? channelId : "@" + channelId
-  }`;
+  return `https://www.youtube.com/${channelId.startsWith("@") ? channelId : "@" + channelId}`;
 }

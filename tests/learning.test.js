@@ -1,11 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  autoIntervalMinutes,
-  deriveWindows,
-  median
-} from "../plugin/lib/learning.js";
+import { autoIntervalMinutes, deriveWindows, median } from "../plugin/lib/learning.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -80,17 +76,11 @@ test("deriveWindows: sparse channels get a next-publish prediction", () => {
   });
 
   assert.deepEqual(result.learnedWindows, []);
-  assert.equal(
-    result.nextPredictedAt,
-    times[times.length - 1] + 20 * DAY
-  );
+  assert.equal(result.nextPredictedAt, times[times.length - 1] + 20 * DAY);
 });
 
 test("deriveWindows: too little history or disabled learning", () => {
-  const times = [
-    at(2026, 0, 1, 10, 0),
-    at(2026, 0, 2, 10, 0)
-  ];
+  const times = [at(2026, 0, 1, 10, 0), at(2026, 0, 2, 10, 0)];
 
   const tooLittle = deriveWindows(times, {
     now: at(2026, 0, 3, 10, 0)
@@ -98,13 +88,10 @@ test("deriveWindows: too little history or disabled learning", () => {
 
   assert.deepEqual(tooLittle.learnedWindows, []);
 
-  const disabled = deriveWindows(
-    times.concat(at(2026, 0, 3, 10, 0)),
-    {
-      dynamicWindows: false,
-      now: at(2026, 0, 4, 10, 0)
-    }
-  );
+  const disabled = deriveWindows(times.concat(at(2026, 0, 3, 10, 0)), {
+    dynamicWindows: false,
+    now: at(2026, 0, 4, 10, 0)
+  });
 
   assert.deepEqual(disabled.learnedWindows, []);
 });
