@@ -290,12 +290,13 @@ it; otherwise the plugin selects plain 1080p (or the closest plain quality) and 
 - Per-channel, per-live or global? `videoQuality` is currently per action and per live record.
 - macOS-only until Windows quality automation lands (B3 phase 2).
 
-**Status:** implemented and validated end-to-end on macOS Safari and Chrome. The menu automation now
-waits for the quality submenu instead of assuming a fixed delay, handles a settings menu that opens
-directly on the quality panel, and searches every browser window/tab for the video instead of only
-the front tab. It selects: 4K target → `1080p Premium`; plain 1080p target → `1080p`; Premium
-target → `1080p Premium`. Logs the selected resolution and exposes the last attempt in
-`/api/state` (`meta.quality`) for diagnostics. Pending Windows validation.
+**Status:** implemented and validated end-to-end on macOS Safari and Chrome. `openUrlSmart` now
+returns the exact browser window/tab it opened, and the menu automation targets that tab directly
+instead of scanning every browser. The menu automation waits for the quality submenu instead of
+assuming a fixed delay and handles a settings menu that opens directly on the quality panel.
+Auto-like uses the same target. It selects: 4K target → `1080p Premium`; plain 1080p target →
+`1080p`; Premium target → `1080p Premium`. Logs the selected resolution and exposes the last
+attempt in `/api/state` (`meta.quality`) for diagnostics. Pending Windows validation.
 
 **Priority:** feature request; schedule after the current B3/B5/B6 work.
 

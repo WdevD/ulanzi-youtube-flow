@@ -5585,6 +5585,41 @@ const AUTO_LIKE_MAX_ATTEMPTS = 7;
 const AUTO_LIKE_RETRY_MS = 2000;
 const TAB_TIMEOUT_MS = 2500;
 
+function buildTargetScripts(js, target) {
+  const chromeTarget =
+    target &&
+    target.browser === "chrome" &&
+    Number.isFinite(target.windowId) &&
+    Number.isFinite(target.tabId);
+
+  const safariTarget =
+    target &&
+    target.browser === "safari" &&
+    Number.isFinite(target.windowId) &&
+    Number.isFinite(target.tabIndex);
+
+  return {
+    chromeScript: chromeTarget
+      ? 'tell application "Google Chrome"\n' +
+        "try\n" +
+        `set t to first tab of window id ${target.windowId} whose id is ${target.tabId}\n` +
+        `set r to execute t javascript "${js}"\n` +
+        "return r\n" +
+        "end try\n" +
+        "end tell"
+      : null,
+    safariScript: safariTarget
+      ? 'tell application "Safari"\n' +
+        "try\n" +
+        `set t to tab ${target.tabIndex} of window id ${target.windowId}\n` +
+        `set r to do JavaScript "${js}" in t\n` +
+        "return r\n" +
+        "end try\n" +
+        "end tell"
+      : null
+  };
+}
+
 function buildLikeJs(videoId) {
   return (
     "(()=>{" +
@@ -5596,29 +5631,31 @@ function buildLikeJs(videoId) {
   );
 }
 
-function runAutoLikeJs(attempt, videoId) {
+function runAutoLikeJs(attempt, videoId, target) {
   const count = attempt || 0;
 
   const js = buildLikeJs(videoId);
 
-  const chromeScript =
-    'tell application "Google Chrome"\n' +
-    "if it is running then\n" +
-    `set r to execute active tab of front window javascript "${js}"\n` +
-    "return r\n" +
-    "end if\n" +
-    "end tell";
+  const {
+    chromeScript,
+    safariScript
+  } = buildTargetScripts(js, target);
 
-  const safariScript =
-    'tell application "Safari"\n' +
-    "if it is running then\n" +
-    `set r to do JavaScript "${js}" in front document\n` +
-    "return r\n" +
-    "end if\n" +
-    "end tell";
+  if (!chromeScript && !safariScript) {
+    log(
+      "auto like: no targeted browser tab",
+      "error"
+    );
+    return;
+  }
 
   const runOne = (which, script) =>
     new Promise((resolve) => {
+      if (!script) {
+        resolve(null);
+        return;
+      }
+
       execFile(
         "osascript",
         ["-e", script],
@@ -5663,20 +5700,25 @@ function runAutoLikeJs(attempt, videoId) {
 
     if (count < AUTO_LIKE_MAX_ATTEMPTS) {
       setTimeout(
-        () => runAutoLikeJs(count + 1, videoId),
+        () =>
+          runAutoLikeJs(
+            count + 1,
+            videoId,
+            target
+          ),
         AUTO_LIKE_RETRY_MS
       );
       return;
     }
 
     log(
-      "auto like: video tab not in front after all attempts",
+      "auto like: could not reach the video tab after all attempts",
       "error"
     );
   })();
 }
 
-function applyAutoLike(rec, url) {
+function applyAutoLike(rec, url, target) {
   if (!rec.autoLike) {
     return;
   }
@@ -5697,8 +5739,16 @@ function applyAutoLike(rec, url) {
     return;
   }
 
+  if (!target || !target.browser) {
+    log(
+      "auto like: no targeted browser tab",
+      "error"
+    );
+    return;
+  }
+
   setTimeout(() => {
-    runAutoLikeJs(0, match[1]);
+    runAutoLikeJs(0, match[1], target);
   }, AUTO_LIKE_DELAY_MS);
 }
 
@@ -5793,7 +5843,13 @@ function buildQualityJs(videoId, qualityTarget) {
   );
 }
 
-function runQualityJs(attempt, videoId, qualityTarget, rec) {
+function runQualityJs(
+  attempt,
+  videoId,
+  qualityTarget,
+  target,
+  rec
+) {
   const count = attempt || 0;
 
   if (rec) {
@@ -5801,6 +5857,7 @@ function runQualityJs(attempt, videoId, qualityTarget, rec) {
       at: Date.now(),
       attempt: count,
       target: qualityTarget,
+      browser: target ? target.browser : null,
       chrome: null,
       safari: null,
       final: "running"
@@ -5812,40 +5869,30 @@ function runQualityJs(attempt, videoId, qualityTarget, rec) {
     qualityTarget
   );
 
-  const chromeScript =
-    'tell application "Google Chrome"\n' +
-    "if it is running then\n" +
-    "repeat with w in windows\n" +
-    "repeat with t in tabs of w\n" +
-    "try\n" +
-    `if URL of t contains "${videoId}" then\n` +
-    `set r to execute t javascript "${js}"\n` +
-    "return r\n" +
-    "end if\n" +
-    "end try\n" +
-    "end repeat\n" +
-    "end repeat\n" +
-    "end if\n" +
-    "end tell";
+  const {
+    chromeScript,
+    safariScript
+  } = buildTargetScripts(js, target);
 
-  const safariScript =
-    'tell application "Safari"\n' +
-    "if it is running then\n" +
-    "repeat with w in windows\n" +
-    "repeat with t in tabs of w\n" +
-    "try\n" +
-    `if URL of t contains "${videoId}" then\n` +
-    `set r to do JavaScript "${js}" in t\n` +
-    "return r\n" +
-    "end if\n" +
-    "end try\n" +
-    "end repeat\n" +
-    "end repeat\n" +
-    "end if\n" +
-    "end tell";
+  if (!chromeScript && !safariScript) {
+    if (rec) {
+      rec.qualityStatus.final = "no-target";
+    }
+
+    log(
+      "video quality: no targeted browser tab",
+      "error"
+    );
+    return;
+  }
 
   const runOne = (which, script) =>
     new Promise((resolve) => {
+      if (!script) {
+        resolve(null);
+        return;
+      }
+
       execFile(
         "osascript",
         ["-e", script],
@@ -5956,6 +6003,7 @@ function runQualityJs(attempt, videoId, qualityTarget, rec) {
             count + 1,
             videoId,
             qualityTarget,
+            target,
             rec
           ),
         QUALITY_RETRY_MS
@@ -5974,7 +6022,7 @@ function runQualityJs(attempt, videoId, qualityTarget, rec) {
   })();
 }
 
-function applyVideoQuality(rec, url) {
+function applyVideoQuality(rec, url, browserTarget) {
   if (
     !rec.videoQuality ||
     rec.videoQuality === "auto"
@@ -5998,11 +6046,26 @@ function applyVideoQuality(rec, url) {
     return;
   }
 
-  const target = parseQualityTarget(
+  const qualityTarget = parseQualityTarget(
     rec.videoQuality
   );
 
-  if (!target.height) {
+  if (!qualityTarget.height) {
+    return;
+  }
+
+  if (!browserTarget || !browserTarget.browser) {
+    rec.qualityStatus = {
+      at: Date.now(),
+      target: qualityTarget,
+      browser: null,
+      final: "no-target"
+    };
+
+    log(
+      `video quality: no targeted browser tab (${rec.channelId})`,
+      "error"
+    );
     return;
   }
 
@@ -6010,7 +6073,8 @@ function applyVideoQuality(rec, url) {
     runQualityJs(
       0,
       match[1],
-      target,
+      qualityTarget,
+      browserTarget,
       rec
     );
   }, QUALITY_APPLY_DELAY_MS);
@@ -6184,6 +6248,38 @@ function detectDefaultBrowser() {
   });
 }
 
+const CHROME_OPEN_SCRIPT =
+  "on run argv\n" +
+  "  set theUrl to item 1 of argv\n" +
+  '  tell application "Google Chrome"\n' +
+  "    activate\n" +
+  "    if (count of windows) is 0 then\n" +
+  "      set w to make new window\n" +
+  "      set URL of active tab of w to theUrl\n" +
+  "    else\n" +
+  "      set w to front window\n" +
+  "      tell w to make new tab at end of tabs with properties {URL:theUrl}\n" +
+  "      set active tab index of w to (count of tabs of w)\n" +
+  "    end if\n" +
+  "    set w to front window\n" +
+  "    return (id of w as text) & \":\" & (id of active tab of w as text)\n" +
+  "  end tell\n" +
+  "end run";
+
+const CHROME_FIND_SCRIPT =
+  "on run argv\n" +
+  "  set needle to item 1 of argv\n" +
+  '  tell application "Google Chrome"\n' +
+  "    repeat with w in windows\n" +
+  "      repeat with t in tabs of w\n" +
+  "        try\n" +
+  "          if URL of t contains needle then return (id of w as text) & \":\" & (id of t as text)\n" +
+  "        end try\n" +
+  "      end repeat\n" +
+  "    end repeat\n" +
+  "  end tell\n" +
+  "end run";
+
 const SAFARI_ACTIVE_SCRIPT =
   "on run argv\n" +
   "  set theUrl to item 1 of argv\n" +
@@ -6196,6 +6292,8 @@ const SAFARI_ACTIVE_SCRIPT =
   "        set current tab to (make new tab at end of tabs with properties {URL:theUrl})\n" +
   "      end tell\n" +
   "    end if\n" +
+  "    set w to front window\n" +
+  "    return (id of w as text) & \":\" & (index of current tab of w as text)\n" +
   "  end tell\n" +
   "end run";
 
@@ -6205,6 +6303,22 @@ const SAFARI_NEW_SCRIPT =
   '  tell application "Safari"\n' +
   "    activate\n" +
   "    make new document with properties {URL:theUrl}\n" +
+  "    set w to front window\n" +
+  "    return (id of w as text) & \":\" & (index of current tab of w as text)\n" +
+  "  end tell\n" +
+  "end run";
+
+const SAFARI_FIND_SCRIPT =
+  "on run argv\n" +
+  "  set needle to item 1 of argv\n" +
+  '  tell application "Safari"\n' +
+  "    repeat with w in windows\n" +
+  "      repeat with t in tabs of w\n" +
+  "        try\n" +
+  "          if URL of t contains needle then return (id of w as text) & \":\" & (index of t as text)\n" +
+  "        end try\n" +
+  "      end repeat\n" +
+  "    end repeat\n" +
   "  end tell\n" +
   "end run";
 
@@ -6232,92 +6346,217 @@ function runAppleScript(script, args) {
   });
 }
 
+function openMacApp(app, url) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      "open",
+      ["-a", app, url],
+      { timeout: 10000 },
+      (error, stdout, stderr) => {
+        if (error) {
+          reject(
+            new Error(
+              String(
+                stderr || error.message
+              ).trim()
+            )
+          );
+          return;
+        }
+
+        resolve();
+      }
+    );
+  });
+}
+
+function parseTabTarget(browser, output) {
+  const parts = String(output || "")
+    .trim()
+    .split(":");
+
+  if (parts.length < 2) {
+    return null;
+  }
+
+  const windowId = Number(parts[0]);
+  const index = Number(parts[1]);
+
+  if (
+    !Number.isFinite(windowId) ||
+    !Number.isFinite(index)
+  ) {
+    return null;
+  }
+
+  return browser === "chrome"
+    ? { browser, windowId, tabId: index }
+    : { browser, windowId, tabIndex: index };
+}
+
+function youtubeNeedle(url) {
+  const match = String(url || "").match(
+    /[?&]v=([\w-]{11})/
+  );
+
+  return match ? match[1] : String(url || "");
+}
+
+async function findChromeTab(url) {
+  try {
+    const output = await runAppleScript(
+      CHROME_FIND_SCRIPT,
+      [youtubeNeedle(url)]
+    );
+
+    return parseTabTarget("chrome", output);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function findSafariTab(url) {
+  try {
+    const output = await runAppleScript(
+      SAFARI_FIND_SCRIPT,
+      [youtubeNeedle(url)]
+    );
+
+    return parseTabTarget("safari", output);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function openChromeUrl(url) {
+  try {
+    const output = await runAppleScript(
+      CHROME_OPEN_SCRIPT,
+      [url]
+    );
+    const target = parseTabTarget(
+      "chrome",
+      output
+    );
+
+    if (target) {
+      return target;
+    }
+  } catch (error) {
+    log(
+      `Chrome open failed: ${error.message}`,
+      "error"
+    );
+  }
+
+  await openMacApp("Google Chrome", url);
+
+  return findChromeTab(url);
+}
+
 async function openSafariUrl(url) {
   const mode = String(
     globalSettings.safariWindow || "active"
   ).toLowerCase();
 
   if (mode === "last") {
-    await new Promise((resolve, reject) => {
-      execFile(
-        "open",
-        ["-a", "Safari", url],
-        { timeout: 10000 },
-        (error, stdout, stderr) => {
-          if (error) {
-            reject(
-              new Error(
-                String(
-                  stderr || error.message
-                ).trim()
-              )
-            );
-            return;
-          }
+    await openMacApp("Safari", url);
 
-          resolve();
-        }
-      );
-    });
-
-    return mode;
+    return findSafariTab(url);
   }
 
-  await runAppleScript(
-    mode === "new"
-      ? SAFARI_NEW_SCRIPT
-      : SAFARI_ACTIVE_SCRIPT,
-    [url]
-  );
+  try {
+    const output = await runAppleScript(
+      mode === "new"
+        ? SAFARI_NEW_SCRIPT
+        : SAFARI_ACTIVE_SCRIPT,
+      [url]
+    );
 
-  return mode;
+    const target = parseTabTarget(
+      "safari",
+      output
+    );
+
+    if (target) {
+      return target;
+    }
+  } catch (error) {
+    log(
+      `Safari script failed: ${error.message}`,
+      "error"
+    );
+  }
+
+  await openMacApp("Safari", url);
+
+  return findSafariTab(url);
 }
 
 async function openUrlSmart(rec, url) {
-  const browser = effectiveBrowser(rec);
+  const configured = effectiveBrowser(rec);
 
   if (!IS_MAC) {
-    if (browser === "safari") {
-      await $UD.openUrl(url);
-      return;
-    }
-  } else {
-    let safari = browser === "safari";
-
-    if (
-      !safari &&
-      (!browser || browser === "system")
-    ) {
-      safari =
-        (await detectDefaultBrowser()) ===
-        "safari";
-    }
-
-    if (safari) {
-      try {
-        const mode = await openSafariUrl(url);
-
-        log(`opened in Safari (${mode})`);
-        return;
-      } catch (error) {
-        log(
-          `Safari open failed: ${error.message}`,
-          "error"
-        );
-      }
-    }
+    await $UD.openUrl(url);
+    return null;
   }
+
+  let browser = configured;
 
   if (!browser || browser === "system") {
-    await $UD.openUrl(url);
-    return;
+    browser = await detectDefaultBrowser();
   }
 
-  const app = BROWSER_APPS[browser];
+  if (browser === "safari") {
+    try {
+      const target = await openSafariUrl(url);
+
+      log(
+        target
+          ? `opened in Safari (window ${target.windowId}, tab ${target.tabIndex})`
+          : "opened in Safari"
+      );
+
+      return target;
+    } catch (error) {
+      log(
+        `Safari open failed: ${error.message}`,
+        "error"
+      );
+      return null;
+    }
+  }
+
+  if (browser === "chrome") {
+    try {
+      const target = await openChromeUrl(url);
+
+      log(
+        target
+          ? `opened in Chrome (window ${target.windowId}, tab ${target.tabId})`
+          : "opened in Chrome"
+      );
+
+      return target;
+    } catch (error) {
+      log(
+        `Chrome open failed: ${error.message}`,
+        "error"
+      );
+      return null;
+    }
+  }
+
+  if (!configured || configured === "system") {
+    await $UD.openUrl(url);
+    return null;
+  }
+
+  const app = BROWSER_APPS[configured];
 
   if (!app || !app.win) {
     await $UD.openUrl(url);
-    return;
+    return null;
   }
 
   try {
@@ -6341,7 +6580,7 @@ async function openUrlSmart(rec, url) {
       );
     } else {
       await $UD.openUrl(url);
-      return;
+      return null;
     }
 
     child.on("error", (error) => {
@@ -6354,6 +6593,16 @@ async function openUrlSmart(rec, url) {
     child.unref();
 
     log(`opened in ${browser}: ${url}`);
+
+    if (IS_MAC && configured === "chrome") {
+      return findChromeTab(url);
+    }
+
+    if (IS_MAC && configured === "safari") {
+      return findSafariTab(url);
+    }
+
+    return null;
   } catch (error) {
     log(
       `failed to open ${browser}: ${error.message}`,
@@ -6361,17 +6610,18 @@ async function openUrlSmart(rec, url) {
     );
 
     await $UD.openUrl(url);
+    return null;
   }
 }
 
 async function openVideoSmart(rec, url) {
-  await openUrlSmart(rec, url);
+  const target = await openUrlSmart(rec, url);
 
   applyPlaybackSpeed(rec);
 
-  applyVideoQuality(rec, url);
+  applyVideoQuality(rec, url, target);
 
-  applyAutoLike(rec, url);
+  applyAutoLike(rec, url, target);
 
   applyFullscreen(rec);
 }
@@ -6579,14 +6829,15 @@ async function runPressAction(message) {
 
     log(`open live: ${liveRec.liveUrl}`);
 
-    await openUrlSmart(
+    const liveTarget = await openUrlSmart(
       liveRec,
       liveRec.liveUrl
     );
 
     applyVideoQuality(
       liveRec,
-      liveRec.liveUrl
+      liveRec.liveUrl,
+      liveTarget
     );
 
 
