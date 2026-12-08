@@ -111,6 +111,8 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
   errors, with a **Copy diagnostics** button for bug reports.
 - **Property Inspector:** basic options are shown first; the **Advanced options** section reveals
   scheduling, filters, automation and hub display settings. macOS-only fields are hidden on Windows.
+  Presets (`Simple channel`, `Channel + LIVE priority`, `Simple live`, `Simple hub`) and numeric
+  validation are built in.
 
 ### Safari window strategy (macOS)
 

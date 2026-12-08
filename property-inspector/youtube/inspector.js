@@ -420,6 +420,271 @@
             'browser'
         ];
 
+        /* ------------------------------------------------------------ */
+        /* Presets                                                       */
+        /* ------------------------------------------------------------ */
+
+        const PRESETS = IS_HUB
+            ? [
+                  {
+                      id: 'hub-simple',
+                      en: 'Simple hub',
+                      pt: 'Hub simples',
+                      fields: {
+                          hubPress: 'oldest-all',
+                          hubIdleImage: 'video',
+                          hubKnobPress: 'screen',
+                          hubButtonImage: 'list',
+                          hubIdleTitle: '',
+                          idleSeconds: 30,
+                          defVideoCount: 10,
+                          defWatchedDays: 7,
+                          defRefreshMinutes: 60,
+                          defIgnoreShorts: true,
+                          defCheckLive: true
+                      }
+                  }
+              ]
+            : IS_LIVE
+              ? [
+                    {
+                        id: 'live-simple',
+                        en: 'Simple live',
+                        pt: 'Live simples',
+                        fields: {
+                            idleTitle: '',
+                            thumbMinutes: 60,
+                            videoQuality: '1080',
+                            autoFullscreen: false,
+                            browser: 'system'
+                        }
+                    }
+                ]
+              : [
+                    {
+                        id: 'channel-simple',
+                        en: 'Simple channel',
+                        pt: 'Canal simples',
+                        fields: {
+                            refreshMinutes: 60,
+                            videoCount: '',
+                            watchedDays: '',
+                            ignoreShorts: true,
+                            displayMode: 'unwatched',
+                            pressAction: 'open-unwatched',
+                            dynamicWindows: true,
+                            checkLive: true,
+                            showCount: true,
+                            autoLike: false,
+                            autoFullscreen: false,
+                            playbackSpeed: 1,
+                            videoQuality: '1080',
+                            browser: 'system'
+                        }
+                    },
+                    {
+                        id: 'channel-live-priority',
+                        en: 'Channel + LIVE priority',
+                        pt: 'Canal + prioridade LIVE',
+                        fields: {
+                            checkLive: true,
+                            livePriorityImage: true,
+                            livePriorityOpen: true,
+                            displayMode: 'unwatched',
+                            pressAction: 'open-unwatched'
+                        }
+                    }
+                ];
+
+        function applyPreset(preset) {
+            if (!preset) {
+                return;
+            }
+
+            Object.entries(preset.fields).forEach(
+                ([name, value]) => {
+                    if (!form.elements[name]) {
+                        return;
+                    }
+
+                    writeField(name, value);
+
+                    const el = form.elements[name];
+                    const target =
+                        typeof RadioNodeList !==
+                            'undefined' &&
+                        el instanceof RadioNodeList
+                            ? el[0]
+                            : el;
+
+                    if (target) {
+                        target.dispatchEvent(
+                            new Event('change', {
+                                bubbles: true
+                            })
+                        );
+                    }
+                }
+            );
+
+            setStatus(
+                '✓ Preset applied: ' +
+                    (isPortuguese
+                        ? preset.pt
+                        : preset.en),
+                true
+            );
+        }
+
+        if (!document.getElementById('preset-select')) {
+            const row = document.createElement('div');
+            row.className = 'uspi-item';
+
+            const label = document.createElement('div');
+            label.className = 'uspi-item-label';
+            label.textContent = isPortuguese
+                ? 'Predefinição'
+                : 'Preset';
+            row.appendChild(label);
+
+            const select = document.createElement('select');
+            select.id = 'preset-select';
+            select.className = 'uspi-item-value';
+
+            const empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = isPortuguese
+                ? 'Aplicar predefinição…'
+                : 'Apply preset…';
+            select.appendChild(empty);
+
+            PRESETS.forEach((preset) => {
+                const option = document.createElement('option');
+                option.value = preset.id;
+                option.textContent = isPortuguese
+                    ? preset.pt
+                    : preset.en;
+                select.appendChild(option);
+            });
+
+            select.addEventListener('change', () => {
+                const preset = PRESETS.find(
+                    (item) => item.id === select.value
+                );
+
+                select.value = '';
+
+                if (preset) {
+                    applyPreset(preset);
+                }
+            });
+
+            row.appendChild(select);
+            form.insertBefore(row, form.firstChild);
+        }
+
+        /* ------------------------------------------------------------ */
+        /* Inline validation                                             */
+        /* ------------------------------------------------------------ */
+
+        const NUMERIC_RULES = {
+            refreshMinutes: { min: 1 },
+            windowIntervalMin: { min: 1 },
+            videoCount: {
+                min: 1,
+                max: 50,
+                allowEmpty: true
+            },
+            watchedDays: { min: 0, allowEmpty: true },
+            shortsMaxMinutes: { min: 0 },
+            playbackSpeed: { min: 0.25, max: 2 },
+            idleSeconds: { min: 0 },
+            thumbMinutes: { min: 1 },
+            defVideoCount: { min: 1, max: 50 },
+            defWatchedDays: { min: 0 },
+            defRefreshMinutes: { min: 1 },
+            globalAvatarDays: {
+                min: 1,
+                allowEmpty: true
+            },
+            globalVideoCount: {
+                min: 1,
+                max: 50,
+                allowEmpty: true
+            },
+            globalWatchedDays: {
+                min: 0,
+                allowEmpty: true
+            }
+        };
+
+        function validateNumericField(name) {
+            const rule = NUMERIC_RULES[name];
+
+            if (!rule) {
+                return true;
+            }
+
+            const el = form.elements[name];
+            const raw = readField(name);
+            const empty =
+                raw === undefined ||
+                raw === null ||
+                String(raw).trim() === '';
+
+            const fail = (message) => {
+                setStatus(
+                    'Invalid ' + name + ': ' + message,
+                    false
+                );
+
+                if (el) {
+                    el.style.borderColor = '#ff6b6b';
+                }
+
+                return false;
+            };
+
+            if (empty) {
+                if (rule.allowEmpty) {
+                    if (el) {
+                        el.style.borderColor = '';
+                    }
+
+                    return true;
+                }
+
+                return fail('a value is required');
+            }
+
+            const value = Number(raw);
+
+            if (!Number.isFinite(value)) {
+                return fail('must be a number');
+            }
+
+            if (value < rule.min) {
+                return fail(
+                    'minimum is ' + rule.min
+                );
+            }
+
+            if (
+                rule.max !== undefined &&
+                value > rule.max
+            ) {
+                return fail(
+                    'maximum is ' + rule.max
+                );
+            }
+
+            if (el) {
+                el.style.borderColor = '';
+            }
+
+            return true;
+        }
+
         function requestChannelConfig() {
             if (IS_HUB) {
                 return;
@@ -1428,6 +1693,14 @@
 
                 const name =
                     event.target.name;
+
+                if (!name) {
+                    return;
+                }
+
+                if (!validateNumericField(name)) {
+                    return;
+                }
 
                 const isGlobal =
                     GLOBAL_FIELDS.includes(
