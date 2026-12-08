@@ -35,6 +35,11 @@ import {
   unsupportedAutomation
 } from "./lib/platform.js";
 
+import {
+  normalizeVideoQuality,
+  parseQualityTarget
+} from "./lib/quality.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -5713,50 +5718,21 @@ function applyAutoLike(rec, url) {
  * ':err' stops the retries, and
  * 'scheduled'/'busy' mean "try again".
  */
-const VIDEO_QUALITIES = [
-  "auto",
-  "144",
-  "240",
-  "360",
-  "480",
-  "720",
-  "1080",
-  "1440",
-  "2160"
-];
-
-function normalizeVideoQuality(value) {
-  const v = String(
-    value === undefined || value === null
-      ? ""
-      : value
-  )
-    .trim()
-    .toLowerCase()
-    .replace(/p$/, "");
-
-  return VIDEO_QUALITIES.includes(v)
-    ? v
-    : "auto";
-}
-
 const QUALITY_APPLY_DELAY_MS = 4000;
 const QUALITY_MAX_ATTEMPTS = 10;
 const QUALITY_RETRY_MS = 2500;
 
-function buildQualityJs(videoId, qualityNum) {
+function buildQualityJs(videoId, qualityTarget) {
   return (
     "(()=>{" +
     /*
-     * The :v2 token suffix invalidates
-     * state left by OLDER builds in a
-     * reused tab (macOS focuses the
-     * existing tab instead of
-     * reloading) — the automation must
-     * re-run fully, not trust stale
-     * tokens that lack the info field.
+     * The :v3 token invalidates state left by
+     * older builds in a reused tab (macOS
+     * focuses the existing tab instead of
+     * reloading) — the automation must re-run
+     * fully, not trust stale tokens.
      */
-    `const T='${videoId}:${qualityNum}:v2';` +
+    `const T='${videoId}:${qualityTarget.height}:${qualityTarget.marker || ""}:v3';` +
     "if(window.__ytflowQ===T)return 'done';" +
     "if(window.__ytflowQ&&window.__ytflowQ.indexOf(':err')!==-1)return window.__ytflowQ;" +
     `if(!location.href.includes('${videoId}'))return 'wrong-tab';` +
@@ -5783,14 +5759,20 @@ function buildQualityJs(videoId, qualityNum) {
     "const sub=panels2[panels2.length-1];" +
     "const opts=[...sub.querySelectorAll('.ytp-menuitem')];" +
     "const numOf=s=>{let n='';for(const c of s){if(c>='0'&&c<='9')n+=c;else if(n)break;}return n?+n:null;};" +
-    `const target=${qualityNum};` +
+    `const target=${JSON.stringify(qualityTarget)};` +
     "let pick=null;" +
-    "if(target<=0){" +
+    "if(target.height<=0){" +
     "pick=opts.find(o=>lower(o.textContent).indexOf('auto')!==-1)||null;" +
     "}else{" +
-    "const nums=opts.map(o=>({m:o,p:numOf(o.textContent)})).filter(o=>o.p!==null);" +
-    "pick=nums.find(o=>o.p===target)||null;" +
-    "if(!pick){const le=nums.filter(o=>o.p<=target).sort((a,b)=>b.p-a.p)[0];const ge=nums.filter(o=>o.p>=target).sort((a,b)=>a.p-b.p)[0];pick=le||ge||null;}" +
+    "const nums=opts.map(o=>({m:o,p:numOf(o.textContent),t:lower(o.textContent)})).filter(o=>o.p!==null);" +
+    "const plain=nums.filter(o=>o.t.indexOf('premium')===-1&&o.t.indexOf('60')===-1);" +
+    "if(target.marker){" +
+    "pick=nums.find(o=>o.p===target.height&&(o.t.indexOf('60')!==-1||o.t.indexOf('premium')!==-1))||null;" +
+    "if(!pick){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T+':err:no-premium';return;}" +
+    "}else{" +
+    "pick=plain.find(o=>o.p===target.height)||nums.find(o=>o.p===target.height)||null;" +
+    "if(!pick){const pool=plain.length?plain:nums;const le=pool.filter(o=>o.p<=target.height).sort((a,b)=>b.p-a.p)[0];const ge=pool.filter(o=>o.p>=target.height).sort((a,b)=>a.p-b.p)[0];pick=le||ge||null;}" +
+    "}" +
     "}" +
     "if(!pick){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T+':err:no-match';return;}" +
     "if(pick.m.getAttribute('aria-checked')==='true'){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__ytflowQ=T;return;}" +
@@ -5805,12 +5787,12 @@ function buildQualityJs(videoId, qualityNum) {
   );
 }
 
-function runQualityJs(attempt, videoId, qualityNum) {
+function runQualityJs(attempt, videoId, qualityTarget) {
   const count = attempt || 0;
 
   const js = buildQualityJs(
     videoId,
-    qualityNum
+    qualityTarget
   );
 
   const chromeScript =
@@ -5903,7 +5885,7 @@ function runQualityJs(attempt, videoId, qualityNum) {
           runQualityJs(
             count + 1,
             videoId,
-            qualityNum
+            qualityTarget
           ),
         QUALITY_RETRY_MS
       );
@@ -5941,11 +5923,19 @@ function applyVideoQuality(rec, url) {
     return;
   }
 
+  const target = parseQualityTarget(
+    rec.videoQuality
+  );
+
+  if (!target.height) {
+    return;
+  }
+
   setTimeout(() => {
     runQualityJs(
       0,
       match[1],
-      Number(rec.videoQuality) || 0
+      target
     );
   }, QUALITY_APPLY_DELAY_MS);
 }

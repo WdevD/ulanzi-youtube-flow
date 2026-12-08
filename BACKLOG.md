@@ -289,6 +289,10 @@ gets a clear failure message and no silent downgrade.
 - Per-channel, per-live or global? `videoQuality` is currently per action and per live record.
 - macOS-only until Windows quality automation lands (B3 phase 2).
 
+**Status:** implemented — `1080p60 (YouTube Premium)` option added to GUI/PI, distinct quality
+target, no silent fallback to plain 1080p. Pending validation against the real YouTube menu label
+for the target account/browser.
+
 **Priority:** feature request; schedule after the current B3/B5/B6 work.
 
 ---

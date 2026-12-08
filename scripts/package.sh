@@ -89,6 +89,7 @@ done
 "$NODE" --check "$OUT_DIR/plugin/lib/watched.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/learning.js"
 "$NODE" --check "$OUT_DIR/plugin/lib/platform.js"
+"$NODE" --check "$OUT_DIR/plugin/lib/quality.js"
 "$NODE" --check "$OUT_DIR/property-inspector/youtube/inspector.js"
 
 (

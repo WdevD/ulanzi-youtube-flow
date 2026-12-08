@@ -107,6 +107,9 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
 - **Hub:** list of channels, press order, button/knob images, defaults.
 - **Globals:** API key, browser, Safari window strategy, active hours/days, avatar refresh,
   video count, unwatched window.
+- **Quality:** standard qualities plus **1080p60 (YouTube Premium)**. The Premium/60fps target is
+  distinct from plain 1080p and is never silently downgraded; if the account/menu does not expose
+  it, the plugin logs an error and leaves the quality unchanged.
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
 - **Defaults:** named presets for NEW channels, lives and hubs. Create, duplicate, rename, delete and
