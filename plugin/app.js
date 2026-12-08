@@ -64,6 +64,14 @@ import {
   statusText
 } from "./lib/render-text.js";
 
+import { createImagePipeline } from "./lib/images.js";
+
+import {
+  idleSeconds as idleSecondsForView,
+  resetBrowsing as resetBrowsingView,
+  scheduleIdle as scheduleIdleView
+} from "./lib/view-browse.js";
+
 /*
  * Redact secret fields before logging raw
  * Studio messages. API keys must never end
@@ -1175,6 +1183,12 @@ function createRecord(channelId) {
 function recordKey(rec) {
   return rec.channelUC || rec.channelId;
 }
+
+const { thumbBase64, avatarBase64 } = createImagePipeline({
+  blobsDir: BLOBS_DIR,
+  log,
+  recordKey
+});
 
 function findRecord(channelId) {
   const id = normalizeChannelInput(channelId);
@@ -2952,126 +2966,6 @@ function cleanupOrphanBlobs() {
   }
 }
 
-async function downloadBase64(url) {
-  await throttleApi();
-
-  const response = await fetchWithTimeout(url);
-
-  if (!response.ok) {
-    throw new Error(`Failed to download image (HTTP ${response.status}).`);
-  }
-
-  const buffer = Buffer.from(await response.arrayBuffer());
-
-  return buffer.toString("base64");
-}
-
-/*
- * Thumbnail with a fallback chain:
- * the stored URL first, then the
- * YouTube id-based defaults (hq/mq) —
- * live VODs and fresh uploads can lose
- * their original resolutions, which
- * used to silently fall back to the
- * channel avatar.
- */
-async function thumbBase64(rec, video) {
-  if (rec.thumbCache?.has(video.id)) {
-    return rec.thumbCache.get(video.id);
-  }
-
-  if (!rec.thumbCache) {
-    rec.thumbCache = new Map();
-  }
-
-  const candidates = [
-    video.thumbnail,
-    `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`,
-    `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`
-  ].filter(Boolean);
-
-  let lastError = null;
-
-  for (const url of candidates) {
-    try {
-      const base64 = await downloadBase64(url);
-
-      if (rec.thumbCache.size > 50) {
-        const first = rec.thumbCache.keys().next().value;
-        rec.thumbCache.delete(first);
-      }
-
-      rec.thumbCache.set(video.id, base64);
-
-      return base64;
-    } catch (error) {
-      lastError = error;
-    }
-  }
-
-  /*
-   * Visible diagnosis: the status will
-   * show WHY the thumb failed instead of
-   * silently showing the avatar.
-   */
-  rec.lastRenderError = `thumb download: ${lastError.message}`;
-
-  throw lastError;
-}
-
-async function avatarBase64(rec) {
-  if (rec.avatarBase64) {
-    return rec.avatarBase64;
-  }
-
-  if (!rec.avatarUrl) {
-    return null;
-  }
-
-  /*
-   * Two attempts, 3s apart: transient
-   * network failures (the common case)
-   * heal themselves. Between attempts the
-   * persisted avatar (if any) is NOT
-   * touched — only a successful download
-   * replaces it.
-   */
-  let lastError = null;
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const base64 = await downloadBase64(rec.avatarUrl);
-
-      rec.avatarBase64 = base64;
-
-      rec.avatarBlobOk = await writeBlobFile(avatarBlobFile(rec), base64);
-
-      rec.lastRenderError = null;
-
-      return rec.avatarBase64;
-    } catch (error) {
-      lastError = error;
-
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-      }
-    }
-  }
-
-  rec.lastRenderError = `avatar download: ${lastError.message}`;
-
-  log(`failed to download avatar: ${lastError.message}`, "error");
-
-  /*
-   * Remediation: fall back to the LAST
-   * GOOD avatar (persisted in the db) so
-   * a transient failure never blanks the
-   * key — the stale image is better than
-   * none until the next refresh cycle.
-   */
-  return rec.avatarBase64 || null;
-}
-
 /* ------------------------------------------------------------------ */
 /* Channel refresh pipeline (single-flight)                            */
 /* ------------------------------------------------------------------ */
@@ -3841,38 +3735,18 @@ function refreshHubs() {
 /* ------------------------------------------------------------------ */
 
 function resetBrowsing(view) {
-  view.browsing = false;
-
-  if (view.idleTimer) {
-    clearTimeout(view.idleTimer);
-    view.idleTimer = null;
-  }
+  resetBrowsingView(view);
 }
 
 function scheduleIdle(view) {
-  if (view.idleTimer) {
-    clearTimeout(view.idleTimer);
-    view.idleTimer = null;
-  }
-
-  const idleSec = view.isHub ? (view.hubIdleSeconds ?? 30) : (view.rec?.idleSeconds ?? 30);
-
-  if (idleSec <= 0) {
-    return;
-  }
-
-  view.idleTimer = setTimeout(() => finishBrowsing(view), idleSec * 1000);
+  scheduleIdleView(view, finishBrowsing);
 }
 
 async function finishBrowsing(view) {
   view.browsing = false;
   view.idleTimer = null;
 
-  log(
-    `knob idle — returning to default (${
-      view.isHub ? (view.hubIdleSeconds ?? 30) : (view.rec?.idleSeconds ?? 30)
-    } s)`
-  );
+  log(`knob idle — returning to default (${idleSecondsForView(view)} s)`);
 
   if (view.isHub) {
     await renderHubIdle(view);
