@@ -647,6 +647,61 @@
     display: none;
   }
 
+  .frow input.finvalid,
+  .frow select.finvalid,
+  .frow textarea.finvalid {
+    border-color: var(--err);
+    box-shadow: 0 0 0 2px rgba(240, 106, 106, .13);
+  }
+
+  .ferror {
+    grid-column: 1 / -1;
+    margin: -2px 0 4px;
+    color: var(--err);
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .frow.frow-full .ferror {
+    grid-column: 1;
+  }
+
+  .onboarding-card {
+    max-width: 680px;
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, var(--card-tint), transparent), var(--panel);
+  }
+
+  .onboarding-card h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+  }
+
+  .onboarding-card > p {
+    margin: 0 0 14px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .onboarding-card ol {
+    margin: 0 0 16px;
+    padding-left: 22px;
+    line-height: 1.75;
+  }
+
+  .onboarding-card li::marker {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .onboarding-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .frow input,
   .frow select,
   .frow textarea {
@@ -732,10 +787,22 @@
   }
 
   .api-warning {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
     margin: 10px 20px 0;
     padding: 10px 13px;
     border: 1px solid rgba(240, 179, 90, .32);
     border-radius: 10px;
+  }
+
+  .api-warning[hidden] {
+    display: none;
+  }
+
+  .api-warning button {
+    height: 30px;
   }
 
   .muted { color: var(--muted); }
@@ -1991,7 +2058,20 @@
     input.name = f.key;
     input.dataset.fieldKey = f.key;
 
+    input.addEventListener('input', function () {
+      clearFieldError(input);
+    });
+
     input.onchange = function () {
+      var check = validateField(f, input.value);
+
+      if (!check.ok) {
+        showFieldError(input, check.message);
+        return;
+      }
+
+      clearFieldError(input);
+
       var v = input.value;
 
       if (f.type === 'number') {
@@ -2008,6 +2088,175 @@
     var help = FIELD_HELP[key];
     if (!help) { return ''; }
     return help[LANG] || help.en;
+  }
+
+  function validField() {
+    return { ok: true };
+  }
+
+  function invalidField(message) {
+    return { ok: false, message: message };
+  }
+
+  function isTimeRange(token) {
+    var match = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(token);
+    if (!match) { return false; }
+    var h1 = Number(match[1]);
+    var m1 = Number(match[2]);
+    var h2 = Number(match[3]);
+    var m2 = Number(match[4]);
+    return h1 < 24 && h2 < 24 && m1 < 60 && m2 < 60;
+  }
+
+  function isDayRange(token) {
+    var value = token.toLowerCase();
+    var names = /^(mon|tue|wed|thu|fri|sat|sun)$/;
+    var range = /^(mon|tue|wed|thu|fri|sat|sun)-(mon|tue|wed|thu|fri|sat|sun)$/;
+    var numbers = /^[0-6](-[0-6])?$/;
+    return names.test(value) || range.test(value) || numbers.test(value);
+  }
+
+  function validateField(f, value) {
+    var v = String(value == null ? '' : value).trim();
+
+    if (v === '') {
+      return validField();
+    }
+
+    if (f.key === 'hours' || f.key === 'activeHours') {
+      var hours = v.split(',').map(function (x) {
+        return x.trim();
+      }).filter(Boolean);
+
+      if (!hours.length || !hours.every(isTimeRange)) {
+        return invalidField(L(
+          'Use HH:MM-HH:MM ranges separated by commas.',
+          'Use intervalos HH:MM-HH:MM separados por vírgulas.'
+        )[LANG]);
+      }
+    }
+
+    if (f.key === 'days' || f.key === 'activeDays') {
+      var days = v.split(',').map(function (x) {
+        return x.trim();
+      }).filter(Boolean);
+
+      if (!days.length || !days.every(isDayRange)) {
+        return invalidField(L(
+          'Use day ranges like mon-fri, sat or 1-5.',
+          'Use intervalos como seg-sex, sáb ou 1-5.'
+        )[LANG]);
+      }
+    }
+
+    if (f.key === 'liveUrl') {
+      var urlOk =
+        /([?&]v=|\/live\/|youtu\.be\/)([\w-]{11})/.test(v) ||
+        /^[\w-]{11}$/.test(v);
+
+      if (!urlOk) {
+        return invalidField(L(
+          'Enter a YouTube watch URL or an 11-character video ID.',
+          'Introduza um URL do YouTube ou um ID de vídeo de 11 caracteres.'
+        )[LANG]);
+      }
+    }
+
+    if (f.key === 'apiKey') {
+      if (v.length < 20 || /\s/.test(v)) {
+        return invalidField(L(
+          'This does not look like a valid API key.',
+          'Isto não parece uma API key válida.'
+        )[LANG]);
+      }
+    }
+
+    if (f.type === 'number') {
+      var n = Number(v);
+
+      if (!Number.isFinite(n)) {
+        return invalidField(L(
+          'Enter a number.',
+          'Introduza um número.'
+        )[LANG]);
+      }
+
+      if (f.key === 'refreshMinutes' ||
+          f.key === 'defRefreshMinutes' ||
+          f.key === 'windowIntervalMin' ||
+          f.key === 'thumbMinutes') {
+        if (n < 1) {
+          return invalidField(L(
+            'Must be at least 1.',
+            'Deve ser pelo menos 1.'
+          )[LANG]);
+        }
+      }
+
+      if (f.key === 'videoCount' ||
+          f.key === 'defVideoCount') {
+        if (n < 1 || n > 50) {
+          return invalidField(L(
+            'Use a value between 1 and 50.',
+            'Use um valor entre 1 e 50.'
+          )[LANG]);
+        }
+      }
+
+      if (f.key === 'watchedDays' ||
+          f.key === 'defWatchedDays' ||
+          f.key === 'avatarDays' ||
+          f.key === 'idleSeconds' ||
+          f.key === 'shortsMaxMinutes') {
+        if (n < 0) {
+          return invalidField(L(
+            'Cannot be negative.',
+            'Não pode ser negativo.'
+          )[LANG]);
+        }
+      }
+
+      if (f.key === 'playbackSpeed') {
+        if (n < 0.25 || n > 4 || Math.round(n * 4) !== n * 4) {
+          return invalidField(L(
+            'Use 0.25 steps between 0.25 and 4.',
+            'Use passos de 0.25 entre 0.25 e 4.'
+          )[LANG]);
+        }
+      }
+
+      if (!Number.isInteger(n) &&
+          f.key !== 'playbackSpeed' &&
+          f.key !== 'shortsMaxMinutes') {
+        return invalidField(L(
+          'Use a whole number.',
+          'Use um número inteiro.'
+        )[LANG]);
+      }
+    }
+
+    return validField();
+  }
+
+  function clearFieldError(input) {
+    input.classList.remove('finvalid');
+    var row = input.closest('.frow') || input.parentElement;
+    if (!row) { return; }
+    var error = row.querySelector('.ferror');
+    if (error) { error.remove(); }
+  }
+
+  function showFieldError(input, message) {
+    input.classList.add('finvalid');
+    var row = input.closest('.frow') || input.parentElement;
+    if (!row) { return; }
+    var error = row.querySelector('.ferror');
+    if (!error) {
+      error = document.createElement('div');
+      error.className = 'ferror';
+      row.appendChild(error);
+    }
+    error.textContent = message;
   }
 
   function decorateFieldInfo(root) {
@@ -2109,6 +2358,102 @@
     });
   }
 
+  function goToGlobalsAndFocusKey() {
+    document
+      .querySelector('nav button[data-tab="globals"]')
+      .click();
+
+    setTimeout(function () {
+      var input = document.querySelector(
+        '#globals-pane [data-field-key="apiKey"]'
+      );
+      if (input) { input.focus(); }
+    }, 120);
+  }
+
+  function buildOnboardingCard() {
+    var card = document.createElement('div');
+    card.className = 'onboarding-card';
+
+    var h3 = document.createElement('h3');
+    h3.textContent = L(
+      'Welcome to YouTube Flow',
+      'Bem-vindo ao YouTube Flow'
+    )[LANG];
+    card.appendChild(h3);
+
+    var p = document.createElement('p');
+    p.textContent = L(
+      'Put your first channel on the deck in three steps.',
+      'Coloque o primeiro canal no deck em três passos.'
+    )[LANG];
+    card.appendChild(p);
+
+    var hasKey = !!(
+      state &&
+      state.globals &&
+      state.globals.apiKeySet
+    );
+
+    var steps = document.createElement('ol');
+
+    var keyStep = document.createElement('li');
+    keyStep.textContent = hasKey
+      ? L(
+          'API key is configured.',
+          'A API key está configurada.'
+        )[LANG]
+      : L(
+          'Configure the YouTube Data API key in Globals.',
+          'Configure a API key da YouTube Data API em Globais.'
+        )[LANG];
+    steps.appendChild(keyStep);
+
+    var actionStep = document.createElement('li');
+    actionStep.textContent = L(
+      'Add a YouTube Flow (channel) action to a key in Ulanzi Studio.',
+      'Adicione uma ação YouTube Flow (canal) a uma tecla no Ulanzi Studio.'
+    )[LANG];
+    steps.appendChild(actionStep);
+
+    var piStep = document.createElement('li');
+    piStep.textContent = L(
+      'Open its Property Inspector and enter the channel handle, ID or URL. The channel appears here automatically.',
+      'Abra o Property Inspector e introduza o handle, ID ou URL do canal. O canal aparece aqui automaticamente.'
+    )[LANG];
+    steps.appendChild(piStep);
+
+    card.appendChild(steps);
+
+    var actions = document.createElement('div');
+    actions.className = 'onboarding-actions';
+
+    if (!hasKey) {
+      var keyButton = document.createElement('button');
+      keyButton.type = 'button';
+      keyButton.className = 'primary';
+      keyButton.textContent = L(
+        'Configure API key',
+        'Configurar API key'
+      )[LANG];
+      keyButton.onclick = goToGlobalsAndFocusKey;
+      actions.appendChild(keyButton);
+    }
+
+    var refreshButton = document.createElement('button');
+    refreshButton.type = 'button';
+    refreshButton.textContent = L(
+      'Refresh',
+      'Atualizar'
+    )[LANG];
+    refreshButton.onclick = loadState;
+    actions.appendChild(refreshButton);
+
+    card.appendChild(actions);
+
+    return card;
+  }
+
   function renderDetail() {
     var pane = document.getElementById('detail');
     pane.innerHTML = '';
@@ -2118,6 +2463,11 @@
     );
 
     if (!ch) {
+      if (!(state.channels || []).length) {
+        pane.appendChild(buildOnboardingCard());
+        return;
+      }
+
       var p = document.createElement('p');
       p.className = 'muted';
       p.textContent = t('selectChannel');
@@ -2943,12 +3293,25 @@
         !state.globals.apiKeySet);
 
     el.hidden = !missing;
-    el.textContent = missing
-      ? L(
-          'No API key configured — channel monitoring is disabled.',
-          'Nenhuma API Key configurada — a monitorização de canais está desativada.'
-        )[LANG]
-      : '';
+    el.innerHTML = '';
+
+    if (!missing) { return; }
+
+    var text = document.createElement('span');
+    text.textContent = L(
+      'No API key configured — channel monitoring is disabled.',
+      'Nenhuma API Key configurada — a monitorização de canais está desativada.'
+    )[LANG];
+    el.appendChild(text);
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = L(
+      'Configure API key',
+      'Configurar API key'
+    )[LANG];
+    button.onclick = goToGlobalsAndFocusKey;
+    el.appendChild(button);
   }
 
   function renderDiagnostics() {

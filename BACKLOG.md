@@ -193,8 +193,9 @@ grid, compact one-line labels, collapsed **Global settings** and **Advanced opti
 an info toggle on every field and full-width textarea/file rows; the GUI has a modern sticky
 header/nav, card surfaces, denser lists, clearer selections, an info toggle on every config field,
 a persisted **System / Light / Dark** theme selector, responsive breakpoints and focus-visible
-states. Remaining: first-run onboarding, inline validation, bulk previews/undo, deeper
-accessibility and unsaved-change handling.
+states. Added first-run onboarding (API key, first channel action, PI steps) and inline GUI
+validation for numbers, hours/days, live URLs and API keys. Remaining: bulk previews/undo,
+deeper accessibility and unsaved-change handling.
 
 ---
 
