@@ -5747,6 +5747,14 @@ function applyAutoLike(rec, url, target) {
     return;
   }
 
+  if (target.unsupported) {
+    log(
+      `auto like: ${target.browser} does not support JavaScript automation; skipped`,
+      "error"
+    );
+    return;
+  }
+
   setTimeout(() => {
     runAutoLikeJs(0, match[1], target);
   }, AUTO_LIKE_DELAY_MS);
@@ -6064,6 +6072,21 @@ function applyVideoQuality(rec, url, browserTarget) {
 
     log(
       `video quality: no targeted browser tab (${rec.channelId})`,
+      "error"
+    );
+    return;
+  }
+
+  if (browserTarget.unsupported) {
+    rec.qualityStatus = {
+      at: Date.now(),
+      target: qualityTarget,
+      browser: browserTarget.browser,
+      final: "unsupported"
+    };
+
+    log(
+      `video quality: ${browserTarget.browser} does not support JavaScript automation; skipped`,
       "error"
     );
     return;
@@ -6547,28 +6570,41 @@ async function openUrlSmart(rec, url) {
     }
   }
 
-  if (!configured || configured === "system") {
+  if (!browser) {
     await $UD.openUrl(url);
-    return null;
+    return {
+      browser: configured || "system",
+      unsupported: true
+    };
   }
 
-  const app = BROWSER_APPS[configured];
+  const app = BROWSER_APPS[browser];
 
-  if (!app || !app.win) {
+  if (!app) {
     await $UD.openUrl(url);
-    return null;
+    return { browser, unsupported: true };
   }
 
   try {
     let child = null;
 
     if (IS_MAC) {
+      if (!app.mac) {
+        await $UD.openUrl(url);
+        return { browser, unsupported: true };
+      }
+
       child = spawn(
         "open",
         ["-a", app.mac, url],
         { detached: true, stdio: "ignore" }
       );
     } else if (IS_WINDOWS) {
+      if (!app.win) {
+        await $UD.openUrl(url);
+        return { browser, unsupported: true };
+      }
+
       child = spawn(
         "cmd",
         ["/c", "start", "", app.win, url],
@@ -6580,7 +6616,7 @@ async function openUrlSmart(rec, url) {
       );
     } else {
       await $UD.openUrl(url);
-      return null;
+      return { browser, unsupported: true };
     }
 
     child.on("error", (error) => {
@@ -6592,17 +6628,11 @@ async function openUrlSmart(rec, url) {
 
     child.unref();
 
-    log(`opened in ${browser}: ${url}`);
+    log(
+      `opened in ${browser} (no DOM automation): ${url}`
+    );
 
-    if (IS_MAC && configured === "chrome") {
-      return findChromeTab(url);
-    }
-
-    if (IS_MAC && configured === "safari") {
-      return findSafariTab(url);
-    }
-
-    return null;
+    return { browser, unsupported: true };
   } catch (error) {
     log(
       `failed to open ${browser}: ${error.message}`,
@@ -6610,7 +6640,7 @@ async function openUrlSmart(rec, url) {
     );
 
     await $UD.openUrl(url);
-    return null;
+    return { browser, unsupported: true };
   }
 }
 
