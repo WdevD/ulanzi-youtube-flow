@@ -6,3 +6,5 @@
 - English, Portuguese (Portugal) and Portuguese (Brazil) UI with automatic language detection.
 - Filters and bulk edit for channels, hubs and lives.
 - Improved diagnostics with scan cost and quota-aware backoff.
+- Reduced long-running memory: bounded global thumbnail cache, icon deduplication, video
+  descriptions pruned, and plugin memory/cache stats in Diagnostics.
