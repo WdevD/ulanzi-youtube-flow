@@ -1293,6 +1293,8 @@
     videoQuality: 'Requested playback quality. The closest available is used. Premium needs YouTube Premium.',
     autoLike: 'Click Like after opening. Requires Chrome, Brave, Edge or Safari on macOS.',
     autoFullscreen: 'Send the YouTube fullscreen hotkey after opening. macOS only.',
+    closeChat:
+      'Close the live or replay chat panel after opening the video. The chat is left untouched when the video has no chat. macOS only.',
     browser: 'Browser used to open this action. System follows the global setting. Firefox opens only.',
     pressAction: 'What pressing the key opens.',
     navMode: 'Knob browsing order: unwatched first, or unwatched only.',
@@ -1382,6 +1384,8 @@
       label: 'Auto like' },
     { key: 'autoFullscreen', type: 'bool', section: 'Automation',
       label: 'Fullscreen' },
+    { key: 'closeChat', type: 'bool', section: 'Automation',
+      label: 'Close live chat' },
     { key: 'browser', type: 'select', section: 'Automation',
       label: 'Browser',
       options: [
@@ -2889,6 +2893,8 @@
       ] },
     { key: 'autoFullscreen', type: 'bool',
       label: 'Fullscreen' },
+    { key: 'closeChat', type: 'bool',
+      label: 'Close live chat' },
     { key: 'browser', type: 'select',
       label: 'Browser',
       options: [

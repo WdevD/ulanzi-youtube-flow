@@ -172,6 +172,7 @@ function defaultLiveConfig() {
     thumbMinutes: 60,
     videoQuality: "1080",
     autoFullscreen: false,
+    closeChat: false,
     browser: "system"
   };
 }
@@ -619,6 +620,7 @@ const LIVE_CONFIG_FIELDS = [
   "thumbMinutes",
   "videoQuality",
   "autoFullscreen",
+  "closeChat",
   "browser"
 ];
 
@@ -627,6 +629,7 @@ const LIVE_PRESET_FIELDS = [
   "thumbMinutes",
   "videoQuality",
   "autoFullscreen",
+  "closeChat",
   "browser"
 ];
 
@@ -693,6 +696,7 @@ function createLiveRecord(url) {
     thumbMinutes: 60,
     videoQuality: "1080",
     autoFullscreen: false,
+    closeChat: false,
     browser: "system",
     thumbBase64: null,
     isOffline: false,
@@ -712,7 +716,7 @@ function createLiveRecord(url) {
   for (const k of LIVE_PRESET_FIELDS) {
     if (liveDefaults[k] !== undefined) {
       rec[k] =
-        k === "autoFullscreen"
+        k === "autoFullscreen" || k === "closeChat"
           ? liveDefaults[k] === true || liveDefaults[k] === "true"
           : liveDefaults[k];
     }
@@ -864,6 +868,10 @@ function applyLiveFields(rec, settings = {}, options = {}) {
 
   if (settings.autoFullscreen !== undefined) {
     set("autoFullscreen", settings.autoFullscreen === true || settings.autoFullscreen === "true");
+  }
+
+  if (settings.closeChat !== undefined) {
+    set("closeChat", settings.closeChat === true || settings.closeChat === "true");
   }
 
   set("browser", settings.browser !== undefined ? String(settings.browser || "system") : undefined);
@@ -1117,6 +1125,7 @@ const CHANNEL_CONFIG_FIELDS = [
   "videoQuality",
   "autoLike",
   "autoFullscreen",
+  "closeChat",
   "browser"
 ];
 
@@ -1147,6 +1156,7 @@ function defaultChannelConfig() {
     videoQuality: "1080", // default playback quality ("auto" = YouTube decides)
     autoLike: false,
     autoFullscreen: false,
+    closeChat: false,
     browser: "system"
   };
 }
@@ -1855,6 +1865,8 @@ function applyChannelFields(rec, settings = {}, options = {}) {
     settings.autoFullscreen !== undefined ? bool(settings.autoFullscreen) : undefined,
     false
   );
+
+  set("closeChat", settings.closeChat !== undefined ? bool(settings.closeChat) : undefined, false);
 
   set(
     "browser",
@@ -3653,6 +3665,129 @@ function applyAutoLike(rec, url, target) {
 }
 
 /*
+ * Close the live/replay chat panel after opening. YouTube renders the
+ * chat asynchronously, so the script retries until it finds the
+ * "Hide chat" toggle (or confirms there is no chat on this page).
+ */
+const CLOSE_CHAT_DELAY_MS = 4600;
+const CLOSE_CHAT_MAX_ATTEMPTS = 6;
+const CLOSE_CHAT_RETRY_MS = 2000;
+
+function buildCloseChatJs(videoId) {
+  return (
+    "(()=>{" +
+    `if(!location.href.includes('${videoId}'))return 'wrong-tab';` +
+    "const panel=document.querySelector('ytd-live-chat-frame#chat, ytd-live-chat-frame');" +
+    "if(!panel)return 'no-chat';" +
+    "const vis=el=>{if(!el)return false;const r=el.getBoundingClientRect();const s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};" +
+    "const label=el=>((el.getAttribute&&el.getAttribute('aria-label'))||'')+' '+((el.textContent||'').trim());" +
+    "const all=[...document.querySelectorAll('#show-hide-button button, #show-hide-button, ytd-toggle-button-renderer#show-hide-button, button, [role=button]')];" +
+    "const hide=all.find(el=>vis(el)&&/hide chat|ocultar chat|fechar chat|recolher chat/i.test(label(el)));" +
+    "const show=all.find(el=>vis(el)&&/show chat|mostrar chat|exibir chat/i.test(label(el)));" +
+    "if(show)return 'already';" +
+    "if(!hide)return 'not-found';" +
+    "const b=hide.querySelector('button')||hide;" +
+    "try{b.click();return 'closed'}catch(e){return 'error'}" +
+    "})()"
+  );
+}
+
+function runCloseChatJs(attempt, videoId, target) {
+  const count = attempt || 0;
+  const js = buildCloseChatJs(videoId);
+  const { chromiumScript, safariScript } = buildTargetScripts(js, target);
+
+  if (!chromiumScript && !safariScript) {
+    log("close chat: no targeted browser tab", "error");
+    return;
+  }
+
+  const chromiumLabel = (target && CHROMIUM_BROWSERS[target.browser]) || "Chromium";
+
+  const runOne = (which, script) =>
+    new Promise((resolve) => {
+      if (!script) {
+        resolve(null);
+        return;
+      }
+
+      execFile("osascript", ["-e", script], { timeout: TAB_TIMEOUT_MS }, (error, stdout) => {
+        if (error) {
+          log(`close chat error (${which}): ${String(error.message).split("\n")[0]}`, "error");
+          resolve(null);
+          return;
+        }
+
+        resolve(String(stdout).trim());
+      });
+    });
+
+  const isDone = (result) => result === "closed" || result === "already" || result === "no-chat";
+
+  (async () => {
+    const chromiumResult = await runOne(chromiumLabel, chromiumScript);
+
+    if (isDone(chromiumResult)) {
+      log(`close chat (${chromiumLabel}): ${chromiumResult}`);
+      return;
+    }
+
+    if (chromiumResult) {
+      log(`close chat (${chromiumLabel}): ${chromiumResult}`);
+    }
+
+    const safariResult = await runOne("Safari", safariScript);
+
+    if (isDone(safariResult)) {
+      log(`close chat (Safari): ${safariResult}`);
+      return;
+    }
+
+    if (safariResult) {
+      log(`close chat (Safari): ${safariResult}`);
+    }
+
+    if (count < CLOSE_CHAT_MAX_ATTEMPTS) {
+      setTimeout(() => runCloseChatJs(count + 1, videoId, target), CLOSE_CHAT_RETRY_MS);
+      return;
+    }
+
+    log("close chat: could not find the chat toggle after all attempts", "error");
+  })();
+}
+
+function applyCloseChat(rec, url, target) {
+  if (!rec.closeChat) {
+    return;
+  }
+
+  if (!CAPABILITIES.domAutomation) {
+    log(unsupportedAutomation("close chat"), "error");
+    return;
+  }
+
+  const match = String(url || "").match(/[?&]v=([\w-]{11})/);
+
+  if (!match) {
+    return;
+  }
+
+  if (!target || !target.browser) {
+    log("close chat: no targeted browser tab", "error");
+    return;
+  }
+
+  if (target.unsupported) {
+    log(`close chat: ${target.browser} does not support JavaScript automation; skipped`, "error");
+    return;
+  }
+
+  setTimeout(() => {
+    runCloseChatJs(0, match[1], target);
+  }, CLOSE_CHAT_DELAY_MS);
+}
+
+/*
  * Video quality: applied through the
  * player's settings menu via JavaScript
  * (the same macOS bridge as Auto like).
@@ -4183,6 +4318,8 @@ async function openVideoSmart(rec, url) {
   applyAutoLike(rec, url, target);
 
   applyFullscreen(rec);
+
+  applyCloseChat(rec, url, target);
 }
 
 /* ------------------------------------------------------------------ */
@@ -4361,6 +4498,8 @@ async function runPressAction(message) {
     applyVideoQuality(liveRec, liveRec.liveUrl, liveTarget);
 
     applyFullscreen(liveRec);
+
+    applyCloseChat(liveRec, liveRec.liveUrl, liveTarget);
 
     return;
   }

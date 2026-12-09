@@ -799,6 +799,26 @@
                 Yes: after opening a video, sends the YouTube "f" hotkey to enter fullscreen. Default is No — enable only for channels you always watch fullscreen. Same requirements as Speed: macOS only, Accessibility permission for Ulanzi Studio and the browser must stay focused. Combines with Speed and Auto like.
             </div>
         </details>
+        <div class="uspi-item">
+
+            <div class="uspi-item-label" data-localize>
+                Close live chat
+            </div>
+
+            <select class="uspi-item-value" name="closeChat">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+            </select>
+
+        </div>
+
+        <details class="uspi-info">
+            <summary data-localize>info</summary>
+            <div data-localize>
+                Yes: after opening a live or replay, clicks the YouTube "Hide chat" button. The chat is left untouched when the page has no chat. Requires Chrome, Brave, Edge or Safari and the same JavaScript-from-Apple-Events setup as Auto like; Firefox opens the video but skips this automation.
+            </div>
+        </details>
+
 
         <div
             id="connection-status"

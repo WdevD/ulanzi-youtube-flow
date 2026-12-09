@@ -123,6 +123,7 @@
       "videoQuality",
       "autoLike",
       "autoFullscreen",
+      "closeChat",
       "browser",
       "idleSeconds",
       "navMode",
@@ -156,7 +157,12 @@
 
     const GLOBAL_FIELD_SET = new Set(GLOBAL_FIELDS);
 
-    const MAC_ONLY_FIELDS = new Set(["videoQuality", "autoLike", "globalSafariWindow"]);
+    const MAC_ONLY_FIELDS = new Set([
+      "videoQuality",
+      "autoLike",
+      "closeChat",
+      "globalSafariWindow"
+    ]);
 
     const isMacHost = /Mac/i.test(navigator.platform || navigator.userAgent || "");
 
@@ -433,6 +439,7 @@
       "videoQuality",
       "autoLike",
       "autoFullscreen",
+      "closeChat",
       "watchedDays",
       "displayMode",
       "navMode",
@@ -473,6 +480,7 @@
       "videoQuality",
       "autoLike",
       "autoFullscreen",
+      "closeChat",
       "browser"
     ];
 
@@ -490,6 +498,7 @@
       "thumbMinutes",
       "videoQuality",
       "autoFullscreen",
+      "closeChat",
       "browser"
     ];
 

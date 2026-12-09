@@ -27,7 +27,8 @@
       "videoQuality": "1080",
       "autoLike": false,
       "autoFullscreen": false,
-      "browser": "system"
+      "browser": "system",
+      "closeChat": false
     }
   },
   "activeLive": "Live default",
@@ -37,7 +38,8 @@
       "thumbMinutes": 60,
       "videoQuality": "1080",
       "autoFullscreen": false,
-      "browser": "system"
+      "browser": "system",
+      "closeChat": false
     }
   },
   "activeHub": "Hub default",
