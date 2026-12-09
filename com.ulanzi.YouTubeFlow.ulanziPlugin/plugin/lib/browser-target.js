@@ -64,12 +64,12 @@ export function chromiumTargetScript(appName, windowId, tabId, js) {
   return (
     `tell application "${appName}"\n` +
     "  try\n" +
-    `    set w to window id ${windowId}\n` +
+    `    set w to window id "${windowId}"\n` +
     "    set oldIndex to active tab index of w\n" +
     "    set i to 0\n" +
     "    repeat with t in tabs of w\n" +
     "      set i to i + 1\n" +
-    `      if id of t is ${tabId} then\n` +
+    `      if (id of t as text) is "${tabId}" then\n` +
     "        set active tab index of w to i\n" +
     "        try\n" +
     `          set r to execute t javascript "${js}"\n` +

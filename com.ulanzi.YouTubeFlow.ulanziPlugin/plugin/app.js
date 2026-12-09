@@ -3673,22 +3673,24 @@ const CLOSE_CHAT_DELAY_MS = 4600;
 const CLOSE_CHAT_MAX_ATTEMPTS = 6;
 const CLOSE_CHAT_RETRY_MS = 2000;
 
-function buildCloseChatJs(videoId) {
+function buildCloseChatJs(videoId, attempt, maxAttempts) {
+  const count = Number(attempt) || 0;
+  const lastAttempt = count >= (Number(maxAttempts) || 0);
+
   return (
     "(()=>{" +
     `if(!location.href.includes('${videoId}'))return 'wrong-tab';` +
-    "const panel=document.querySelector('ytd-live-chat-frame#chat, ytd-live-chat-frame, #chat-container');" +
-    "if(!panel)return 'no-chat';" +
+    `const lastAttempt=${lastAttempt ? "true" : "false"};` +
+    "const candidates=[...document.querySelectorAll('ytd-live-chat-frame, #chat-container')];" +
+    "if(!candidates.length)return 'no-chat';" +
+    "const area=el=>{const r=el.getBoundingClientRect();return r.width*r.height};" +
+    "const panel=candidates.sort((a,b)=>area(b)-area(a))[0];" +
     "const rect=panel.getBoundingClientRect();" +
-    "if(!(rect.width>0&&rect.height>80))return 'already';" +
+    "if(!(rect.width>0&&rect.height>80))return lastAttempt?'already':'not-found';" +
     "const toggle=document.querySelector('#show-hide-button');" +
     "const button=toggle?(toggle.querySelector('button,yt-icon-button,ytd-button-renderer')||toggle):null;" +
-    "const label=button?(((button.getAttribute&&button.getAttribute('aria-label'))||'')+' '+((button.getAttribute&&button.getAttribute('title'))||'')+' '+((button.textContent||'').trim())):'';" +
-    "if(toggle&&toggle.hasAttribute('hidden')){try{button.click();return 'closed'}catch(e){return 'error'}}" +
-    "if(/hide chat|hide live chat|ocultar chat|fechar chat|recolher chat|esconder chat/i.test(label)){try{button.click();return 'closed'}catch(e){return 'error'}}" +
-    "if(/show chat|mostrar chat|exibir chat|mostrar conversa/i.test(label))return 'already';" +
-    "if(button){try{button.click();return 'closed'}catch(e){return 'error'}}" +
-    "return 'not-found'" +
+    "if(!button)return 'not-found';" +
+    "try{button.click();return 'closed'}catch(e){return 'error'}" +
     "})()"
   );
 }
@@ -3705,7 +3707,7 @@ function runCloseChatJs(attempt, videoId, target, rec) {
       final: "running"
     };
   }
-  const js = buildCloseChatJs(videoId);
+  const js = buildCloseChatJs(videoId, count, CLOSE_CHAT_MAX_ATTEMPTS);
   const { chromiumScript, safariScript } = buildTargetScripts(js, target);
 
   if (!chromiumScript && !safariScript) {
@@ -3753,6 +3755,11 @@ function runCloseChatJs(attempt, videoId, target, rec) {
 
     if (chromiumResult) {
       log(`close chat (${chromiumLabel}): ${chromiumResult}`);
+    } else if (chromiumScript) {
+      log(
+        `close chat (${chromiumLabel}): no answer from the tab (is "Allow JavaScript from Apple Events" enabled?)`,
+        "error"
+      );
     }
 
     const safariResult = await runOne("Safari", safariScript);

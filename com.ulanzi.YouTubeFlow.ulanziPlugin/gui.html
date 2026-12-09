@@ -3879,6 +3879,18 @@
           (status.browser ? ' · ' + status.browser : '') +
           (status.at ? ' · ' + fmtTime(status.at) : '');
         pane.appendChild(p);
+
+        if (status.final === 'failed') {
+          var detail = document.createElement('p');
+          detail.className = 'muted';
+          detail.textContent =
+            tr('Details') +
+            ': chromium=' +
+            (status.chromium ? status.chromium : 'empty') +
+            ' · safari=' +
+            (status.safari ? status.safari : 'empty');
+          pane.appendChild(detail);
+        }
       });
     }
 

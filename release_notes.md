@@ -11,3 +11,7 @@
 - New option to close the live/replay chat panel automatically after opening (macOS,
   Chrome/Brave/Edge/Safari), with the last result shown in Diagnostics.
 - Fixed bulk edit so Hubs and Lives apply to the active tab instead of always using channels.
+- Fixed tab targeting on Chrome, Brave and Edge: tabs are now matched by their text id, so
+  close-chat, auto-like and 1080p automation run in the exact tab that was opened.
+- Chat auto-close no longer depends on localized button labels and retries while the chat
+  panel is still loading.

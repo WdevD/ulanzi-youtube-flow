@@ -48,8 +48,10 @@ test("buildTargetScripts: Chromium targets the exact tab", () => {
 
   assert.equal(safariScript, null);
   assert.match(chromiumScript, /Brave Browser/);
-  assert.match(chromiumScript, /window id 10/);
-  assert.match(chromiumScript, /id of t is 20/);
+  assert.match(chromiumScript, /window id "10"/);
+  // Chromium reports window/tab ids as text, so both sides must be compared as text.
+  assert.match(chromiumScript, /\(id of t as text\) is "20"/);
+  assert.doesNotMatch(chromiumScript, /id of t is 20/);
   assert.match(chromiumScript, /execute t javascript "1\+1"/);
 });
 
