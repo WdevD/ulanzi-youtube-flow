@@ -271,7 +271,87 @@ async function main() {
     assert.equal(selection.cleared, "0");
     assert.equal(selection.disabledAfterClear, true);
 
+    // Hubs: bulk apply must target hubs, not channels.
+    await evaluate("document.getElementById('tab-btn-hubs').click()");
+    await waitFor("document.querySelectorAll('#hub-list .ch-item').length === 2", "hub bulk list");
+    const hubBulk = await evaluate(`(function () {
+      window.__confirmMessages = [];
+      window.confirm = function (message) {
+        window.__confirmMessages.push(message);
+        return true;
+      };
+
+      var checkbox = document.querySelector('#hub-list .ch-item input[type=checkbox]');
+      checkbox.checked = true;
+      checkbox.onclick({ stopPropagation: function () {} });
+
+      var field = document.getElementById('bulk-field');
+      field.value = 'hubIdleTitle';
+      field.onchange();
+
+      document.getElementById('bulk-value').value = 'Bulk Hub';
+      document.getElementById('bulk-apply').click();
+
+      return {
+        count: document.getElementById('bulk-count').textContent,
+        messages: window.__confirmMessages.slice()
+      };
+    })()`);
+    await sleep(600);
+    assert.equal(hubBulk.count, "1");
+    assert.match(hubBulk.messages[0] || "", /hub/i);
+    assert.ok(
+      posts.some(
+        (post) =>
+          post.path === "/api/hub" &&
+          post.body?.fields?.hubIdleTitle === "Bulk Hub" &&
+          String(post.body?.context || "").startsWith("demo___hub")
+      ),
+      "hub bulk should POST /api/hub with a hub context"
+    );
+    await evaluate("document.getElementById('hub-sel-clear').click()");
+
+    // Lives: bulk apply must target lives, not channels.
+    await evaluate("document.getElementById('tab-btn-lives').click()");
+    await waitFor(
+      "document.querySelectorAll('#live-list .ch-item').length === 2",
+      "live bulk list"
+    );
+    const liveBulk = await evaluate(`(function () {
+      window.__confirmMessages = [];
+
+      var checkbox = document.querySelector('#live-list .ch-item input[type=checkbox]');
+      checkbox.checked = true;
+      checkbox.onclick({ stopPropagation: function () {} });
+
+      var field = document.getElementById('bulk-field');
+      field.value = 'idleTitle';
+      field.onchange();
+
+      document.getElementById('bulk-value').value = 'Bulk Live';
+      document.getElementById('bulk-apply').click();
+
+      return {
+        count: document.getElementById('bulk-count').textContent,
+        messages: window.__confirmMessages.slice()
+      };
+    })()`);
+    await sleep(600);
+    assert.equal(liveBulk.count, "1");
+    assert.match(liveBulk.messages[0] || "", /live/i);
+    assert.ok(
+      posts.some(
+        (post) =>
+          post.path === "/api/live" &&
+          post.body?.fields?.idleTitle === "Bulk Live" &&
+          String(post.body?.key || "").startsWith("demo_live")
+      ),
+      "live bulk should POST /api/live with a live key"
+    );
+    await evaluate("document.getElementById('live-sel-clear').click()");
+
     // Validation: 100 must be rejected, 51 must be saved.
+    await evaluate("document.getElementById('tab-btn-channels').click()");
     await evaluate(`(function () {
       var rows = Array.prototype.slice.call(document.querySelectorAll('#ch-list .ch-item'));
       var row = rows.find(function (item) { return item.textContent.indexOf('Tech Explained') !== -1; });
@@ -314,6 +394,7 @@ async function main() {
     await sleep(300);
     const diagnostics = await evaluate("document.getElementById('diagnostics-pane').textContent");
     assert.match(diagnostics, /Scan cost/);
+    assert.match(diagnostics, /Close chat/);
     assert.match(diagnostics, /Tech Explained/);
 
     assert.deepEqual(errors, []);

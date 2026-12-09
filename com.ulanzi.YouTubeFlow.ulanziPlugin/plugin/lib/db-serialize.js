@@ -30,6 +30,7 @@ export function serializeChannelRecord(rec, options) {
     avatarBase64,
     avatarBlobOk,
     qualityStatus,
+    closeChatStatus,
     ...serializable
   } = rec;
 

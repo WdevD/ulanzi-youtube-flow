@@ -302,5 +302,6 @@
   "Plugin memory": "Memória do plugin",
   "Thumb cache": "Cache de miniaturas",
   "Close live chat": "Fechar chat da live",
-  "Close the live or replay chat panel after opening the video. The chat is left untouched when the video has no chat. macOS only.": "Fecha o painel de chat da live ou reprise após abrir o vídeo. O chat fica intacto quando o vídeo não tem chat. Apenas macOS."
+  "Close the live or replay chat panel after opening the video. The chat is left untouched when the video has no chat. macOS only.": "Fecha o painel de chat da live ou reprise após abrir o vídeo. O chat fica intacto quando o vídeo não tem chat. Apenas macOS.",
+  "Close chat": "Fechar chat"
 }

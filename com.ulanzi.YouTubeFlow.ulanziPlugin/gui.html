@@ -3843,6 +3843,45 @@
       });
     }
 
+    var closeChatItems = [];
+
+    (state.channels || []).forEach(function (ch) {
+      if (ch.meta && ch.meta.closeChat) {
+        closeChatItems.push({
+          name: ch.channelName || ch.channelId || ch.key,
+          status: ch.meta.closeChat
+        });
+      }
+    });
+
+    (state.lives || []).forEach(function (lv) {
+      if (lv.meta && lv.meta.closeChat) {
+        closeChatItems.push({
+          name: lv.videoTitle || lv.liveUrl || lv.key,
+          status: lv.meta.closeChat
+        });
+      }
+    });
+
+    if (closeChatItems.length) {
+      var chatTitle = document.createElement('h3');
+      chatTitle.textContent = tr('Close chat');
+      pane.appendChild(chatTitle);
+
+      closeChatItems.forEach(function (item) {
+        var status = item.status;
+        var p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent =
+          item.name +
+          ': ' +
+          status.final +
+          (status.browser ? ' · ' + status.browser : '') +
+          (status.at ? ' · ' + fmtTime(status.at) : '');
+        pane.appendChild(p);
+      });
+    }
+
     if (channelErrors.length) {
       var h3 = document.createElement('h3');
       h3.textContent = tr('Channel errors');
@@ -3894,6 +3933,9 @@
           lives: (state.lives || []).length,
           hubs: (state.hubs || []).length
         },
+        closeChat: closeChatItems.map(function (item) {
+          return item;
+        }),
         scans: scanChannels.map(function (ch) {
           return {
             name: ch.channelName || ch.channelId || ch.key,
@@ -4937,7 +4979,9 @@
 
   document
     .getElementById('bulk-apply')
-    .onclick = applyBulk;
+    .onclick = function () {
+      applyBulk();
+    };
 
   document
     .getElementById('bulk-preset-apply')

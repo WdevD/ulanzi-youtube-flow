@@ -9,4 +9,5 @@
 - Reduced long-running memory: bounded global thumbnail cache, icon deduplication, video
   descriptions pruned, and plugin memory/cache stats in Diagnostics.
 - New option to close the live/replay chat panel automatically after opening (macOS,
-  Chrome/Brave/Edge/Safari).
+  Chrome/Brave/Edge/Safari), with the last result shown in Diagnostics.
+- Fixed bulk edit so Hubs and Lives apply to the active tab instead of always using channels.

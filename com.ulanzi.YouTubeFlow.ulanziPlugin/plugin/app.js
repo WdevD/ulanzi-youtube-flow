@@ -3677,23 +3677,34 @@ function buildCloseChatJs(videoId) {
   return (
     "(()=>{" +
     `if(!location.href.includes('${videoId}'))return 'wrong-tab';` +
-    "const panel=document.querySelector('ytd-live-chat-frame#chat, ytd-live-chat-frame');" +
+    "const panel=document.querySelector('ytd-live-chat-frame#chat, ytd-live-chat-frame, #chat-container');" +
     "if(!panel)return 'no-chat';" +
-    "const vis=el=>{if(!el)return false;const r=el.getBoundingClientRect();const s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};" +
-    "const label=el=>((el.getAttribute&&el.getAttribute('aria-label'))||'')+' '+((el.textContent||'').trim());" +
-    "const all=[...document.querySelectorAll('#show-hide-button button, #show-hide-button, ytd-toggle-button-renderer#show-hide-button, button, [role=button]')];" +
-    "const hide=all.find(el=>vis(el)&&/hide chat|ocultar chat|fechar chat|recolher chat/i.test(label(el)));" +
-    "const show=all.find(el=>vis(el)&&/show chat|mostrar chat|exibir chat/i.test(label(el)));" +
-    "if(show)return 'already';" +
-    "if(!hide)return 'not-found';" +
-    "const b=hide.querySelector('button')||hide;" +
-    "try{b.click();return 'closed'}catch(e){return 'error'}" +
+    "const rect=panel.getBoundingClientRect();" +
+    "if(!(rect.width>0&&rect.height>80))return 'already';" +
+    "const toggle=document.querySelector('#show-hide-button');" +
+    "const button=toggle?(toggle.querySelector('button,yt-icon-button,ytd-button-renderer')||toggle):null;" +
+    "const label=button?(((button.getAttribute&&button.getAttribute('aria-label'))||'')+' '+((button.getAttribute&&button.getAttribute('title'))||'')+' '+((button.textContent||'').trim())):'';" +
+    "if(toggle&&toggle.hasAttribute('hidden')){try{button.click();return 'closed'}catch(e){return 'error'}}" +
+    "if(/hide chat|hide live chat|ocultar chat|fechar chat|recolher chat|esconder chat/i.test(label)){try{button.click();return 'closed'}catch(e){return 'error'}}" +
+    "if(/show chat|mostrar chat|exibir chat|mostrar conversa/i.test(label))return 'already';" +
+    "if(button){try{button.click();return 'closed'}catch(e){return 'error'}}" +
+    "return 'not-found'" +
     "})()"
   );
 }
-
-function runCloseChatJs(attempt, videoId, target) {
+function runCloseChatJs(attempt, videoId, target, rec) {
   const count = attempt || 0;
+
+  if (rec) {
+    rec.closeChatStatus = {
+      at: Date.now(),
+      browser: target ? target.browser : null,
+      attempt: count,
+      chromium: null,
+      safari: null,
+      final: "running"
+    };
+  }
   const js = buildCloseChatJs(videoId);
   const { chromiumScript, safariScript } = buildTargetScripts(js, target);
 
@@ -3727,7 +3738,15 @@ function runCloseChatJs(attempt, videoId, target) {
   (async () => {
     const chromiumResult = await runOne(chromiumLabel, chromiumScript);
 
+    if (rec) {
+      rec.closeChatStatus.chromium = chromiumResult;
+    }
+
     if (isDone(chromiumResult)) {
+      if (rec) {
+        rec.closeChatStatus.final = chromiumResult;
+      }
+
       log(`close chat (${chromiumLabel}): ${chromiumResult}`);
       return;
     }
@@ -3738,7 +3757,15 @@ function runCloseChatJs(attempt, videoId, target) {
 
     const safariResult = await runOne("Safari", safariScript);
 
+    if (rec) {
+      rec.closeChatStatus.safari = safariResult;
+    }
+
     if (isDone(safariResult)) {
+      if (rec) {
+        rec.closeChatStatus.final = safariResult;
+      }
+
       log(`close chat (Safari): ${safariResult}`);
       return;
     }
@@ -3748,8 +3775,12 @@ function runCloseChatJs(attempt, videoId, target) {
     }
 
     if (count < CLOSE_CHAT_MAX_ATTEMPTS) {
-      setTimeout(() => runCloseChatJs(count + 1, videoId, target), CLOSE_CHAT_RETRY_MS);
+      setTimeout(() => runCloseChatJs(count + 1, videoId, target, rec), CLOSE_CHAT_RETRY_MS);
       return;
+    }
+
+    if (rec) {
+      rec.closeChatStatus.final = "failed";
     }
 
     log("close chat: could not find the chat toggle after all attempts", "error");
@@ -3782,8 +3813,17 @@ function applyCloseChat(rec, url, target) {
     return;
   }
 
+  rec.closeChatStatus = {
+    at: Date.now(),
+    browser: target.browser,
+    attempt: 0,
+    chromium: null,
+    safari: null,
+    final: "running"
+  };
+
   setTimeout(() => {
-    runCloseChatJs(0, match[1], target);
+    runCloseChatJs(0, match[1], target, rec);
   }, CLOSE_CHAT_DELAY_MS);
 }
 
@@ -5549,6 +5589,7 @@ function guiState() {
         quality: rec.qualityStatus || null,
         scan: rec.lastScan || null,
         scanBackoffUntil: rec.scanBackoffUntil || 0,
+        closeChat: rec.closeChatStatus || null,
         avatar: Boolean(rec.avatarUrl || rec.avatarBase64 || rec.avatarBlobOk),
         avatarVersion: rec.avatarFetchedAt || 0,
         bindings: [...rec.bindings.values()].map((b) => ({ ...b }))
@@ -5565,6 +5606,7 @@ function guiState() {
         lastFetch: rec.lastFetch,
         lastError: rec.lastError,
         hasThumb: Boolean(rec.thumbBase64),
+        closeChat: rec.closeChatStatus || null,
         bindings: [...rec.bindings.values()].map((b) => ({ ...b }))
       }
     })),

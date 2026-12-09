@@ -78,6 +78,11 @@ function channel(key, id, name, unwatched, scan) {
         capped: false,
         backoff: false,
         at: Date.now() - 18 * 60 * 1000
+      },
+      closeChat: {
+        at: Date.now() - 18 * 60 * 1000,
+        browser: "chrome",
+        final: "closed"
       }
     }
   };
