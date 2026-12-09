@@ -83,11 +83,35 @@ export function createRenderers(deps) {
        * change.
        */
       view.hubImageKey = null;
+      view.iconKey = null;
 
       log(`footer set: "${text}"`);
     } catch (error) {
       log(`setTitle failed: ${error.message}`, "error");
     }
+  }
+
+  /*
+   * Key icons are sent through the host only when the data actually
+   * changes. A footer/title change clears iconKey so the host can
+   * repaint a user icon and the next render restores the image.
+   */
+  async function sendIcon(view, data, text) {
+    if (!data) {
+      return false;
+    }
+
+    const key =
+      crypto.createHash("sha1").update(String(data)).digest("hex") + "|" + String(text || "");
+
+    if (view.iconKey === key) {
+      return false;
+    }
+
+    await $UD.setBaseDataIcon(view.context, data, text || "");
+
+    view.iconKey = key;
+    return true;
   }
 
   async function renderButton(view) {
@@ -134,7 +158,7 @@ export function createRenderers(deps) {
        * the "?" visible.
        */
       if (image) {
-        await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${image}`, "");
+        await sendIcon(view, `data:image/jpeg;base64,${image}`, "");
 
         rec.lastRenderError = null;
       }
@@ -166,7 +190,7 @@ export function createRenderers(deps) {
 
       await setFooterText(view, navFooterText(rec, view.encoderIndex));
 
-      await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${image}`, "");
+      await sendIcon(view, `data:image/jpeg;base64,${image}`, "");
     } catch (error) {
       log(`encoder render error: ${error.message}`, "error");
     }
@@ -383,6 +407,7 @@ export function createRenderers(deps) {
 
   return {
     setFooterText,
+    sendIcon,
     renderButton,
     renderEncoder,
     sendHubImage,

@@ -4,13 +4,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { createImagePipeline } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/images.js";
+import {
+  clearThumbCache,
+  createImagePipeline
+} from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/images.js";
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "ytflow-images-"));
 }
 
 test("thumbBase64: caches a successful thumbnail", async () => {
+  clearThumbCache();
   const calls = [];
   const pipeline = createImagePipeline({
     blobsDir: tempDir(),
@@ -19,7 +23,7 @@ test("thumbBase64: caches a successful thumbnail", async () => {
       return "thumb-data";
     }
   });
-  const rec = { thumbCache: new Map() };
+  const rec = {};
   const video = {
     id: "abcdefghijk",
     thumbnail: "https://example.test/thumb.jpg"
@@ -31,6 +35,7 @@ test("thumbBase64: caches a successful thumbnail", async () => {
 });
 
 test("thumbBase64: falls back to YouTube defaults", async () => {
+  clearThumbCache();
   const calls = [];
   const pipeline = createImagePipeline({
     blobsDir: tempDir(),
@@ -45,7 +50,7 @@ test("thumbBase64: falls back to YouTube defaults", async () => {
     }
   });
 
-  const rec = { thumbCache: new Map() };
+  const rec = {};
 
   assert.equal(
     await pipeline.thumbBase64(rec, {
@@ -59,13 +64,14 @@ test("thumbBase64: falls back to YouTube defaults", async () => {
 });
 
 test("thumbBase64: marks the render error when all fail", async () => {
+  clearThumbCache();
   const pipeline = createImagePipeline({
     blobsDir: tempDir(),
     download: async () => {
       throw new Error("offline");
     }
   });
-  const rec = { thumbCache: new Map() };
+  const rec = {};
 
   await assert.rejects(
     pipeline.thumbBase64(rec, {

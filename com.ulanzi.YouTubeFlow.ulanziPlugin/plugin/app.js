@@ -60,7 +60,7 @@ import { pickDisplayVideo as pickDisplayVideoLib } from "./lib/render-text.js";
 
 import { createRenderers } from "./lib/render.js";
 
-import { createImagePipeline } from "./lib/images.js";
+import { createImagePipeline, thumbCacheStats } from "./lib/images.js";
 
 import { loadGuiLocales } from "./lib/locales.js";
 
@@ -1040,7 +1040,7 @@ async function renderLiveView(view, rec) {
    * (re)sent when a thumbnail exists.
    */
   if (target.thumbBase64) {
-    await $UD.setBaseDataIcon(view.context, `data:image/jpeg;base64,${target.thumbBase64}`, "");
+    await sendIcon(view, `data:image/jpeg;base64,${target.thumbBase64}`, "");
   }
 }
 
@@ -1273,6 +1273,7 @@ function loadDb() {
     db.hubs = data.hubs || {};
 
     let blobsMigrated = false;
+    let descriptionsPruned = false;
 
     for (const [key, rec] of Object.entries(data.channels || {})) {
       const restored = {
@@ -1281,6 +1282,14 @@ function loadDb() {
       };
 
       restored.key = key;
+
+      for (const video of restored.videos || []) {
+        if (video.description) {
+          delete video.description;
+          descriptionsPruned = true;
+        }
+      }
+
       restored.watched = new Set(rec.watched || []);
       /*
        * Consumers are session-scoped: the
@@ -1338,9 +1347,16 @@ function loadDb() {
       }
     }
 
-    if (blobsMigrated) {
+    if (blobsMigrated || descriptionsPruned) {
       saveDb();
-      log("db blobs migrated to blobs/");
+
+      if (blobsMigrated) {
+        log("db blobs migrated to blobs/");
+      }
+
+      if (descriptionsPruned) {
+        log("db video descriptions pruned");
+      }
     }
 
     cleanupOrphanBlobs();
@@ -3167,6 +3183,12 @@ async function refreshChannel(rec) {
         log(`new video [${rec.channelId}]: ${videos[0].title}`);
       }
 
+      for (const video of videos) {
+        if (video.description) {
+          delete video.description;
+        }
+      }
+
       const prevIds = new Set(rec.videos.map((video) => video.id));
 
       rec.videos = videos;
@@ -3398,6 +3420,7 @@ function pickDisplayVideo(rec) {
 
 const {
   setFooterText,
+  sendIcon,
   renderButton,
   renderEncoder,
   renderHubIdle,
@@ -5354,7 +5377,17 @@ function guiState() {
       uptimeSeconds: Math.round(process.uptime()),
       apiKeySet: Boolean(globalSettings.apiKey),
       dbBytes,
-      blobs: directoryStats(BLOBS_DIR)
+      blobs: directoryStats(BLOBS_DIR),
+      memory: (() => {
+        const usage = process.memoryUsage();
+
+        return {
+          rss: usage.rss,
+          heapUsed: usage.heapUsed,
+          external: usage.external
+        };
+      })(),
+      thumbCache: thumbCacheStats()
     },
     globals: publicGlobals(),
     channels: [...db.channels.values()].map((rec) => ({

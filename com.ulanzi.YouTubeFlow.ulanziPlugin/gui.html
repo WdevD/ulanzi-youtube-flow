@@ -3779,6 +3779,12 @@
         meta.blobs
           ? meta.blobs.files + ' · ' + fmtBytes(meta.blobs.bytes)
           : '-'],
+      [tr('Plugin memory'),
+        meta.memory ? fmtBytes(meta.memory.rss) : '-'],
+      [tr('Thumb cache'),
+        meta.thumbCache
+          ? meta.thumbCache.size + '/' + meta.thumbCache.limit
+          : '-'],
       [tr('Errors'),
         String(channelErrors.length + liveErrors.length)]
     ];

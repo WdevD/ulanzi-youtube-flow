@@ -269,6 +269,9 @@ See [docs/RELEASE.md](docs/RELEASE.md) for the Community Store publishing checkl
 
 - **Plugin does not appear:** restart Ulanzi Studio and confirm the folder ends in
   `.ulanziPlugin`.
+- **Long-running memory:** run `./scripts/memory-watch.sh` to compare Ulanzi Studio and the
+  YouTube Flow plugin RSS. The GUI **Diagnostics** tab also shows the plugin memory and thumbnail
+  cache size.
 - **No data / “waiting for API key”:** configure the global API key and check quota.
 - **Config GUI does not open:** use `make gui-url` in a development checkout, or check the plugin
   log for the authenticated URL. The token is stored in `gui-token`.

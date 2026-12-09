@@ -98,7 +98,9 @@ export function stateFixture() {
       uptimeSeconds: 86_400,
       apiKeySet: true,
       dbBytes: 2_400_000,
-      blobs: { files: 12, bytes: 350_000 }
+      blobs: { files: 12, bytes: 350_000 },
+      memory: { rss: 34_000_000, heapUsed: 12_000_000, external: 2_000_000 },
+      thumbCache: { size: 120, limit: 300 }
     },
     globals: {
       browser: "chrome",

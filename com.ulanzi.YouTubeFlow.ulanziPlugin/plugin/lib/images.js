@@ -6,6 +6,22 @@
 import { fetchWithTimeout, throttleApi } from "./youtube.js";
 import { avatarBlobFile, writeBlobFile } from "./blobs.js";
 
+/*
+ * One bounded LRU thumbnail cache for the whole plugin. The old
+ * per-channel cache allowed 50 images × every channel and could grow
+ * into hundreds of MB on large setups.
+ */
+const THUMB_CACHE_LIMIT = 300;
+const thumbCache = new Map();
+
+export function clearThumbCache() {
+  thumbCache.clear();
+}
+
+export function thumbCacheStats() {
+  return { size: thumbCache.size, limit: THUMB_CACHE_LIMIT };
+}
+
 export function createImagePipeline(options) {
   const blobsDir = options.blobsDir;
   const log = typeof options.log === "function" ? options.log : () => {};
@@ -37,12 +53,16 @@ export function createImagePipeline(options) {
    * their original resolutions.
    */
   async function thumbBase64(rec, video) {
-    if (rec.thumbCache?.has(video.id)) {
-      return rec.thumbCache.get(video.id);
-    }
+    const cacheKey = `${recordKey(rec) || rec.channelId || rec.liveUrl || ""}:${video.id}:${video.thumbnail || ""}`;
 
-    if (!rec.thumbCache) {
-      rec.thumbCache = new Map();
+    if (thumbCache.has(cacheKey)) {
+      const cached = thumbCache.get(cacheKey);
+
+      /* Refresh insertion order so frequently used thumbs survive. */
+      thumbCache.delete(cacheKey);
+      thumbCache.set(cacheKey, cached);
+
+      return cached;
     }
 
     const candidates = [
@@ -57,12 +77,12 @@ export function createImagePipeline(options) {
       try {
         const base64 = await downloadBase64(url);
 
-        if (rec.thumbCache.size > 50) {
-          const first = rec.thumbCache.keys().next().value;
-          rec.thumbCache.delete(first);
+        if (thumbCache.size >= THUMB_CACHE_LIMIT) {
+          const first = thumbCache.keys().next().value;
+          thumbCache.delete(first);
         }
 
-        rec.thumbCache.set(video.id, base64);
+        thumbCache.set(cacheKey, base64);
 
         return base64;
       } catch (error) {

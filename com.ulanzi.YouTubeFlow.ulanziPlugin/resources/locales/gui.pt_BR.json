@@ -298,5 +298,7 @@
   "{name}: {pages} pages, {shorts} Shorts, {upcoming} upcoming — kept {kept}/{target}": "{name}: {pages} página(s), {shorts} Shorts, {upcoming} futuros — mantidos {kept}/{target}",
   " (capped)": " (limitado)",
   " (backoff)": " (recuo)",
-  " (history import)": " (importação de histórico)"
+  " (history import)": " (importação de histórico)",
+  "Plugin memory": "Memória do plugin",
+  "Thumb cache": "Cache de miniaturas"
 }
