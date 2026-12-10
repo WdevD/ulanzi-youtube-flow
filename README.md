@@ -152,16 +152,27 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
   scheduling, filters, automation and hub display settings. macOS-only fields are hidden on Windows.
   Numeric validation is built in.
 
-### Safari window strategy (macOS)
+### Window behaviour (macOS: Safari, Chrome, Brave, Edge)
 
-Safari normally opens URLs in the last created window. YouTube Flow adds a global option:
+Videos open in the **window that is active when the button is pressed**:
 
-- **Active window** (default) — open in the window that was active before the action.
-- **Last opened window** — previous behaviour.
+- **Browser in front:** the video opens in the browser's active window.
+- **Another app in front:** the video opens in the **last window where the plugin opened a video**
+  (the last window you used), not the browser's internal "last used" window.
+- **Multiple displays:** the window in front on the display where the mouse pointer is decides.
+- If that window no longer exists, the browser's front window is used.
+
+The plugin **never brings the browser forward or changes its active window**. Quality, chat
+auto-close and auto-like run in the exact tab that received the video.
+
+Safari also has a global strategy (**Globals → Safari window**, macOS only):
+
+- **Active window** (default) — the behaviour above.
+- **Last opened window** — let macOS choose the window (legacy `open -a Safari` behaviour).
 - **New window** — create a new Safari window.
 
-Chrome already opens in the active window. Safari is also detected automatically when it is the
-macOS default browser.
+Chrome, Brave and Edge always follow the active/last-window rule above; Safari is also detected
+automatically when it is the macOS default browser.
 
 ---
 
@@ -275,8 +286,11 @@ See [docs/RELEASE.md](docs/RELEASE.md) for the Community Store publishing checkl
 - **No data / “waiting for API key”:** configure the global API key and check quota.
 - **Config GUI does not open:** use `make gui-url` in a development checkout, or check the plugin
   log for the authenticated URL. The token is stored in `gui-token`.
-- **Safari opens in the wrong window:** set **Globals → Safari window (macOS)** to
-  **Active window**, and verify Automation permissions.
+- **Video opens in another window:** with multiple windows/displays the plugin uses the window in
+  front on the display with the mouse pointer; when another app is in front it uses the last window
+  where a video was opened. It never brings the browser forward. Bring the intended window to the
+  front (or press again) to change the target; set **Globals → Safari window (macOS)** to
+  **Active window** and verify Automation permissions.
 - **Stale “!” footer:** the last successful fetch is older than twice the refresh interval;
   check quota/network/key.
 

@@ -21,3 +21,8 @@
   switching windows across Spaces or displays. The window is read before activating the app.
 - Diagnostics shows the last open (window, tab, source) and the front/on-screen windows when
   they differ, so a wrong window can be identified without logs.
+- Videos open in the browser window that is active when the button is pressed. When another app is in
+  front, the last window where the plugin opened a video is used. With multiple displays the window in
+  front on the pointer display decides; the browser is never brought forward.
+- The README, GUI help, Property Inspector help and compatibility notes now document the window
+  behaviour explicitly.

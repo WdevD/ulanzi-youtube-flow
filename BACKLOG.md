@@ -6,8 +6,8 @@ Last updated: 2026-12-07.
 Legend: **P0** = release blocker, **P1** = before public release, **P2** = quality/maintenance,
 **B** = community-readiness items raised by the author. Priorities are provisional until discussed.
 
-> **Urgent:** B7 (Safari window targeting) is currently blocking the author's daily use. The fix is
-> implemented and awaiting real-world validation with multiple Safari windows.
+> **B7 (window targeting): validated on 2026-12-10** with multiple Safari windows and multiple
+> displays. See the status at the end of B7.
 
 ---
 
@@ -291,9 +291,13 @@ before the action (not the last created one), and all automation runs on that ta
 
 **Priority:** urgent; resolve before or alongside P1.
 
-**Status:** implemented — `active` is the new default, `last`/`new` are selectable, Safari is an
-explicit browser option, and Safari is detected when it is the macOS default browser. Pending
-real-world validation with multiple Safari windows/Spaces.
+**Status:** validated 2026-12-10 with multiple Safari windows, Spaces and displays. Final behaviour:
+the video opens in the browser window that is active when the button is pressed; when another app is
+in front, it opens in the last window where the plugin opened a video (not the browser's internal
+"last used" window). With multiple displays, the window in front on the pointer display decides. The
+browser is never brought forward and its active window is not changed. `last`/`new` strategies remain
+available for Safari; Chrome/Brave/Edge always follow the active/last rule. Documented in the README,
+GUI help, Property Inspector help and `docs/COMPATIBILITY.md`.
 
 ---
 

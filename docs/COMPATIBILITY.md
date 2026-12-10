@@ -43,6 +43,10 @@ only.
 - **Browser automation on macOS:** Chrome, Brave, Edge and Safari support quality/auto-like through
   their AppleScript JavaScript bridge. Firefox opens videos but does not expose a tab/JavaScript
   AppleScript bridge, so quality/auto-like are skipped there.
+- **Window targeting:** a video opens in the browser window that is active when the action runs. When
+  another app is in front, it opens in the last window where the plugin opened a video. With multiple
+  displays, the window in front on the display with the pointer decides. The browser is never brought
+  forward and its active window is not changed.
 - **Default-browser detection:** macOS uses LaunchServices (`plutil`), Windows uses the
   `UserChoice` registry key. Other platforms fall back to the SDK's system URL opener.
 - **All platforms:** opening URLs through the SDK or an explicitly selected browser. Safari is only

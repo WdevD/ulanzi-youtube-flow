@@ -4249,54 +4249,21 @@ function detectDefaultBrowser() {
 }
 
 /*
- * Where the last open landed: the GUI Diagnostics surface it so a
- * wrong window or a fallback open can be spotted without the logs.
- * Runtime only — never persisted.
+ * Last window the plugin opened content into, per browser. Used when
+ * another app is in front: the browser's own key window may be stale,
+ * so the video goes back to the window the user last opened.
  */
-function recordOpenStatus(rec, url, target, error) {
-  if (!rec) {
-    return;
+const lastOpenWindows = new Map();
+
+function rememberOpenTarget(target) {
+  if (target && target.browser && Number.isFinite(target.windowId)) {
+    lastOpenWindows.set(target.browser, target.windowId);
   }
-
-  let tab = null;
-
-  if (target && Number.isFinite(target.tabId)) {
-    tab = target.tabId;
-  } else if (target && Number.isFinite(target.tabIndex)) {
-    tab = target.tabIndex;
-  }
-
-  rec.openStatus = {
-    at: Date.now(),
-    url: String(url || "").slice(0, 120),
-    browser: (target && target.browser) || null,
-    source: (target && target.source) || null,
-    windowId: target && Number.isFinite(target.windowId) ? target.windowId : null,
-    frontWindowId: target && Number.isFinite(target.frontWindowId) ? target.frontWindowId : null,
-    onscreen: target && Array.isArray(target.onscreen) ? target.onscreen.slice(0, 8) : null,
-    frontApp: (target && target.frontApp) || null,
-    tab,
-    unsupported: Boolean(target && target.unsupported),
-    error: error ? String(error.message || error) : null
-  };
-}
-
-async function openUrlSmart(rec, url) {
-  let target = null;
-
-  try {
-    target = await openUrlSmartInner(rec, url);
-  } catch (error) {
-    recordOpenStatus(rec, url, null, error);
-    throw error;
-  }
-
-  recordOpenStatus(rec, url, target, null);
 
   return target;
 }
 
-async function openUrlSmartInner(rec, url) {
+async function openUrlSmart(rec, url) {
   const configured = effectiveBrowser(rec);
 
   if (!IS_MAC) {
@@ -4312,7 +4279,9 @@ async function openUrlSmartInner(rec, url) {
 
   if (browser === "safari") {
     try {
-      const target = await openSafariUrl(url, globalSettings.safariWindow, log);
+      const target = await openSafariUrl(url, globalSettings.safariWindow, log, {
+        lastWindowId: lastOpenWindows.get("safari")
+      });
 
       log(
         target
@@ -4320,7 +4289,7 @@ async function openUrlSmartInner(rec, url) {
           : "opened in Safari"
       );
 
-      return target;
+      return rememberOpenTarget(target);
     } catch (error) {
       log(`Safari open failed: ${error.message}`, "error");
       return null;
@@ -4331,7 +4300,9 @@ async function openUrlSmartInner(rec, url) {
 
   if (chromiumApp) {
     try {
-      const target = await openChromiumUrl(browser, chromiumApp, url, log);
+      const target = await openChromiumUrl(browser, chromiumApp, url, log, {
+        lastWindowId: lastOpenWindows.get(browser)
+      });
 
       log(
         target
@@ -4339,7 +4310,7 @@ async function openUrlSmartInner(rec, url) {
           : `opened in ${chromiumApp}`
       );
 
-      return target;
+      return rememberOpenTarget(target);
     } catch (error) {
       log(`${chromiumApp} open failed: ${error.message}`, "error");
       return null;
@@ -5631,7 +5602,6 @@ function guiState() {
         scan: rec.lastScan || null,
         scanBackoffUntil: rec.scanBackoffUntil || 0,
         closeChat: rec.closeChatStatus || null,
-        open: rec.openStatus || null,
         avatar: Boolean(rec.avatarUrl || rec.avatarBase64 || rec.avatarBlobOk),
         avatarVersion: rec.avatarFetchedAt || 0,
         bindings: [...rec.bindings.values()].map((b) => ({ ...b }))
@@ -5649,7 +5619,6 @@ function guiState() {
         lastError: rec.lastError,
         hasThumb: Boolean(rec.thumbBase64),
         closeChat: rec.closeChatStatus || null,
-        open: rec.openStatus || null,
         bindings: [...rec.bindings.values()].map((b) => ({ ...b }))
       }
     })),

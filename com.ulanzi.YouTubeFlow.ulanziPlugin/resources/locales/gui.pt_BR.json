@@ -98,7 +98,6 @@
   "What pressing the hub knob opens.": "O que pressionar o knob do hub abre.",
   "What the hub knob shows when idle.": "O que o knob do hub mostra em idle.",
   "Custom image used by the hub button or idle view.": "Imagem personalizada usada pelo botão ou idle do hub.",
-  "Safari window strategy: active window, last opened window, or a new window.": "Estratégia de janela do Safari: ativa, última aberta ou nova janela.",
   "Global active hours. Empty means any time. Overnight ranges are supported.": "Horas ativas globais. Vazio = qualquer hora. Intervalos noturnos suportados.",
   "Global active days. Empty means every day.": "Dias ativos globais. Vazio = todos os dias.",
   "Days between avatar and channel name refreshes.": "Dias entre atualizações do avatar e nome do canal.",
@@ -305,5 +304,5 @@
   "Close the live or replay chat panel after opening the video. The chat is left untouched when the video has no chat. macOS only.": "Fecha o painel de chat da live ou replay após abrir o vídeo. O chat fica intacto quando o vídeo não tem chat. Apenas macOS.",
   "Close chat": "Fechar chat",
   "Details": "Detalhes",
-  "Last open": "Última abertura"
+  "Active window: open where you press (or the last window used when another app is in front). Last opened: let macOS choose. New: create a new Safari window. The plugin never brings the browser forward.": "Janela ativa: abre onde você pressiona (ou na última janela usada quando outro app está em frente). Última aberta: o macOS escolhe. Nova: cria uma nova janela do Safari. O plugin nunca traz o navegador para a frente."
 }
