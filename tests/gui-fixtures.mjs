@@ -83,6 +83,15 @@ function channel(key, id, name, unwatched, scan) {
         at: Date.now() - 18 * 60 * 1000,
         browser: "chrome",
         final: "closed"
+      },
+      open: {
+        at: Date.now() - 18 * 60 * 1000,
+        browser: "chrome",
+        source: "script",
+        windowId: 1234,
+        tab: 5,
+        unsupported: false,
+        error: null
       }
     }
   };

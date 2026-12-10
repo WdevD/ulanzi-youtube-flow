@@ -15,3 +15,9 @@
   close-chat, auto-like and 1080p automation run in the exact tab that was opened.
 - Chat auto-close no longer depends on localized button labels and retries while the chat
   panel is still loading.
+- Fixed the smart-refresh flash: the channel icon returns to the channel image instead of
+  keeping the refresh icon (the icon cache is now invalidated when the flash is shown).
+- Videos now open in the browser window that is active when the button is pressed, even after
+  switching windows across Spaces or displays. The window is read before activating the app.
+- Diagnostics shows the last open (window, tab, source) and the front/on-screen windows when
+  they differ, so a wrong window can be identified without logs.

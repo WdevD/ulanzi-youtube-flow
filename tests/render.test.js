@@ -237,3 +237,75 @@ test("resetBrowsing and scheduleIdle manage the timer", async () => {
 
   assert.equal(scheduled.idleTimer, undefined);
 });
+
+test("flashIcon: restores the same image after the flash", async () => {
+  const { calls, renderers } = makeHarness();
+  const view = {
+    context: "ctx",
+    rec: { videos: [], watched: [], unwatchedCount: 0, lastError: null }
+  };
+
+  await renderers.renderButton(view);
+
+  assert.deepEqual(calls[0], ["icon", "ctx", "data:image/jpeg;base64,avatar", ""]);
+
+  await renderers.flashIcon(view, "data:image/png;base64,flash", 5);
+
+  // The host icon no longer matches the cached key.
+  assert.equal(view.iconKey, null);
+  assert.equal(view.hubImageKey, null);
+
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  assert.deepEqual(
+    calls.filter((call) => call[0] === "icon").map((call) => call[2]),
+    [
+      "data:image/jpeg;base64,avatar",
+      "data:image/png;base64,flash",
+      "data:image/jpeg;base64,avatar"
+    ]
+  );
+});
+
+test("flashIcon: restores the previous icon when there is nothing to render", async () => {
+  const { calls, renderers } = makeHarness({
+    thumbBase64: async () => null,
+    avatarBase64: async () => null
+  });
+
+  const view = {
+    context: "ctx",
+    lastIconData: "data:image/jpeg;base64,previous",
+    rec: { videos: [], watched: [], lastError: null }
+  };
+
+  await renderers.flashIcon(view, "data:image/png;base64,flash", 5);
+
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  assert.deepEqual(
+    calls.filter((call) => call[0] === "icon").map((call) => call[2]),
+    ["data:image/png;base64,flash", "data:image/jpeg;base64,previous"]
+  );
+});
+
+test("flashIcon: a newer flash supersedes the pending restore", async () => {
+  const { calls, renderers } = makeHarness();
+  const view = {
+    context: "ctx",
+    rec: { videos: [], watched: [], unwatchedCount: 0, lastError: null }
+  };
+
+  await renderers.flashIcon(view, "data:image/png;base64,flash-1", 5);
+  await renderers.flashIcon(view, "data:image/png;base64,flash-2", 20);
+
+  await new Promise((resolve) => setTimeout(resolve, 40));
+
+  const icons = calls.filter((call) => call[0] === "icon").map((call) => call[2]);
+
+  assert.equal(icons[0], "data:image/png;base64,flash-1");
+  assert.equal(icons[1], "data:image/png;base64,flash-2");
+
+  // Only the latest flash triggers the restore, so the avatar is sent once.
+  assert.equal(icons.filter((data) => data === "data:image/jpeg;base64,avatar").length, 1);
+});

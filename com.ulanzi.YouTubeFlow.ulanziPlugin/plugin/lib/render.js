@@ -111,6 +111,49 @@ export function createRenderers(deps) {
     await $UD.setBaseDataIcon(view.context, data, text || "");
 
     view.iconKey = key;
+    view.lastIconData = data;
+    return true;
+  }
+
+  /*
+   * Flash a temporary icon (the smart-refresh symbol) and restore the
+   * normal view afterwards. The host icon is replaced behind the
+   * renderers' back, so the cached keys must be cleared: otherwise a
+   * channel whose image did not change would be skipped and the flash
+   * would stay on screen. If the restore render has nothing to send
+   * (idle hub with no content, channel without image), the icon that
+   * was on screen before the flash is sent back.
+   */
+  async function flashIcon(view, data, ms = 1600) {
+    if (!data) {
+      return false;
+    }
+
+    await $UD.setBaseDataIcon(view.context, data, "");
+
+    view.iconKey = null;
+    view.hubImageKey = null;
+
+    const token = (view.flashToken || 0) + 1;
+
+    view.flashToken = token;
+
+    setTimeout(async () => {
+      if (view.flashToken !== token) {
+        return;
+      }
+
+      if (view.isHub) {
+        await renderHubIdle(view);
+      } else {
+        await renderButton(view);
+      }
+
+      if (view.iconKey === null && view.hubImageKey === null && view.lastIconData) {
+        await $UD.setBaseDataIcon(view.context, view.lastIconData, "");
+      }
+    }, ms);
+
     return true;
   }
 
@@ -215,6 +258,7 @@ export function createRenderers(deps) {
     await $UD.setBaseDataIcon(view.context, data, text || "");
 
     view.hubImageKey = key;
+    view.lastIconData = data;
     return true;
   }
 
@@ -408,6 +452,7 @@ export function createRenderers(deps) {
   return {
     setFooterText,
     sendIcon,
+    flashIcon,
     renderButton,
     renderEncoder,
     sendHubImage,

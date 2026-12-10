@@ -22,22 +22,119 @@ export const CHROMIUM_BROWSERS = {
   edge: "Microsoft Edge"
 };
 
+/*
+ * On-screen window probe.
+ *
+ * AppleScript's `front window` is the key window, which goes stale when
+ * the user changes Space or display without clicking Safari. The window
+ * list from CoreGraphics is ordered front to back and only contains
+ * windows on the current Spaces, so its first entry is the window the
+ * user is actually looking at.
+ */
+const ONSCREEN_WINDOWS_JXA = `
+function run(argv) {
+  ObjC.import("CoreGraphics");
+  ObjC.import("AppKit");
+
+  var owner = argv[0] || "Safari";
+  var frontApp = "";
+
+  try {
+    frontApp = ObjC.unwrap($.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName);
+  } catch (_) {}
+
+  var ref = $.CGWindowListCopyWindowInfo(
+    $.kCGWindowListOptionOnScreenOnly | $.kCGWindowListOptionExcludeDesktopElements,
+    0
+  );
+  var arr = ObjC.castRefToObject(ref);
+  var count = Number(arr.count);
+  var windows = [];
+
+  for (var i = 0; i < count; i += 1) {
+    var window = arr.objectAtIndex(i);
+    var name = window.objectForKey("kCGWindowOwnerName");
+    var layer = window.objectForKey("kCGWindowLayer");
+
+    if (!name || name.js !== owner) continue;
+    if (layer && Number(layer.js) !== 0) continue;
+
+    windows.push(Number(window.objectForKey("kCGWindowNumber").js));
+  }
+
+  return JSON.stringify({ frontApp: frontApp, windows: windows });
+}
+`;
+
+function runJxa(script, args) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      "osascript",
+      ["-l", "JavaScript", "-e", script, ...args],
+      { timeout: 5000 },
+      (error, stdout, stderr) => {
+        if (error) {
+          reject(new Error(String(stderr || error.message).trim()));
+          return;
+        }
+
+        resolve(String(stdout).trim());
+      }
+    );
+  });
+}
+
+export async function probeOnscreenWindows(ownerName) {
+  try {
+    const output = await runJxa(ONSCREEN_WINDOWS_JXA, [ownerName]);
+    const data = JSON.parse(output);
+
+    return {
+      frontApp: String(data.frontApp || ""),
+      windows: Array.isArray(data.windows) ? data.windows.filter(Number.isFinite) : []
+    };
+  } catch (_) {
+    return { frontApp: "", windows: [] };
+  }
+}
+
+/*
+ * Open a URL in a Chromium browser and return the exact tab.
+ *
+ * argv[1] is the window id to use (the on-screen front window). When it
+ * is missing the script falls back to AppleScript's front window. The
+ * window id is read before activating, because activating can restore a
+ * different "last used" window.
+ */
 export function chromiumOpenScript(appName) {
   return (
     "on run argv\n" +
     "  set theUrl to item 1 of argv\n" +
+    '  set wanted to ""\n' +
+    "  if (count of argv) > 1 then set wanted to item 2 of argv\n" +
     `  tell application "${appName}"\n` +
-    "    activate\n" +
+    "    set wid to missing value\n" +
     "    if (count of windows) is 0 then\n" +
     "      set w to make new window\n" +
     "      set URL of active tab of w to theUrl\n" +
+    "      set wid to id of w\n" +
+    "      set frontId to wid\n" +
     "    else\n" +
-    "      set w to front window\n" +
-    "      tell w to make new tab at end of tabs with properties {URL:theUrl}\n" +
-    "      set active tab index of w to (count of tabs of w)\n" +
+    "      set frontId to id of front window\n" +
+    '      if wanted is not "" then\n' +
+    "        try\n" +
+    "          set wid to id of window id (wanted as integer)\n" +
+    "        end try\n" +
+    "      end if\n" +
+    "      if wid is missing value then set wid to frontId\n" +
+    "      tell window id wid to make new tab at end of tabs with properties {URL:theUrl}\n" +
+    "      set active tab index of window id wid to (count of tabs of window id wid)\n" +
     "    end if\n" +
-    "    set w to front window\n" +
-    '    return (id of w as text) & ":" & (id of active tab of w as text)\n' +
+    "    activate\n" +
+    "    try\n" +
+    "      set index of window id wid to 1\n" +
+    "    end try\n" +
+    '    return (wid as text) & ":" & (id of active tab of window id wid as text) & ":" & (frontId as text)\n' +
     "  end tell\n" +
     "end run"
   );
@@ -89,17 +186,31 @@ export function chromiumTargetScript(appName, windowId, tabId, js) {
 export const SAFARI_ACTIVE_SCRIPT =
   "on run argv\n" +
   "  set theUrl to item 1 of argv\n" +
+  '  set wanted to ""\n' +
+  "  if (count of argv) > 1 then set wanted to item 2 of argv\n" +
   '  tell application "Safari"\n' +
-  "    activate\n" +
+  "    set wid to missing value\n" +
   "    if (count of windows) is 0 then\n" +
   "      make new document with properties {URL:theUrl}\n" +
+  "      set wid to id of front window\n" +
+  "      set frontId to wid\n" +
   "    else\n" +
-  "      tell front window\n" +
+  "      set frontId to id of front window\n" +
+  '      if wanted is not "" then\n' +
+  "        try\n" +
+  "          set wid to id of window id (wanted as integer)\n" +
+  "        end try\n" +
+  "      end if\n" +
+  "      if wid is missing value then set wid to frontId\n" +
+  "      tell window id wid\n" +
   "        set current tab to (make new tab at end of tabs with properties {URL:theUrl})\n" +
   "      end tell\n" +
   "    end if\n" +
-  "    set w to front window\n" +
-  '    return (id of w as text) & ":" & (index of current tab of w as text)\n' +
+  "    activate\n" +
+  "    try\n" +
+  "      set index of window id wid to 1\n" +
+  "    end try\n" +
+  '    return (wid as text) & ":" & (index of current tab of window id wid as text) & ":" & (frontId as text)\n' +
   "  end tell\n" +
   "end run";
 
@@ -110,7 +221,7 @@ export const SAFARI_NEW_SCRIPT =
   "    activate\n" +
   "    make new document with properties {URL:theUrl}\n" +
   "    set w to front window\n" +
-  '    return (id of w as text) & ":" & (index of current tab of w as text)\n' +
+  '    return (id of w as text) & ":" & (index of current tab of w as text) & ":" & (id of w as text)\n' +
   "  end tell\n" +
   "end run";
 
@@ -175,55 +286,110 @@ export function parseTabTarget(browser, output, app) {
   return CHROMIUM_BROWSERS[browser] ? { ...base, tabId: index } : { ...base, tabIndex: index };
 }
 
+function frontWindowFromOutput(output) {
+  const parts = String(output || "")
+    .trim()
+    .split(":");
+  const value = Number(parts[2]);
+
+  return Number.isFinite(value) ? value : null;
+}
+
 export function youtubeNeedle(url) {
   const match = String(url || "").match(/[?&]v=([\w-]{11})/);
 
   return match ? match[1] : String(url || "");
 }
 
-export async function findChromiumTab(browser, appName, url) {
-  try {
-    const output = await runAppleScript(chromiumFindScript(appName), [youtubeNeedle(url)]);
-
-    return parseTabTarget(browser, output, appName);
-  } catch (_) {
-    return null;
-  }
+/*
+ * Tabs opened through the system (`open -a`) cannot be targeted by
+ * window/tab id, and matching the video id afterwards could hit an
+ * old tab with the same video in another window. A per-open fragment
+ * token makes the lookup exact: the token is not sent to the server
+ * and does not affect playback.
+ */
+export function tabToken() {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export async function findSafariTab(url) {
-  try {
-    const output = await runAppleScript(SAFARI_FIND_SCRIPT, [youtubeNeedle(url)]);
+export function withTabToken(url, token) {
+  const base = String(url || "");
+  const separator = base.includes("#") ? "&" : "#";
 
-    return parseTabTarget("safari", output, "Safari");
-  } catch (_) {
-    return null;
+  return `${base}${separator}ytflow-${token}`;
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function findTabByToken(browser, appName, token, attempts = 6, delayMs = 350) {
+  const needle = `ytflow-${token}`;
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const output =
+        browser === "safari"
+          ? await runAppleScript(SAFARI_FIND_SCRIPT, [needle])
+          : await runAppleScript(chromiumFindScript(appName), [needle]);
+
+      const target = parseTabTarget(browser, output, appName);
+
+      if (target) {
+        return target;
+      }
+    } catch (_) {
+      /* The app may still be starting; retry. */
+    }
+
+    if (attempt < attempts - 1) {
+      await wait(delayMs);
+    }
   }
+
+  return null;
 }
 
 export async function openChromiumUrl(browser, appName, url, log) {
   const logger = typeof log === "function" ? log : () => {};
+  const probe = await probeOnscreenWindows(appName);
+  const wanted = probe.windows.length ? String(probe.windows[0]) : "";
 
   try {
-    const output = await runAppleScript(chromiumOpenScript(appName), [url]);
+    const output = await runAppleScript(chromiumOpenScript(appName), [url, wanted]);
     const target = parseTabTarget(browser, output, appName);
 
     if (target) {
-      return target;
+      return {
+        ...target,
+        source: "script",
+        frontWindowId: frontWindowFromOutput(output),
+        onscreen: probe.windows,
+        frontApp: probe.frontApp
+      };
     }
   } catch (error) {
     logger(`${browser} open script failed: ${error.message}`, "error");
   }
 
-  await openMacApp(appName, url);
+  const token = tabToken();
 
-  return (
-    (await findChromiumTab(browser, appName, url)) || {
-      browser,
-      app: appName,
-      unsupported: true
-    }
-  );
+  await openMacApp(appName, withTabToken(url, token));
+
+  const found = await findTabByToken(browser, appName, token);
+
+  if (found) {
+    return { ...found, source: "fallback" };
+  }
+
+  logger(`${appName}: opened outside the tracked tab, automation skipped`, "error");
+
+  return {
+    browser,
+    app: appName,
+    unsupported: true,
+    source: "unsupported"
+  };
 }
 
 export async function openSafariUrl(url, safariWindow, log) {
@@ -231,28 +397,60 @@ export async function openSafariUrl(url, safariWindow, log) {
   const mode = String(safariWindow || "active").toLowerCase();
 
   if (mode === "last") {
-    await openMacApp("Safari", url);
+    const token = tabToken();
 
-    return findSafariTab(url);
+    await openMacApp("Safari", withTabToken(url, token));
+
+    const found = await findTabByToken("safari", "Safari", token);
+
+    return found
+      ? { ...found, source: "fallback" }
+      : { browser: "safari", app: "Safari", unsupported: true, source: "unsupported" };
   }
 
+  const probe =
+    mode === "new" ? { frontApp: "", windows: [] } : await probeOnscreenWindows("Safari");
+  const wanted = probe.windows.length ? String(probe.windows[0]) : "";
+
   try {
-    const output = await runAppleScript(mode === "new" ? SAFARI_NEW_SCRIPT : SAFARI_ACTIVE_SCRIPT, [
-      url
-    ]);
+    const output = await runAppleScript(
+      mode === "new" ? SAFARI_NEW_SCRIPT : SAFARI_ACTIVE_SCRIPT,
+      mode === "new" ? [url] : [url, wanted]
+    );
 
     const target = parseTabTarget("safari", output, "Safari");
 
     if (target) {
-      return target;
+      return {
+        ...target,
+        source: "script",
+        frontWindowId: frontWindowFromOutput(output),
+        onscreen: probe.windows,
+        frontApp: probe.frontApp
+      };
     }
   } catch (error) {
     logger(`Safari script failed: ${error.message}`, "error");
   }
 
-  await openMacApp("Safari", url);
+  const token = tabToken();
 
-  return findSafariTab(url);
+  await openMacApp("Safari", withTabToken(url, token));
+
+  const found = await findTabByToken("safari", "Safari", token);
+
+  if (found) {
+    return { ...found, source: "fallback" };
+  }
+
+  logger("Safari: opened outside the tracked tab, automation skipped", "error");
+
+  return {
+    browser: "safari",
+    app: "Safari",
+    unsupported: true,
+    source: "unsupported"
+  };
 }
 
 export function buildTargetScripts(js, target) {

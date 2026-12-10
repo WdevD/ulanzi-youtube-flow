@@ -3843,6 +3843,73 @@
       });
     }
 
+    var openItems = [];
+
+    (state.channels || []).forEach(function (ch) {
+      if (ch.meta && ch.meta.open) {
+        openItems.push({
+          name: ch.channelName || ch.channelId || ch.key,
+          status: ch.meta.open
+        });
+      }
+    });
+
+    (state.lives || []).forEach(function (lv) {
+      if (lv.meta && lv.meta.open) {
+        openItems.push({
+          name: lv.videoTitle || lv.liveUrl || lv.key,
+          status: lv.meta.open
+        });
+      }
+    });
+
+    if (openItems.length) {
+      var openTitle = document.createElement('h3');
+      openTitle.textContent = tr('Last open');
+      pane.appendChild(openTitle);
+
+      openItems.forEach(function (item) {
+        var status = item.status;
+        var where = [];
+
+        if (status.browser) {
+          where.push(status.browser);
+        }
+
+        if (status.windowId) {
+          where.push('window ' + status.windowId);
+        }
+
+        if (status.tab) {
+          where.push('tab ' + status.tab);
+        }
+
+        var p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent =
+          item.name +
+          ': ' +
+          (status.error ? 'failed' : status.unsupported ? 'open-only' : status.source || 'opened') +
+          (where.length ? ' · ' + where.join(' · ') : '') +
+          (status.at ? ' · ' + fmtTime(status.at) : '');
+        pane.appendChild(p);
+
+        if (status.windowId && status.frontWindowId && status.windowId !== status.frontWindowId) {
+          var openDetail = document.createElement('p');
+          openDetail.className = 'muted';
+          openDetail.textContent =
+            tr('Details') +
+            ': front=' +
+            status.frontWindowId +
+            (status.onscreen && status.onscreen.length
+              ? ' · onscreen=' + status.onscreen.join(',')
+              : '') +
+            (status.frontApp ? ' · app=' + status.frontApp : '');
+          pane.appendChild(openDetail);
+        }
+      });
+    }
+
     var closeChatItems = [];
 
     (state.channels || []).forEach(function (ch) {
@@ -3945,6 +4012,9 @@
           lives: (state.lives || []).length,
           hubs: (state.hubs || []).length
         },
+        open: openItems.map(function (item) {
+          return item;
+        }),
         closeChat: closeChatItems.map(function (item) {
           return item;
         }),

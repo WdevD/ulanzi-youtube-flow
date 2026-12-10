@@ -394,6 +394,7 @@ async function main() {
     await sleep(300);
     const diagnostics = await evaluate("document.getElementById('diagnostics-pane').textContent");
     assert.match(diagnostics, /Scan cost/);
+    assert.match(diagnostics, /Last open/);
     assert.match(diagnostics, /Close chat/);
     assert.match(diagnostics, /Tech Explained/);
 

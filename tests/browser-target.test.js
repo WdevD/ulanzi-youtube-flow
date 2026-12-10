@@ -4,6 +4,10 @@ import assert from "node:assert/strict";
 import {
   parseTabTarget,
   youtubeNeedle,
+  tabToken,
+  withTabToken,
+  SAFARI_ACTIVE_SCRIPT,
+  chromiumOpenScript,
   buildTargetScripts
 } from "../com.ulanzi.YouTubeFlow.ulanziPlugin/plugin/lib/browser-target.js";
 
@@ -84,4 +88,42 @@ test("buildTargetScripts: invalid or unsupported target", () => {
       safariScript: null
     }
   );
+});
+
+test("SAFARI_ACTIVE_SCRIPT: uses the on-screen window id when given", () => {
+  assert.match(SAFARI_ACTIVE_SCRIPT, /set wanted to item 2 of argv/);
+  assert.match(SAFARI_ACTIVE_SCRIPT, /set wid to id of window id \(wanted as integer\)/);
+  assert.match(SAFARI_ACTIVE_SCRIPT, /if wid is missing value then set wid to frontId/);
+  assert.match(SAFARI_ACTIVE_SCRIPT, /set frontId to id of front window/);
+  assert.match(SAFARI_ACTIVE_SCRIPT, /return \(wid as text\).*\(frontId as text\)/);
+  assert.match(SAFARI_ACTIVE_SCRIPT, /make new document with properties \{URL:theUrl\}/);
+});
+
+test("open scripts: no heuristic window filtering", () => {
+  for (const script of [SAFARI_ACTIVE_SCRIPT, chromiumOpenScript("Google Chrome")]) {
+    assert.match(script, /set wanted to item 2 of argv/);
+    assert.match(script, /window id \(wanted as integer\)/);
+    assert.doesNotMatch(script, /skipMarker/);
+    assert.doesNotMatch(script, /youtube\.com\/watch/);
+    assert.doesNotMatch(script, /miniaturized/);
+    assert.doesNotMatch(script, /minimized/);
+  }
+});
+
+test("withTabToken: adds a fragment token and keeps the video id", () => {
+  const url = "https://www.youtube.com/watch?v=Kna5QUUzBWk";
+
+  assert.equal(withTabToken(url, "abc"), `${url}#ytflow-abc`);
+  assert.equal(youtubeNeedle(withTabToken(url, "abc")), "Kna5QUUzBWk");
+
+  assert.equal(
+    withTabToken("https://example.test/page#section", "abc"),
+    "https://example.test/page#section&ytflow-abc"
+  );
+});
+
+test("tabToken: tokens are unique", () => {
+  const tokens = new Set(Array.from({ length: 50 }, () => tabToken()));
+
+  assert.equal(tokens.size, 50);
 });
