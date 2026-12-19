@@ -210,4 +210,4 @@ export function pickQualityOption(options, target) {
     atHeight[0];
 
   return { index: best.index, fallback: false };
-};
+}

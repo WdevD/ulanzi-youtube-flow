@@ -3597,17 +3597,17 @@ function sendFallbackSpeedKeys(rate, target) {
   const script =
     "on run argv\n" +
     "  set appName to item 1 of argv\n" +
-    "  tell application \"System Events\"\n" +
+    '  tell application "System Events"\n' +
     "    set frontName to name of first application process whose frontmost is true\n" +
     "  end tell\n" +
-    "  if frontName is not appName then return \"not-front\"\n" +
-    "  tell application \"System Events\"\n" +
+    '  if frontName is not appName then return "not-front"\n' +
+    '  tell application "System Events"\n' +
     `    repeat ${count} times\n` +
     `      keystroke "${key}"\n` +
     "      delay 0.2\n" +
     "    end repeat\n" +
     "  end tell\n" +
-    "  return \"sent\"\n" +
+    '  return "sent"\n' +
     "end run";
 
   execFile("osascript", ["-e", script, appName], { timeout: 20000 }, (error, stdout) => {
@@ -4285,12 +4285,12 @@ function applyFullscreen(rec, target) {
     const script =
       "on run argv\n" +
       "  set appName to item 1 of argv\n" +
-      "  tell application \"System Events\"\n" +
+      '  tell application "System Events"\n' +
       "    set frontName to name of first application process whose frontmost is true\n" +
       "  end tell\n" +
-      "  if frontName is not appName then return \"not-front\"\n" +
-      "  tell application \"System Events\" to keystroke \"f\"\n" +
-      "  return \"sent\"\n" +
+      '  if frontName is not appName then return "not-front"\n' +
+      '  tell application "System Events" to keystroke "f"\n' +
+      '  return "sent"\n' +
       "end run";
 
     execFile("osascript", ["-e", script, appName], { timeout: 15000 }, (error, stdout) => {
