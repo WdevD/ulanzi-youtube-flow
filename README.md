@@ -141,7 +141,8 @@ the quota is exhausted. Configure active hours/days and refresh intervals to kee
   plain target never upgrades to the Premium option. The plugin applies changes to the exact
   browser window/tab it opened; it never scans other browsers or unrelated tabs. Quality and
   Auto like require Google Chrome, Brave, Edge or Safari — Firefox opens the video but skips
-  those two automations (speed/fullscreen still use keyboard shortcuts).
+  those two automations. Playback speed is also applied through the page on Chrome, Brave, Edge
+  and Safari; on Firefox it falls back to keyboard shortcuts only when Firefox is frontmost.
 - **Diagnostics:** plugin version/build, platform, Node, uptime, database/blob sizes and recent
   errors, with a **Copy diagnostics** button for bug reports.
 - **Defaults:** named presets for NEW channels, lives and hubs. Create, duplicate, rename, delete and
@@ -178,11 +179,21 @@ automatically when it is the macOS default browser.
 
 ## macOS and Windows automation
 
-Playback **speed** and **fullscreen** are supported on macOS and Windows:
+Playback **speed** and **fullscreen** behaviour:
 
-- **macOS:** AppleScript (`System Events`), requiring Accessibility permission for Ulanzi Studio.
+- **Playback speed (macOS, Chrome/Brave/Edge/Safari):** page JavaScript in the exact tab that
+  received the video. It works even while another app is in front and never sends keys to that app.
+- **Playback speed (macOS, Firefox fallback):** `>`/`<` shortcuts, sent only when Firefox is the
+  frontmost app; skipped otherwise.
+- **Fullscreen (macOS):** sends the YouTube `f` key only when the browser that received the video is
+  the frontmost app; otherwise the hotkey is skipped (never sent to another app). The plugin does
+  not activate the browser.
 - **Windows:** PowerShell `System.Windows.Forms.SendKeys` and `keybd_event`; no extra permission.
   The browser must remain focused. This path is implemented but not yet validated on real hardware.
+
+Accessibility permission is only needed on macOS for keyboard shortcuts (`f` fullscreen, and the
+Firefox speed fallback). Playback speed on Safari/Chrome/Brave/Edge and all page JavaScript
+automation need the browser's **Allow JavaScript from Apple Events** setting, not Accessibility.
 
 **Video quality** and **auto-like** still use page JavaScript and are **macOS-only**. On Windows
 they log a clear "macOS-only" message and do nothing; a future release may add a CDP/UI-automation
@@ -190,16 +201,17 @@ implementation.
 
 ### Browser support (macOS automation)
 
-| Browser | Open videos | Quality / Auto like | Notes |
-|---|---|---|---|
-| Google Chrome | yes | yes | Chromium AppleScript bridge |
-| Brave | yes | yes | same Chromium bridge as Chrome |
-| Microsoft Edge | yes | yes | same Chromium bridge as Chrome |
-| Safari | yes | yes | Safari AppleScript bridge |
-| Firefox | yes | **no** | opens only; no tab/JavaScript AppleScript bridge |
+| Browser | Open videos | Quality / Auto like | Speed | Notes |
+|---|---|---|---|---|
+| Google Chrome | yes | yes | JS in the same tab | Chromium AppleScript bridge |
+| Brave | yes | yes | JS in the same tab | same Chromium bridge as Chrome |
+| Microsoft Edge | yes | yes | JS in the same tab | same Chromium bridge as Chrome |
+| Safari | yes | yes | JS in the same tab | Safari AppleScript bridge |
+| Firefox | yes | **no** | keys only when frontmost | opens only; no tab/JavaScript bridge |
 
 Firefox is listed as **Firefox (open only)**. Quality and Auto like are skipped there with a clear
-log message; playback speed and fullscreen still work through keyboard shortcuts. Supporting Firefox
+log message; playback speed falls back to keyboard shortcuts only when Firefox is frontmost;
+fullscreen sends `f` only when the browser that received the video is frontmost. Supporting Firefox
 would require a companion extension (or remote debugging), which is not part of this release.
 
 macOS one-time setup:
@@ -208,6 +220,8 @@ macOS one-time setup:
 - **System Settings → Privacy & Security → Automation:** allow Ulanzi Studio to control each
   browser you use — Google Chrome, Brave, Microsoft Edge and/or Safari.
 - **Chrome / Brave / Edge:** View → Developer → Allow JavaScript from Apple Events.
+- **Safari:** Develop → Allow JavaScript from Apple Events (Safari → Settings → Advanced →
+  Show features for web developers if the menu is missing).
 - **Safari:** Settings → Advanced → Show Develop menu, then Develop → Allow JavaScript from
   Apple Events.
 

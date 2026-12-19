@@ -26,3 +26,6 @@
   front on the pointer display decides; the browser is never brought forward.
 - The README, GUI help, Property Inspector help and compatibility notes now document the window
   behaviour explicitly.
+- Playback speed is now applied through page JavaScript in the exact browser tab that received the
+  video, so it works even when another app is in front instead of sending keystrokes to that app.
+  Fullscreen and the Firefox speed fallback only send keys when their browser is the frontmost app.

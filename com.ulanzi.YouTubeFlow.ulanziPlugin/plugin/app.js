@@ -3525,10 +3525,174 @@ function sendWindowsFullscreen() {
   );
 }
 
-function applyPlaybackSpeed(rec) {
-  const presses = Math.round(((rec.playbackSpeed || 1) - 1) / 0.25);
+function browserAppName(target) {
+  if (!target || !target.browser) {
+    return "";
+  }
+
+  if (CHROMIUM_BROWSERS[target.browser]) {
+    return CHROMIUM_BROWSERS[target.browser];
+  }
+
+  if (target.browser === "safari") {
+    return "Safari";
+  }
+
+  if (target.browser === "firefox") {
+    return "Firefox";
+  }
+
+  return "";
+}
+
+/*
+ * Speed is applied inside the exact tab that received the video, not by
+ * synthetic key presses: when another app is in front, keystrokes go to
+ * that app's window instead of the browser window with the video.
+ */
+const SPEED_MAX_ATTEMPTS = 6;
+const SPEED_RETRY_MS = 2000;
+
+function buildSpeedJs(rate) {
+  return (
+    "(()=>{" +
+    "if(location.hostname.indexOf('youtube.com')===-1)return 'wrong-tab';" +
+    `const rate=${Number(rate)};` +
+    "const player=document.querySelector('#movie_player');" +
+    "const video=document.querySelector('video');" +
+    "if(player&&typeof player.setPlaybackRate==='function'){" +
+    "try{player.setPlaybackRate(rate)}catch(e){}" +
+    "if(typeof player.getPlaybackRate==='function'&&Math.abs(Number(player.getPlaybackRate())-rate)<0.01)return 'speed:set';" +
+    "}" +
+    "if(video&&typeof video.playbackRate==='number'){" +
+    "try{video.playbackRate=rate}catch(e){}" +
+    "if(Math.abs(Number(video.playbackRate)-rate)<0.01)return 'speed:set';" +
+    "}" +
+    "return 'no-player';" +
+    "})()"
+  );
+}
+
+function sendFallbackSpeedKeys(rate, target) {
+  const presses = Math.round((rate - 1) / 0.25);
 
   if (!presses) {
+    return;
+  }
+
+  if (IS_WINDOWS) {
+    sendWindowsSpeedKeys(Math.abs(presses), presses > 0);
+    return;
+  }
+
+  const appName = browserAppName(target);
+
+  if (!appName) {
+    log("playback speed: no targeted browser app; hotkeys skipped", "error");
+    return;
+  }
+
+  const key = presses > 0 ? ">" : "<";
+  const count = Math.abs(presses);
+  const script =
+    "on run argv\n" +
+    "  set appName to item 1 of argv\n" +
+    "  tell application \"System Events\"\n" +
+    "    set frontName to name of first application process whose frontmost is true\n" +
+    "  end tell\n" +
+    "  if frontName is not appName then return \"not-front\"\n" +
+    "  tell application \"System Events\"\n" +
+    `    repeat ${count} times\n` +
+    `      keystroke "${key}"\n` +
+    "      delay 0.2\n" +
+    "    end repeat\n" +
+    "  end tell\n" +
+    "  return \"sent\"\n" +
+    "end run";
+
+  execFile("osascript", ["-e", script, appName], { timeout: 20000 }, (error, stdout) => {
+    if (error) {
+      log(`playback speed hotkeys failed: ${error.message}`, "error");
+      return;
+    }
+
+    if (String(stdout).trim() === "not-front") {
+      log(`playback speed: ${appName} is not frontmost; hotkeys skipped`, "error");
+      return;
+    }
+
+    log(`playback speed: sent "${key}" x${count} (target ${rate}x)`);
+  });
+}
+
+function runSpeedJs(attempt, rate, target) {
+  const count = attempt || 0;
+  const js = buildSpeedJs(rate);
+  const { chromiumScript, safariScript } = buildTargetScripts(js, target);
+
+  if (!chromiumScript && !safariScript) {
+    sendFallbackSpeedKeys(rate, target);
+    return;
+  }
+
+  const chromiumLabel = (target && CHROMIUM_BROWSERS[target.browser]) || "Chromium";
+
+  const runOne = (which, script) =>
+    new Promise((resolve) => {
+      if (!script) {
+        resolve(null);
+        return;
+      }
+
+      execFile("osascript", ["-e", script], { timeout: TAB_TIMEOUT_MS }, (error, stdout) => {
+        if (error) {
+          log(`playback speed error (${which}): ${String(error.message).split("\n")[0]}`, "error");
+          resolve(null);
+          return;
+        }
+
+        resolve(String(stdout).trim());
+      });
+    });
+
+  const isSet = (result) => typeof result === "string" && result.indexOf("speed:set") !== -1;
+
+  (async () => {
+    const chromiumResult = await runOne(chromiumLabel, chromiumScript);
+
+    if (isSet(chromiumResult)) {
+      log(`playback speed (${chromiumLabel}): ${rate}x`);
+      return;
+    }
+
+    if (chromiumResult) {
+      log(`playback speed (${chromiumLabel}): ${chromiumResult}`);
+    }
+
+    const safariResult = await runOne("Safari", safariScript);
+
+    if (isSet(safariResult)) {
+      log(`playback speed (Safari): ${rate}x`);
+      return;
+    }
+
+    if (safariResult) {
+      log(`playback speed (Safari): ${safariResult}`);
+    }
+
+    if (count < SPEED_MAX_ATTEMPTS) {
+      setTimeout(() => runSpeedJs(count + 1, rate, target), SPEED_RETRY_MS);
+      return;
+    }
+
+    log("playback speed: could not be set after all attempts", "error");
+  })();
+}
+
+function applyPlaybackSpeed(rec, target) {
+  const rate = Number(rec.playbackSpeed || 1);
+
+  if (!Number.isFinite(rate) || rate <= 0 || Math.abs(rate - 1) < 0.001) {
     return;
   }
 
@@ -3537,29 +3701,8 @@ function applyPlaybackSpeed(rec) {
     return;
   }
 
-  const key = presses > 0 ? ">" : "<";
-  const count = Math.abs(presses);
-
   setTimeout(() => {
-    if (IS_WINDOWS) {
-      sendWindowsSpeedKeys(count, presses > 0);
-      return;
-    }
-
-    const script =
-      'tell application "System Events" to ' +
-      `repeat ${count} times
-  keystroke "${key}"
-  delay 0.2
-end repeat`;
-
-    try {
-      spawn("osascript", ["-e", script], { detached: true, stdio: "ignore" }).unref();
-
-      log(`playback speed: sent "${key}" x${count} (target ${rec.playbackSpeed}x)`);
-    } catch (error) {
-      log(`playback speed hotkeys failed: ${error.message}`, "error");
-    }
+    runSpeedJs(0, rate, target);
   }, SPEED_KEY_DELAY_MS);
 }
 
@@ -4112,7 +4255,7 @@ function applyVideoQuality(rec, url, browserTarget) {
   }, QUALITY_APPLY_DELAY_MS);
 }
 
-function applyFullscreen(rec) {
+function applyFullscreen(rec, target) {
   if (!rec.autoFullscreen) {
     return;
   }
@@ -4128,15 +4271,41 @@ function applyFullscreen(rec) {
       return;
     }
 
-    const script = 'tell application "System Events" to keystroke "f"';
+    const appName = browserAppName(target);
 
-    try {
-      spawn("osascript", ["-e", script], { detached: true, stdio: "ignore" }).unref();
+    if (!appName) {
+      log("fullscreen: no targeted browser app; hotkey skipped", "error");
+      return;
+    }
+
+    /*
+     * The "f" key only applies to the video when its browser is in
+     * front; otherwise it would be typed into whatever app is active.
+     */
+    const script =
+      "on run argv\n" +
+      "  set appName to item 1 of argv\n" +
+      "  tell application \"System Events\"\n" +
+      "    set frontName to name of first application process whose frontmost is true\n" +
+      "  end tell\n" +
+      "  if frontName is not appName then return \"not-front\"\n" +
+      "  tell application \"System Events\" to keystroke \"f\"\n" +
+      "  return \"sent\"\n" +
+      "end run";
+
+    execFile("osascript", ["-e", script, appName], { timeout: 15000 }, (error, stdout) => {
+      if (error) {
+        log(`fullscreen hotkey failed: ${error.message}`, "error");
+        return;
+      }
+
+      if (String(stdout).trim() === "not-front") {
+        log(`fullscreen: ${appName} is not frontmost; hotkey skipped`, "error");
+        return;
+      }
 
       log("fullscreen: sent f");
-    } catch (error) {
-      log(`fullscreen hotkey failed: ${error.message}`, "error");
-    }
+    });
   }, FULLSCREEN_DELAY_MS);
 }
 
@@ -4378,13 +4547,13 @@ async function openUrlSmart(rec, url) {
 async function openVideoSmart(rec, url) {
   const target = await openUrlSmart(rec, url);
 
-  applyPlaybackSpeed(rec);
+  applyPlaybackSpeed(rec, target);
 
   applyVideoQuality(rec, url, target);
 
   applyAutoLike(rec, url, target);
 
-  applyFullscreen(rec);
+  applyFullscreen(rec, target);
 
   applyCloseChat(rec, url, target);
 }
@@ -4549,7 +4718,7 @@ async function runPressAction(message) {
 
     applyVideoQuality(liveRec, liveRec.liveUrl, liveTarget);
 
-    applyFullscreen(liveRec);
+    applyFullscreen(liveRec, liveTarget);
 
     applyCloseChat(liveRec, liveRec.liveUrl, liveTarget);
 

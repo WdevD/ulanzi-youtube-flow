@@ -36,8 +36,13 @@ only.
 
 ## OS assumptions
 
-- **Playback speed and fullscreen:** macOS uses AppleScript; Windows uses PowerShell
-  `SendKeys`/`keybd_event`. Both paths are implemented; the Windows path is not yet validated.
+- **Playback speed:** macOS Chrome/Brave/Edge/Safari set it through page JavaScript in the exact
+  tab the plugin opened (works while the browser is in the background). Firefox falls back to
+  keyboard shortcuts only when Firefox is frontmost. Windows uses PowerShell `SendKeys`/`keybd_event`
+  (implemented, not validated).
+- **Fullscreen:** macOS sends the YouTube `f` key only when the browser that received the video is
+  frontmost; otherwise the hotkey is skipped (never sent to another app). Windows uses `keybd_event`
+  (implemented, not validated).
 - **macOS-only:** video quality, auto-like and Safari window targeting. These use page JavaScript
   or AppleScript; other platforms log a clear "macOS-only" message and do nothing.
 - **Browser automation on macOS:** Chrome, Brave, Edge and Safari support quality/auto-like through
@@ -64,8 +69,9 @@ only.
 | Safari | yes | yes | Safari AppleScript |
 | Firefox | yes | **no** | no tab/JavaScript AppleScript bridge |
 
-Firefox is shown as **Firefox (open only)** in the GUI and Property Inspectors. Speed and fullscreen
-still work through keyboard shortcuts. A companion browser extension would be required to support
+Firefox is shown as **Firefox (open only)** in the GUI and Property Inspectors. Speed falls back to
+keyboard shortcuts only when Firefox is frontmost; fullscreen sends `f` only when the browser that
+received the video is frontmost. A companion browser extension would be required to support
 quality/auto-like in Firefox; that is not part of this release.
 
 ## Known gaps
