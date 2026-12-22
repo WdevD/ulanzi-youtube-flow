@@ -183,6 +183,8 @@ Playback **speed** and **fullscreen** behaviour:
 
 - **Playback speed (macOS, Chrome/Brave/Edge/Safari):** page JavaScript in the exact tab that
   received the video. It works even while another app is in front and never sends keys to that app.
+  Works on regular videos, live streams and Shorts (the visible Shorts player is used, not the
+  hidden main player).
 - **Playback speed (macOS, Firefox fallback):** `>`/`<` shortcuts, sent only when Firefox is the
   frontmost app; skipped otherwise.
 - **Fullscreen (macOS):** sends the YouTube `f` key only when the browser that received the video is

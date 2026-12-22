@@ -29,3 +29,5 @@
 - Playback speed is now applied through page JavaScript in the exact browser tab that received the
   video, so it works even when another app is in front instead of sending keystrokes to that app.
   Fullscreen and the Firefox speed fallback only send keys when their browser is the frontmost app.
+- Playback speed now also works on YouTube Shorts: the visible Shorts player is used instead of the
+  hidden main player.

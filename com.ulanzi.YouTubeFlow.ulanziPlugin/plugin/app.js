@@ -3558,17 +3558,20 @@ function buildSpeedJs(rate) {
     "(()=>{" +
     "if(location.hostname.indexOf('youtube.com')===-1)return 'wrong-tab';" +
     `const rate=${Number(rate)};` +
-    "const player=document.querySelector('#movie_player');" +
-    "const video=document.querySelector('video');" +
+    "const videos=Array.from(document.querySelectorAll('video'));" +
+    "let video=null;let best=0;" +
+    "for(const v of videos){const r=v.getBoundingClientRect();const area=r.width*r.height;" +
+    "if(area>best&&r.width>0&&r.height>0){best=area;video=v;}}" +
+    "if(!video)return 'no-player';" +
+    "let player=null;" +
+    "try{player=video.closest('#shorts-player')||video.closest('#movie_player');}catch(e){}" +
+    "if(!player&&location.pathname.indexOf('/shorts')===0)player=document.querySelector('#shorts-player');" +
+    "if(!player)player=document.querySelector('#movie_player');" +
     "if(player&&typeof player.setPlaybackRate==='function'){" +
-    "try{player.setPlaybackRate(rate)}catch(e){}" +
-    "if(typeof player.getPlaybackRate==='function'&&Math.abs(Number(player.getPlaybackRate())-rate)<0.01)return 'speed:set';" +
-    "}" +
-    "if(video&&typeof video.playbackRate==='number'){" +
-    "try{video.playbackRate=rate}catch(e){}" +
-    "if(Math.abs(Number(video.playbackRate)-rate)<0.01)return 'speed:set';" +
-    "}" +
-    "return 'no-player';" +
+    "try{player.setPlaybackRate(rate);}catch(e){}}" +
+    "if(Math.abs(Number(video.playbackRate)-rate)>0.01){" +
+    "try{video.playbackRate=rate;}catch(e){}}" +
+    "return Math.abs(Number(video.playbackRate)-rate)<0.01?'speed:set':'speed:not-applied';" +
     "})()"
   );
 }
